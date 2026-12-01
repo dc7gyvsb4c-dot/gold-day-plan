@@ -170,6 +170,7 @@ input:focus,select:focus{outline:none;border-color:#c9971f;box-shadow:0 0 0 3px 
         <div class="actions" style="margin:0;align-items:center"><button class="btn" type="button" id="lgo">Auto-fill live</button><label class="note" style="margin:0"><input type="checkbox" id="lauto" checked style="width:auto;min-height:0;margin-right:6px">Auto-refresh</label></div>
       </div>
       <div id="mtf" class="mtf" aria-live="polite"></div>
+      <div id="shist"></div>
       <div id="lsig" class="verdict" style="margin-top:12px"></div>
       <div class="chartw tvw"><div class="top" style="align-items:center;margin-bottom:6px"><span class="note">Live chart · TradingView OANDA XAU/USD · ticks in real time</span><span class="note">Change timeframe at the top of the chart</span></div><div id="tvbox" class="tradingview-widget-container"><div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div></div></div>
       <div id="lvl" class="lvl"></div>
@@ -568,7 +569,7 @@ let chartLv={},lastSig=null,dailyAt=0,daily=null,busy=false;
 async function liveRun(force){if(busy)return;busy=true;$('lgo').disabled=true;$('lsrc').textContent='Loading live data…';
   try{const now=Date.now();
     if(force||!daily||now-dailyAt>3600e3){daily=await bars('1d',70);dailyAt=now}
-    const key=$('tdkey').value.trim(),H=await bars('1h',160),hb=H.b;
+    const key=$('tdkey').value.trim(),H=await bars('1h',300),hb=H.b;
     const last=hb[hb.length-1],dc=daily.b.filter(x=>x.t+86400e3<=now);if(dc.length<50||hb.length<80)throw new Error('not enough history returned');
     const y=dc[dc.length-1],cl=dc.map(x=>x.c),sma=n=>cl.slice(-n).reduce((a,b)=>a+b,0)/n;
     const done=hb.filter(x=>x.t+3600e3<=now),d0=new Date(now);d0.setUTCHours(7,0,0,0);const t07=d0.getTime();
@@ -579,9 +580,28 @@ async function liveRun(force){if(busy)return;busy=true;$('lgo').disabled=true;$(
     if(key){try{autoOff=last.c-await rawTick()}catch(e){autoOff=null}}else autoOff=null;yC=y.c;
     livePx=last.c;hBars=hb;renderJ();chartLv={pdh:y.h,pdl:y.l};drawChart();offNote();$('lpx').textContent=last.c.toFixed(2);const ch=last.c-y.c;$('lchg').textContent=`${ch>=0?'+':''}${ch.toFixed(2)} (${(ch/y.c*100).toFixed(2)}%) vs yesterday`;$('lchg').className=ch>=0?'pos':'neg';
     $('lsrc').textContent=`${H.src} · updated ${ksaT(now)} Saudi · yesterday = candle of ${new Date(y.t).toISOString().slice(0,10)}`;
-    signals(done,vals,t07);lastAuto=null;plan();liveEnt();ticket();save();mtfRun(daily.b,hb);
+    signals(done,vals,t07);lastAuto=null;plan();liveEnt();ticket();save();mtfRun(daily.b,hb);sigHist(daily.b,hb,now);
   }catch(e){$('lsrc').textContent=`Live data failed (${e&&e.name==='AbortError'?'timeout':(e&&e.message)||'blocked'}). Type the numbers by hand below, or open this page in Chrome/Safari.`;$('lsrc').className='note warn'}
   finally{busy=false;$('lgo').disabled=false}}
+// the system's own recent signals and what happened (GOLD EDGE V28-V30 idea): same rules, real candles, no hindsight
+function sigHist(dB,hB,now){const H=3600e3,D=864e5,rows=[];const t0=Math.floor(hB[0].t/D)*D;
+  for(let ds=Math.floor(now/D)*D;ds>=t0&&rows.length<6;ds-=D){const dow=new Date(ds).getUTCDay();if(dow===0||dow===6)continue;
+    const t07=ds+7*H,t20=ds+20*H,ksa=new Date(ds+KSA*H);const day=ksa.toISOString().slice(0,10);
+    if(t07>now)continue;
+    const dc=dB.filter(x=>x.t+D<=ds);if(dc.length<50)break;const y=dc[dc.length-1],cl=dc.map(x=>x.c),sm=n=>cl.slice(-n).reduce((a,b)=>a+b,0)/n;
+    const pre=hB.filter(x=>x.t+H<=t07);if(pre.length<40)break;
+    const v={pc:y.c,s20:sm(20),s50:sm(50),pdh:y.h,pdl:y.l,atr:atrW(pre)};
+    if(dow===5&&new Date(ds).getUTCDate()<=7){rows.push({day,txt:'NFP Friday: no trade',r:null});continue}
+    const b=hB.filter(x=>x.t+H<=Math.min(now,t07+10*H)),sg=findSig(b,v,t07);
+    if(!sg.length){rows.push({day,txt:now<t07+10*H?'No signal yet':'No signal (no trade is fine)',r:null});continue}
+    const g=sg[0],sell=g.side==='SELL',dir=sell?-1:1,en=b[g.i].c,risk=1.5*v.atr,sl=en-dir*risk,tp=en+dir*2*risk;
+    let res=null,how='';const after=hB.filter(x=>x.t>b[g.i].t&&x.t+H<=Math.min(now,t20));
+    for(const x of after){const hs=sell?x.h>=sl:x.l<=sl,ht=sell?x.l<=tp:x.h>=tp;if(hs){res=-1;how='stop';break}if(ht){res=2;how='target';break}}
+    if(res==null){if(now<t20){const lp=after.length?after[after.length-1].c:en;rows.push({day,txt:`${g.s} ${g.side} at ${f2(en)} · still open (${f2((lp-en)*dir/risk)}R now)`,r:null,open:1});continue}
+      const lc=after.length?after[after.length-1].c:en;res=(lc-en)*dir/risk;how='23:00 exit'}
+    rows.push({day,txt:`${g.s} ${g.side} at ${f2(en)} · ${how}`,r:res})}
+  const done=rows.filter(x=>x.r!=null),tot=done.reduce((a,x)=>a+x.r,0),w=done.filter(x=>x.r>0).length;
+  $('shist').innerHTML=rows.length?`<details class="v" style="display:block;margin-top:12px"><summary><b>System check: last ${rows.length} trading days</b> · ${done.length?`${done.length} signal${done.length>1?'s':''}, ${w} won, ${tot>=0?'+':''}${f2(tot)}R`:'no closed signals'}</summary><div class="scroll"><table style="margin-top:6px"><tbody>${rows.map(x=>`<tr><td class="n">${esc(x.day)}</td><td>${esc(x.txt)}</td><td class="n ${x.r>0?'pos':x.r<0?'neg':''}">${x.r==null?'':(x.r>0?'+':'')+f2(x.r)+'R'}</td></tr>`).join('')}</tbody></table></div><p class="note">What the plan's own rules (stop 1.5 × ATR, target 2R, close 23:00) would have done on real candles, whether you traded or not. Few days, so it shows how the system is behaving lately, not a promise. Your GOLD EDGE V28–V30 idea.</p></details>`:''}
 function findSig(b,v,t07){const out=[],c=b.map(x=>x.c),e20=emaA(c,20),e50=emaA(c,50),t17=t07+10*3600e3;
   const tk=b.map((x,i)=>hhll(b,i,9)),kj=b.map((x,i)=>hhll(b,i,26));
   const up=v.pc>v.s20,wide=(v.pdh-v.pdl)>6*v.atr,dUp=v.pc>v.s20&&v.s20>v.s50,dDn=v.pc<v.s20&&v.s20<v.s50;
