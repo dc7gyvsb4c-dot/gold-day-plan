@@ -84,13 +84,36 @@ td.n{text-align:right;white-space:nowrap}
 .al{border:1px solid var(--sell);border-left-width:4px;border-radius:10px;padding:12px 14px;margin:12px 0;font-size:15px;line-height:1.45}
 .al.ok{border-color:var(--buy)}.al.mid{border-color:#e0b341}
 .al b{display:block;margin-bottom:2px}.al .btn{margin-top:8px;min-height:40px}
-@media(max-width:600px){.clock{text-align:left}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mut);font-size:13px}}
+@media(max-width:600px){.clock{text-align:left}.clock span.thm{margin-left:0}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mut);font-size:13px}}
 
-/* dark mode: trading-desk look. Deep graphite, a warm bullion glow, faint chart grid, glass panels */
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) body{background-color:#0a0c11;background-image:radial-gradient(1100px 520px at 78% -8%,rgba(230,183,64,.16),transparent 62%),radial-gradient(900px 600px at -10% 38%,rgba(63,212,154,.06),transparent 60%),radial-gradient(800px 500px at 110% 85%,rgba(255,122,122,.05),transparent 60%),linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px),linear-gradient(180deg,#0d1017 0%,#0a0c11 45%,#07080c 100%);background-size:auto,auto,auto,44px 44px,44px 44px,auto;background-attachment:fixed}}
-:root[data-theme=dark] body{background-color:#0a0c11;background-image:radial-gradient(1100px 520px at 78% -8%,rgba(230,183,64,.16),transparent 62%),radial-gradient(900px 600px at -10% 38%,rgba(63,212,154,.06),transparent 60%),radial-gradient(800px 500px at 110% 85%,rgba(255,122,122,.05),transparent 60%),linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px),linear-gradient(180deg,#0d1017 0%,#0a0c11 45%,#07080c 100%);background-size:auto,auto,auto,44px 44px,44px 44px,auto;background-attachment:fixed}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){ .panel{background:linear-gradient(180deg,rgba(24,28,37,.82),rgba(14,17,24,.82));border-color:rgba(230,183,64,.16);box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 18px 40px -18px rgba(0,0,0,.8);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)} .st,.v{background:linear-gradient(180deg,#171b25,#11141c);border:1px solid rgba(255,255,255,.05)} input,select{background:#0b0e14;border-color:#2a2f3b} input:focus,select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(230,183,64,.18)} .btn{background:linear-gradient(180deg,#f0c75a,#c9971f);border-color:#d9a935;color:#17140c;box-shadow:0 6px 18px -8px rgba(230,183,64,.6)} .btn.ghost{background:transparent;color:var(--gold);box-shadow:none} .chartw{background:#07090d;border-color:#20242e} h1{background:linear-gradient(180deg,#fff6dc,#e6b740);-webkit-background-clip:text;background-clip:text;color:transparent}}}
-:root[data-theme=dark]{ .panel{background:linear-gradient(180deg,rgba(24,28,37,.82),rgba(14,17,24,.82));border-color:rgba(230,183,64,.16);box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 18px 40px -18px rgba(0,0,0,.8);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)} .st,.v{background:linear-gradient(180deg,#171b25,#11141c);border:1px solid rgba(255,255,255,.05)} input,select{background:#0b0e14;border-color:#2a2f3b} input:focus,select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(230,183,64,.18)} .btn{background:linear-gradient(180deg,#f0c75a,#c9971f);border-color:#d9a935;color:#17140c;box-shadow:0 6px 18px -8px rgba(230,183,64,.6)} .btn.ghost{background:transparent;color:var(--gold);box-shadow:none} .chartw{background:#07090d;border-color:#20242e} h1{background:linear-gradient(180deg,#fff6dc,#e6b740);-webkit-background-clip:text;background-clip:text;color:transparent}}
+/* ===== theme: samurai backdrop, glass panels, gold buttons (light + dark) ===== */
+html{background:var(--bg);scroll-behavior:smooth}
+body{background:transparent!important;position:relative;isolation:isolate}
+body::before,body::after{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none}
+body::before{background:url(bg.jpg) center 20%/cover no-repeat;filter:saturate(.9)}
+body::after{z-index:-1;background:linear-gradient(180deg,rgba(250,246,236,.72) 0%,rgba(250,246,236,.84) 40%,rgba(250,246,236,.93) 100%)}
+.panel{background:rgba(255,252,244,.80);border-color:rgba(168,116,0,.20);box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 18px 40px -22px rgba(60,40,0,.35);-webkit-backdrop-filter:blur(12px) saturate(1.1);backdrop-filter:blur(12px) saturate(1.1);transition:box-shadow .3s,border-color .3s}
+.st,.v{background:rgba(251,245,228,.85);border:1px solid rgba(168,116,0,.10)}
+.chartw{background:rgba(255,255,255,.7)}
+h1{background:linear-gradient(180deg,#6b4a00,#b8871c 70%,#d9a935);-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn{background:linear-gradient(180deg,#f6dc8f 0%,#dcae45 45%,#b8871c 100%);border:1px solid #a87a16;color:#1b1406;border-radius:10px;letter-spacing:.01em;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -1px 0 rgba(0,0,0,.12),0 8px 22px -12px rgba(184,135,28,.8);transition:transform .15s ease,box-shadow .25s ease,filter .25s ease,background-color .25s ease}
+.btn:hover{transform:translateY(-1px);filter:brightness(1.06);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 12px 26px -12px rgba(184,135,28,.9)}
+.btn:active{transform:translateY(0);filter:brightness(.97)}
+.btn:focus-visible{outline:2px solid #d9a935;outline-offset:2px}
+.btn.ghost{background:rgba(212,165,55,.08);color:#8a6200;border-color:rgba(184,135,28,.55);box-shadow:none}
+.btn.ghost:hover{background:rgba(212,165,55,.18)}
+input,select{transition:border-color .2s,box-shadow .2s}
+input:focus,select:focus{outline:none;border-color:#c9971f;box-shadow:0 0 0 3px rgba(212,165,55,.22)}
+#lpx{transition:color .35s ease}
+.panel{animation:rise .5s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.panel{animation:none}.btn{transition:none}html{scroll-behavior:auto}}
+.clock span.thm{display:flex;width:max-content;margin-left:auto;border:1px solid rgba(184,135,28,.5);border-radius:999px;padding:3px;gap:2px;margin-top:8px;background:rgba(212,165,55,.06)}
+@media(max-width:600px){.clock span.thm{margin-left:0}}
+.thm button{border:0;background:none;color:var(--mut);font:600 13px "Instrument Sans",sans-serif;padding:6px 12px;border-radius:999px;cursor:pointer;min-height:32px;transition:background .2s,color .2s}
+.thm button[aria-pressed=true]{background:linear-gradient(180deg,#f0c75a,#c9971f);color:#1b1406}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) body::before{filter:grayscale(.25) brightness(.5) contrast(1.05)}:root:not([data-theme=light]) body::after{background:radial-gradient(900px 480px at 80% -10%,rgba(230,183,64,.14),transparent 60%),linear-gradient(180deg,rgba(8,9,13,.70) 0%,rgba(8,9,13,.84) 45%,rgba(8,9,13,.94) 100%)}:root:not([data-theme=light]) .panel{background:rgba(16,19,26,.78);border-color:rgba(230,183,64,.18);box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 18px 40px -18px rgba(0,0,0,.85)}:root:not([data-theme=light]) .st,:root:not([data-theme=light]) .v{background:rgba(22,26,35,.85);border-color:rgba(255,255,255,.06)}:root:not([data-theme=light]) input,:root:not([data-theme=light]) select{background:rgba(9,11,16,.9);border-color:#2a2f3b}:root:not([data-theme=light]) .chartw{background:rgba(7,9,13,.9);border-color:#20242e}:root:not([data-theme=light]) h1{background-image:linear-gradient(180deg,#fff6dc,#e6b740 70%,#c9971f)}:root:not([data-theme=light]) .btn.ghost{color:#e6b740;background:rgba(230,183,64,.07)}:root:not([data-theme=light]) .btn.ghost:hover{background:rgba(230,183,64,.16)}}
+:root[data-theme=dark] body::before{filter:grayscale(.25) brightness(.5) contrast(1.05)}:root[data-theme=dark] body::after{background:radial-gradient(900px 480px at 80% -10%,rgba(230,183,64,.14),transparent 60%),linear-gradient(180deg,rgba(8,9,13,.70) 0%,rgba(8,9,13,.84) 45%,rgba(8,9,13,.94) 100%)}:root[data-theme=dark] .panel{background:rgba(16,19,26,.78);border-color:rgba(230,183,64,.18);box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 18px 40px -18px rgba(0,0,0,.85)}:root[data-theme=dark] .st,:root[data-theme=dark] .v{background:rgba(22,26,35,.85);border-color:rgba(255,255,255,.06)}:root[data-theme=dark] input,:root[data-theme=dark] select{background:rgba(9,11,16,.9);border-color:#2a2f3b}:root[data-theme=dark] .chartw{background:rgba(7,9,13,.9);border-color:#20242e}:root[data-theme=dark] h1{background-image:linear-gradient(180deg,#fff6dc,#e6b740 70%,#c9971f)}:root[data-theme=dark] .btn.ghost{color:#e6b740;background:rgba(230,183,64,.07)}:root[data-theme=dark] .btn.ghost:hover{background:rgba(230,183,64,.16)}
 </style>
 </head>
 <body>
@@ -101,7 +124,7 @@ td.n{text-align:right;white-space:nowrap}
         <h1>Gold Day Plan</h1>
         <p class="lede">XAU/USD. One clean trade a day, two at most. Plan the exit before the entry, risk a fixed amount, stop after the daily limit.</p>
       </div>
-      <div class="clock"><b id="ksa">--:--</b><span id="local">Saudi time</span><span class="status" id="status">…</span></div>
+      <div class="clock"><b id="ksa">--:--</b><span id="local">Saudi time</span><span class="status" id="status">…</span><span class="thm" role="group" aria-label="Theme"><button type="button" data-th="light">☀ Light</button><button type="button" data-th="dark">☾ Dark</button><button type="button" data-th="auto">Auto</button></span></div>
     </div>
     <div class="sess"><svg id="sess" role="img" aria-label="Today's gold sessions in Saudi time"></svg></div>
     <div class="panel" id="livep" style="margin-top:18px">
@@ -458,7 +481,8 @@ function applyRaw(raw){const key=$('tdkey').value.trim();if(!hBars.length||busy|
   if(yC){const ch=px-yC;$('lchg').textContent=`${ch>=0?'+':''}${ch.toFixed(2)} (${(ch/yC*100).toFixed(2)}%) vs yesterday`;$('lchg').className=ch>=0?'pos':'neg'}
   $('ltick').textContent='live · '+ksaT(Date.now()).slice(0,5)+':'+String(new Date().getSeconds()).padStart(2,'0');return true}
 let lastDraw=0,pendRaw=null;
-function paint(raw){pendRaw=raw;const n=Date.now();if(n-lastDraw<400)return;lastDraw=n;if(applyRaw(pendRaw)){renderJ();drawChart()}}
+let lastJ=0;function heavy(){const n=Date.now();if(n-lastJ<1500)return;lastJ=n;renderJ();drawChart()}
+function paint(raw){pendRaw=raw;const n=Date.now();if(n-lastDraw<250)return;lastDraw=n;if(applyRaw(pendRaw))heavy()}
 async function quick(){if(qBusy||!$('lauto').checked||document.visibilityState==='hidden'||(ws&&ws.readyState===1))return;qBusy=true;
   try{paint(await rawTick());lastDraw=0}catch(e){}finally{qBusy=false}}
 setInterval(quick,5000);
@@ -469,11 +493,15 @@ function wsOpen(){if(!('WebSocket' in window)||!$('lauto').checked)return;const 
   ws.onmessage=e=>{try{let m=JSON.parse(e.data);m=m.data||m;if(m.p)paint(+m.p);else if(m.b&&m.a)paint((+m.b + +m.a)/2)}catch(err){}};
   ws.onclose=()=>{ws=null;wsTry++;if(wsTry<20)setTimeout(wsOpen,Math.min(30000,2000*wsTry))};}
 wsOpen();
-(function tvLoad(){const box=$('tvbox');if(!box)return;const dark=document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);
+function tvLoad(){const box=$('tvbox');if(!box)return;box.style.height='';box.innerHTML='<div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div>';const dark=document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);
   const sc=document.createElement('script');sc.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';sc.async=true;
   sc.text=JSON.stringify({autosize:true,symbol:'OANDA:XAUUSD',interval:'5',timezone:'Asia/Riyadh',theme:dark?'dark':'light',style:'1',locale:'en',allow_symbol_change:true,calendar:false,hide_volume:true,support_host:'https://www.tradingview.com',backgroundColor:dark?'rgba(7,9,13,1)':'rgba(255,255,255,1)'});
-  sc.onerror=()=>{box.style.height='auto';box.innerHTML='<p class="note" style="padding:12px">TradingView chart could not load on this network. The price and your-levels chart below still work.</p>'};box.appendChild(sc)})();
-setInterval(()=>{if(pendRaw!=null&&Date.now()-lastDraw>=400&&ws&&ws.readyState===1){lastDraw=Date.now();if(applyRaw(pendRaw)){renderJ();drawChart()}}},1000);
+  sc.onerror=()=>{box.style.height='auto';box.innerHTML='<p class="note" style="padding:12px">TradingView chart could not load on this network. The live price and your trade line below still work.</p>'};box.appendChild(sc)}
+tvLoad();
+const TK='gdp-theme';function setTheme(t,reload){if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;document.querySelectorAll('.thm button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.th===t)));if(reload)tvLoad()}
+setTheme(ls.get(TK,'auto'),false);
+document.querySelector('.thm').addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(!b)return;ls.set(TK,b.dataset.th);setTheme(b.dataset.th,true)});
+setInterval(()=>{if(pendRaw!=null&&Date.now()-lastDraw>=250&&ws&&ws.readyState===1){lastDraw=Date.now();if(applyRaw(pendRaw))heavy()}},1000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!ws){wsTry=0;wsOpen()}});
 $('lauto').addEventListener('change',()=>{if($('lauto').checked){if(!ws){wsTry=0;wsOpen()}}else if(ws){wsTry=99;ws.close()}});
 liveRun(true);
