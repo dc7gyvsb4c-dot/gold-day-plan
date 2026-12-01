@@ -440,13 +440,26 @@ setInterval(()=>{if($('lauto').checked&&document.visibilityState!=='hidden')live
 // fast price: Binance gold token every 5 s, shifted to your MT5 (or to Twelve Data XAU/USD when a key is set)
 let autoOff=null,yC=null,qBusy=false,lastQ=0;
 async function rawTick(){const j=await getJSON('https://data-api.binance.vision/api/v3/ticker/price?symbol=PAXGUSDT');const v=+j.price;if(!(v>0))throw new Error('no price');return v}
-async function quick(){if(qBusy||busy||!hBars.length||!$('lauto').checked||document.visibilityState==='hidden')return;qBusy=true;
-  try{const raw=await rawTick(),key=$('tdkey').value.trim();if(key&&autoOff==null)return;const px=raw+(key?autoOff:offNow());
-    livePx=px;lastQ=Date.now();const b=hBars[hBars.length-1];if(Date.now()<b.t+3600e3){b.c=px;b.h=Math.max(b.h,px);b.l=Math.min(b.l,px)}
-    $('lpx').textContent=px.toFixed(2);if(yC){const ch=px-yC;$('lchg').textContent=`${ch>=0?'+':''}${ch.toFixed(2)} (${(ch/yC*100).toFixed(2)}%) vs yesterday`;$('lchg').className=ch>=0?'pos':'neg'}
-    $('ltick').textContent='live · '+ksaT(Date.now()).slice(0,5)+':'+String(new Date().getSeconds()).padStart(2,'0');renderJ();drawChart();
-  }catch(e){}finally{qBusy=false}}
+function applyRaw(raw){const key=$('tdkey').value.trim();if(!hBars.length||busy||(key&&autoOff==null))return false;const px=raw+(key?autoOff:offNow());
+  const prev=livePx;livePx=px;lastQ=Date.now();const b=hBars[hBars.length-1];if(Date.now()<b.t+3600e3){b.c=px;b.h=Math.max(b.h,px);b.l=Math.min(b.l,px)}
+  const el=$('lpx');el.textContent=px.toFixed(2);if(prev!=null&&px!==prev){el.style.color=px>prev?'var(--buy)':'var(--sell)';clearTimeout(el._t);el._t=setTimeout(()=>el.style.color='',600)}
+  if(yC){const ch=px-yC;$('lchg').textContent=`${ch>=0?'+':''}${ch.toFixed(2)} (${(ch/yC*100).toFixed(2)}%) vs yesterday`;$('lchg').className=ch>=0?'pos':'neg'}
+  $('ltick').textContent='live · '+ksaT(Date.now()).slice(0,5)+':'+String(new Date().getSeconds()).padStart(2,'0');return true}
+let lastDraw=0,pendRaw=null;
+function paint(raw){pendRaw=raw;const n=Date.now();if(n-lastDraw<400)return;lastDraw=n;if(applyRaw(pendRaw)){renderJ();drawChart()}}
+async function quick(){if(qBusy||!$('lauto').checked||document.visibilityState==='hidden'||(ws&&ws.readyState===1))return;qBusy=true;
+  try{paint(await rawTick());lastDraw=0}catch(e){}finally{qBusy=false}}
 setInterval(quick,5000);
+// real-time ticks: every trade on Binance PAXG/USDT, painted up to 2-3 times a second
+let ws=null,wsTry=0;
+function wsOpen(){if(!('WebSocket' in window)||!$('lauto').checked)return;const urls=['wss://data-stream.binance.vision/ws/paxgusdt@aggTrade','wss://stream.binance.com:9443/ws/paxgusdt@aggTrade'];
+  try{ws=new WebSocket(urls[wsTry%2])}catch(e){ws=null;return}
+  ws.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.p)paint(+m.p)}catch(err){}};
+  ws.onclose=()=>{ws=null;wsTry++;if(wsTry<20)setTimeout(wsOpen,Math.min(30000,2000*wsTry))};}
+wsOpen();
+setInterval(()=>{if(pendRaw!=null&&Date.now()-lastDraw>=400&&ws&&ws.readyState===1){lastDraw=Date.now();if(applyRaw(pendRaw)){renderJ();drawChart()}}},1000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!ws){wsTry=0;wsOpen()}});
+$('lauto').addEventListener('change',()=>{if($('lauto').checked){if(!ws){wsTry=0;wsOpen()}}else if(ws){wsTry=99;ws.close()}});
 liveRun(true);
 
 trades=ls.get('gdp-trades',[]);$('jsrc').textContent='Saved on this device.';renderJ();all();setInterval(tick,20000);
