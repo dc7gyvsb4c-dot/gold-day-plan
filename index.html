@@ -76,6 +76,7 @@ td.n{text-align:right;white-space:nowrap}
 .empty{padding:20px;text-align:center;color:var(--mut);background:var(--zone);border-radius:8px}
 .note{font-size:14px;color:var(--mut)}
 .err{color:var(--sell);font-size:14px}
+[hidden]{display:none!important}
 .chartw{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:10px 10px 4px}
 .lvl{display:grid;gap:8px;margin-top:10px}.lv{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;padding:10px 12px;border-radius:8px;background:var(--zone);font-size:15px}
 #tvbox{height:clamp(380px,62vh,560px)}
@@ -234,8 +235,11 @@ input:focus,select:focus{outline:none;border-color:#c9971f;box-shadow:0 0 0 3px 
 <section class="band" style="padding-top:0">
   <div class="wrap">
     <div class="panel">
+      <div id="cloudbox" hidden class="v" style="flex-direction:column;align-items:stretch;margin-bottom:12px"><b>Auto sync with your GitHub (private, free)</b>
+        <p class="note" style="margin:6px 0">1. Open <a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Gold%20Day%20Plan%20sync" target="_blank" rel="noopener">this GitHub page</a> (log in as your account). 2. Expiration: No expiration. 3. Tick only <b>gist</b> (already ticked). 4. Generate token, copy it, paste below. Do the same paste on your tab, or use "Send to my other device" once.</p>
+        <div class="row"><div><label for="ghtok">GitHub token (saved on this device only)</label><input id="ghtok" type="password" autocomplete="off" placeholder="ghp_..."></div><div style="display:flex;align-items:flex-end;gap:8px"><button class="btn" type="button" id="ghon">Turn on</button><button class="btn ghost" type="button" id="ghoff">Turn off</button></div></div></div>
       <div class="top" style="align-items:baseline"><h2>4 · Journal</h2><span class="note" id="jsrc"></span></div>
-      <div class="actions" style="margin:0 0 12px;align-items:center"><button class="btn ghost" type="button" id="syncgo">Send to my other device</button><span class="note" id="syncmsg">Trades are saved in this browser only. To see them on your tab or phone, tap this, send the link to yourself (WhatsApp, AirDrop, Notes) and open it there.</span></div>
+      <div class="actions" style="margin:0 0 12px;align-items:center"><button class="btn" type="button" id="cloudgo">Auto sync phone + tab</button><button class="btn ghost" type="button" id="syncgo">Send to my other device</button><span class="note" id="cloudmsg"></span><span class="note" id="syncmsg">Trades are saved in this browser only. To see them on your tab or phone, tap this, send the link to yourself (WhatsApp, AirDrop, Notes) and open it there.</span></div>
       <div class="stats" id="stats"></div>
       <div id="jalert" aria-live="polite"></div>
       <form id="jf">
@@ -370,7 +374,7 @@ function renderJ(){const rows=[...trades].sort((a,b)=>(b.date||'').localeCompare
 $('jd').value=today();
 setTimeout(()=>{if(window.__synced!=null)$('syncmsg').textContent=window.__synced>=0?`Synced: ${window.__synced} trade(s) brought over from your other device.`:'That sync link was broken. Make a new one on the other device.'},0);
 $('syncgo').addEventListener('click',async()=>{const local=trades.filter(t=>String(t.id).startsWith('t'));
-  const enc=btoa(unescape(encodeURIComponent(JSON.stringify({t:local,k:$('tdkey').value.trim()||undefined,o:ls.get('gdp-mt5off',null)||undefined})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  const gh=ls.get('gdp-gh',null);const enc=btoa(unescape(encodeURIComponent(JSON.stringify({t:local,k:$('tdkey').value.trim()||undefined,o:ls.get('gdp-mt5off',null)||undefined,g:gh&&gh.tok?gh:undefined})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
   const url=location.origin+location.pathname+'#sync='+enc;
   try{if(navigator.share){await navigator.share({title:'My Gold Day Plan trades',url});$('syncmsg').textContent='Open that link on your other device. Send it only to yourself: it has your trades and your data key.';return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(url);$('syncmsg').textContent='Link copied. Paste it to yourself and open it on the other device. Send it only to yourself: it has your trades and your data key.'}catch(e){$('syncmsg').textContent='Copy this link: '+url}});
@@ -390,14 +394,14 @@ $('jf').addEventListener('submit',async e=>{e.preventDefault();$('jerr').textCon
   if(!t.exit&&livePx&&(t.side==='SELL'?livePx>=t.sl:livePx<=t.sl)){$('jerr').textContent=`Price now (${f2(livePx)}) is already past this stop (${f2(t.sl)}). Check Side, Entry and Stop against MT5.`;return}
   if(t.date===today()&&dayDone()){$('jerr').textContent='Daily limit already reached. Logging it anyway, but no more trades today.'}
   if(col){try{await col.add(t);return}catch(err){col=null;$('jsrc').textContent='Saved on this device.'}}
-  t.id='t'+t.created;trades.push(t);ls.set('gdp-trades',trades);renderJ();['jl','je','js','jt','jx','jn'].forEach(k=>$(k).value='')});
+  t.id='t'+t.created;t.u=Date.now();trades.push(t);ls.set('gdp-trades',trades);cloudPush();renderJ();['jl','je','js','jt','jx','jn'].forEach(k=>$(k).value='')});
 const autoDone=new Set();
-async function setExit(id,px,how,at){const u={exit:px,how:how||'',closedAt:at||Date.now()};if(col&&!id.startsWith('t')){try{await col.doc(id).update(u)}catch(err){$('jerr').textContent='Could not update.'}}else{trades=trades.map(t=>t.id===id?{...t,...u}:t);ls.set('gdp-trades',trades);renderJ()}}
+async function setExit(id,px,how,at){const u={exit:px,how:how||'',closedAt:at||Date.now()};if(col&&!id.startsWith('t')){try{await col.doc(id).update(u)}catch(err){$('jerr').textContent='Could not update.'}}else{trades=trades.map(t=>t.id===id?{...t,...u,u:Date.now()}:t);ls.set('gdp-trades',trades);cloudPush();renderJ()}}
 $('jalert').addEventListener('click',e=>{const b=e.target.closest('[data-mark]');if(!b)return;setExit(b.dataset.mark,+(+b.dataset.px).toFixed(2),b.dataset.how)});
 $('jb').addEventListener('click',async e=>{const c=e.target.closest('[data-close]');if(c){if(c.dataset.armed!=='1'){c.dataset.armed='1';c.textContent='Tap again to close';setTimeout(()=>{c.dataset.armed='';renderJ()},3000);return}
   setExit(c.dataset.close,+livePx.toFixed(2),'closed by hand');return}
   const b=e.target.closest('[data-del]');if(!b)return;if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Sure?';setTimeout(()=>{b.dataset.armed='';b.textContent='Delete'},3000);return}
-  const id=b.dataset.del;if(col&&!id.startsWith('t')){try{await col.doc(id).delete()}catch(err){$('jerr').textContent='Could not delete.'}}else{trades=trades.filter(t=>t.id!==id);ls.set('gdp-trades',trades);renderJ()}});
+  const id=b.dataset.del;if(col&&!id.startsWith('t')){try{await col.doc(id).delete()}catch(err){$('jerr').textContent='Could not delete.'}}else{trades=trades.filter(t=>t.id!==id);ls.set('gdp-trades',trades);const tb=ls.get('gdp-del',{});tb[id]=Date.now();ls.set('gdp-del',tb);cloudPush();renderJ()}});
 
 // ---------- chart ----------
 function drawChart(){drawLvl();const sv=$('chart');if(!sv||hBars.length<20)return;const W=sv.clientWidth||600,Hh=sv.clientHeight||300,pr=58,pt=8,pb=22;
@@ -516,9 +520,35 @@ liveRun(true);
 // device sync: the link carries your trades (and your Twelve Data key) in the part after #, which is never sent to any server
 (function(){const h=location.hash;if(!h.startsWith('#sync='))return;try{const d=JSON.parse(decodeURIComponent(escape(atob(h.slice(6).replace(/-/g,'+').replace(/_/g,'/')))));
   const mine=ls.get('gdp-trades',[]),by=new Map(mine.map(t=>[t.id,t]));(d.t||[]).forEach(t=>{const o=by.get(t.id);if(!o||(o.exit==null&&t.exit!=null))by.set(t.id,t)});
-  ls.set('gdp-trades',[...by.values()]);if(d.k&&!ls.get('gdp-tdkey','')){ls.set('gdp-tdkey',d.k);$('tdkey').value=d.k;setTimeout(()=>liveRun(true),1500)}if(d.o)ls.set('gdp-mt5off',d.o);
+  ls.set('gdp-trades',[...by.values()]);if(d.k&&!ls.get('gdp-tdkey','')){ls.set('gdp-tdkey',d.k);$('tdkey').value=d.k;setTimeout(()=>liveRun(true),1500)}if(d.o)ls.set('gdp-mt5off',d.o);if(d.g&&d.g.tok)ls.set('gdp-gh',d.g);
   history.replaceState(null,'',location.pathname+location.search);window.__synced=(d.t||[]).length}catch(e){window.__synced=-1}})();
-trades=ls.get('gdp-trades',[]);$('jsrc').textContent='Saved on this device.';renderJ();all();setInterval(tick,20000);
+// ---------- cloud sync: one private GitHub gist shared by all your devices ----------
+const GF='gold-day-plan.json',GD='Gold Day Plan journal (auto sync)';
+let gPushT=null,gBusy=false,gLast=0;
+function ghCfg(){return ls.get('gdp-gh',null)}
+async function gh(path,opt={}){const c=ghCfg();const r=await fetch('https://api.github.com'+path,{...opt,headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+c.tok,...(opt.body?{'Content-Type':'application/json'}:{})}});
+  if(!r.ok)throw new Error(r.status===401?'token not accepted':'GitHub '+r.status);return r.json()}
+function mergeIn(rt,rd){const tb={...ls.get('gdp-del',{})};Object.entries(rd||{}).forEach(([k,v])=>{if(!tb[k]||tb[k]<v)tb[k]=v});
+  const by=new Map();[...ls.get('gdp-trades',[]),...(rt||[])].forEach(t=>{if(!t||!t.id)return;const o=by.get(t.id),tu=t.u||t.created||0;if(!o||tu>(o.u||o.created||0))by.set(t.id,t)});
+  const out=[...by.values()].filter(t=>!(tb[t.id]&&tb[t.id]>=(t.u||t.created||0)));ls.set('gdp-del',tb);ls.set('gdp-trades',out);return out}
+function cloudMsg(t){$('cloudmsg').textContent=t}
+async function cloudSync(push){const c=ghCfg();if(!c||!c.tok||gBusy)return;gBusy=true;
+  try{if(!c.id){const l=await gh('/gists?per_page=100');const f=l.find(g=>g.description===GD&&g.files&&g.files[GF]);
+      if(f)c.id=f.id;else{const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:GD,public:false,files:{[GF]:{content:JSON.stringify({t:trades,d:ls.get('gdp-del',{})})}}})});c.id=g.id}ls.set('gdp-gh',c)}
+    const g=await gh('/gists/'+c.id),raw=g.files&&g.files[GF]&&g.files[GF].content;let rem={};try{rem=JSON.parse(raw||'{}')}catch(e){}
+    if(rem.k&&!$('tdkey').value.trim()){$('tdkey').value=rem.k;ls.set('gdp-tdkey',rem.k);setTimeout(()=>liveRun(true),500)}
+    const before=JSON.stringify(trades);trades=mergeIn(rem.t,rem.d);if(JSON.stringify(trades)!==before)renderJ();
+    const mine=JSON.stringify({t:trades,d:ls.get('gdp-del',{}),k:$('tdkey').value.trim()||undefined});
+    if(push||mine!==raw)await gh('/gists/'+c.id,{method:'PATCH',body:JSON.stringify({files:{[GF]:{content:mine}}})});
+    gLast=Date.now();cloudMsg('Sync on · phone and tab share the same journal · last sync '+ksaT(gLast)+' Saudi');
+  }catch(e){cloudMsg('Sync problem: '+(e.message||'network')+'. Will retry.')}finally{gBusy=false}}
+function cloudPush(){if(!ghCfg())return;clearTimeout(gPushT);gPushT=setTimeout(()=>cloudSync(true),1200)}
+setInterval(()=>{if(document.visibilityState!=='hidden')cloudSync(false)},20000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')cloudSync(false)});
+$('cloudgo').addEventListener('click',()=>{$('cloudbox').hidden=!$('cloudbox').hidden;if(!$('cloudbox').hidden)$('ghtok').focus()});
+$('ghon').addEventListener('click',()=>{const t=$('ghtok').value.trim();if(t.length<20){cloudMsg('Paste the whole token first.');return}ls.set('gdp-gh',{tok:t});$('ghtok').value='';$('cloudbox').hidden=true;cloudMsg('Connecting…');cloudSync(true)});
+$('ghoff').addEventListener('click',()=>{ls.set('gdp-gh',null);$('cloudbox').hidden=true;cloudMsg('Sync off. Trades stay on this device.')});
+trades=ls.get('gdp-trades',[]);setTimeout(()=>{if(ghCfg())cloudSync(false);else cloudMsg('')},300);$('jsrc').textContent='Saved on this device.';renderJ();all();setInterval(tick,20000);
 (async()=>{try{db=await window.claude?.use?.('db');const u=await window.claude?.use?.('user');const uid=u?await u.id():null;if(!db||!uid)return;
   col=db.collection('data/users/'+uid);$('jsrc').textContent='Loading your journal…';
   const tm=setTimeout(()=>{$('jsrc').textContent='Journal not reachable yet; showing this device.'},10000);
