@@ -282,6 +282,7 @@ input:focus,select:focus{outline:none;border-color:#c9971f;box-shadow:0 0 0 3px 
       <div class="stats" id="stats"></div>
       <div id="jalert" aria-live="polite"></div>
       <div id="lrev"></div>
+      <div id="perf"></div>
       <form id="jf">
         <div class="row">
           <div><label for="jd">Date</label><input id="jd" type="date"></div>
@@ -419,7 +420,7 @@ function renderJ(){const rows=[...trades].sort((a,b)=>(b.date||'').localeCompare
   const op=rows.filter(t=>!R(t)).map(t=>R(t,livePx)).filter(Boolean),opl=op.reduce((a,x)=>a+x.pl,0);
   const td=rows.filter(t=>t.date===today()).length;
   $('stats').innerHTML=[['Closed trades',res.length,''],['Win rate',res.length?Math.round(w/res.length*100)+'%':'–',''],['Average R',res.length?f2(tr/res.length):'–',cls(tr)],['Total P/L',res.length?money(pl):'–',cls(pl)],['Open P/L (live)',op.length?money(opl):(rows.some(t=>!R(t))?'no price':'–'),cls(opl)],['Today',`${td} / 2`,dayDone()?'neg':'']].map(([a,b,c])=>`<div class="st"><span>${a}</span><b class="${c}">${esc(b)}</b></div>`).join('');
-  renderWhy();tick();}
+  renderWhy();renderPerf();tick();}
 // ---------- why did it lose: checks each losing trade against the plan's rules ----------
 function whyLost(t,all,deepOk){const why=[],r=R(t);if(!r||!(r.pl<0))return why;
   const at=t.created?new Date(t.created+KSA*3600e3):null,hm=at?at.getUTCHours()+at.getUTCMinutes()/60:null;
@@ -469,6 +470,13 @@ async function deepCheck(t){const key=t.id+'|'+t.exit+'|'+t.sl;if(deepC[t.id]&&d
       const tp=tpOf(t),dayEnd=dDay+24*H;if(after.some(x=>x.t>hitAt&&x.t<dayEnd&&(sell?x.l<=tp:x.h>=tp)))out.push(`After stopping you out, price went on to reach your target (${f2(tp)}) the same day. The stop was too tight for that day's swings.`)}
     deepC[t.id]={key,out,at:Date.now()};ls.set('gdp-deep',deepC)}
   catch(e){deepC[t.id]={key,err:(e&&e.message)||'blocked',at:Date.now(),tmp:1}}finally{deepBusy.delete(t.id);renderWhy()}}
+// what works for you (GOLD EDGE V17 idea): your own closed trades grouped by setup, session and side
+function renderPerf(){const cl=trades.filter(t=>R(t)&&isFinite(R(t).r));if(cl.length<3){$('perf').innerHTML='';return}
+  const ses=t=>{if(!t.created)return'Unknown';const h=new Date(t.created+KSA*3600e3).getUTCHours();return h<10?'Before 10:00':h<16?'London 10–16':h<20?'New York 16–20':'After 20:00'};
+  const grp=(name,f)=>{const m=new Map();cl.forEach(t=>{const k=f(t);if(!m.has(k))m.set(k,[]);m.get(k).push(R(t).r)});
+    return`<tr><th colspan="5" style="text-align:left;padding-top:8px">${name}</th></tr>`+[...m.entries()].sort().map(([k,v])=>{const w=v.filter(x=>x>0).length,tot=v.reduce((a,x)=>a+x,0);
+      return`<tr><td>${esc(k)}</td><td class="n">${v.length}${v.length<10?' <span class="note">(few)</span>':''}</td><td class="n">${Math.round(w/v.length*100)}%</td><td class="n ${tot/v.length>0?'pos':'neg'}">${f2(tot/v.length)}</td><td class="n ${tot>0?'pos':'neg'}">${f2(tot)}</td></tr>`}).join('')};
+  $('perf').innerHTML=`<details class="v" style="display:block;margin:12px 0"><summary><b>What works for you (${cl.length} closed trades)</b></summary><div class="scroll"><table style="margin-top:6px"><thead><tr><th></th><th>Trades</th><th>Win %</th><th>Avg R</th><th>Total R</th></tr></thead><tbody>`+grp('By setup',t=>t.setup||'–')+grp('By entry time (Saudi)',ses)+grp('By side',t=>t.side||'–')+`</tbody></table></div><p class="note">From your own journal only. "(few)" means under 10 trades: too few to trust yet. Don't drop a setup until it has 20+ trades.</p></details>`}
 function renderWhy(){const all=[...trades],L=all.filter(t=>{const r=R(t);return r&&r.pl<0}).sort((a,b)=>(b.closedAt||b.created||0)-(a.closedAt||a.created||0)).slice(0,3);
   if(!L.length){$('lrev').innerHTML='';return}
   $('lrev').innerHTML=`<details class="v" style="display:block;margin:12px 0"${L[0]&&Date.now()-(L[0].closedAt||L[0].created||0)<24*3600e3?' open':''}><summary><b>Why did it lose? (last ${L.length} losing trade${L.length>1?'s':''})</b></summary>`+L.map(t=>{const r=R(t);
