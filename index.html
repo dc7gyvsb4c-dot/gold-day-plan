@@ -77,6 +77,7 @@ td.n{text-align:right;white-space:nowrap}
 .note{font-size:14px;color:var(--mut)}
 .err{color:var(--sell);font-size:14px}
 .chartw{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:10px 10px 4px}
+.lvl{display:grid;gap:8px;margin-top:10px}.lv{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;padding:10px 12px;border-radius:8px;background:var(--zone);font-size:15px}
 #tvbox{height:clamp(380px,62vh,560px)}
 #chart{display:block;width:100%;height:clamp(240px,42vw,380px)}
 #chart text{font:12px "Instrument Sans",system-ui,sans-serif;fill:var(--mut)}
@@ -110,9 +111,9 @@ td.n{text-align:right;white-space:nowrap}
       </div>
       <div id="lsig" class="verdict" style="margin-top:12px"></div>
       <div class="chartw tvw"><div class="top" style="align-items:center;margin-bottom:6px"><span class="note">Live chart · TradingView OANDA XAU/USD · ticks in real time</span><span class="note">Change timeframe at the top of the chart</span></div><div id="tvbox" class="tradingview-widget-container"><div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div></div></div>
-      <div class="chartw"><div class="top" style="align-items:center;margin-bottom:6px"><span class="note">Your levels · 1 hour candles · Saudi time</span><span class="note" id="clg"></span></div><svg id="chart" role="img" aria-label="Gold 1 hour candle chart with your levels"></svg></div>
-      <div class="row" style="margin-top:12px"><div><label for="mt5px">Match MT5: type the gold price your MT5 shows right now</label><input id="mt5px" type="number" step="any" inputmode="decimal" placeholder="e.g. 3601.25, then tap Match"></div><div style="display:flex;align-items:flex-end;gap:8px"><button class="btn ghost" type="button" id="mt5go">Match</button><button class="btn ghost" type="button" id="mt5off">Reset</button></div></div>
-      <p class="note" id="mt5note"></p>
+      <div id="lvl" class="lvl"></div>
+      <div id="mt5row"><div class="row" style="margin-top:12px"><div><label for="mt5px">Match MT5: type the gold price your MT5 shows right now</label><input id="mt5px" type="number" step="any" inputmode="decimal" placeholder="e.g. 3601.25, then tap Match"></div><div style="display:flex;align-items:flex-end;gap:8px"><button class="btn ghost" type="button" id="mt5go">Match</button><button class="btn ghost" type="button" id="mt5off">Reset</button></div></div>
+      <p class="note" id="mt5note"></p></div>
       <details style="margin-top:10px"><summary class="note" style="cursor:pointer">Data source settings</summary>
         <div class="row" style="margin-top:10px"><div><label for="tdkey">Twelve Data API key (free, gives exact XAU/USD spot)</label><input id="tdkey" type="password" autocomplete="off" placeholder="Paste once; saved on this device only"></div></div>
         <p class="note">Without a key the page uses PAXG/USDT from Binance, a gold-backed token that usually sits within a few dollars of XAU/USD. Free key: sign up at twelvedata.com, copy the API key, paste it here. Always confirm the level on your broker's chart before acting.</p>
@@ -369,7 +370,7 @@ $('jb').addEventListener('click',async e=>{const c=e.target.closest('[data-close
   const id=b.dataset.del;if(col&&!id.startsWith('t')){try{await col.doc(id).delete()}catch(err){$('jerr').textContent='Could not delete.'}}else{trades=trades.filter(t=>t.id!==id);ls.set('gdp-trades',trades);renderJ()}});
 
 // ---------- chart ----------
-function drawChart(){const sv=$('chart');if(!sv||hBars.length<20)return;const W=sv.clientWidth||600,Hh=sv.clientHeight||300,pr=58,pt=8,pb=22;
+function drawChart(){drawLvl();const sv=$('chart');if(!sv||hBars.length<20)return;const W=sv.clientWidth||600,Hh=sv.clientHeight||300,pr=58,pt=8,pb=22;
   const b=hBars.slice(-48),e20=emaA(hBars.map(x=>x.c),20).slice(-48);
   const lv=[];if(chartLv.pdh)lv.push({v:chartLv.pdh,c:'var(--gold)',l:'Y high',d:'2 4'},{v:chartLv.pdl,c:'var(--gold)',l:'Y low',d:'2 4'});
   trades.filter(t=>!R(t)&&t.entry>0&&t.sl>0).forEach(t=>lv.push({v:t.entry,c:'var(--ink)',l:'Entry'},{v:t.sl,c:'var(--sell)',l:'Stop',d:'6 4'},{v:tpOf(t),c:'var(--buy)',l:'Target',d:'6 4'}));
@@ -385,7 +386,10 @@ function drawChart(){const sv=$('chart');if(!sv||hBars.length<20)return;const W=
     g+=`<line x1="0" x2="${W-pr}" y1="${y}" y2="${y}" stroke="${x.c}" stroke-width="1.5" ${x.d?`stroke-dasharray="${x.d}"`:''}/>`+(ty!=null?`<text x="4" y="${ty}" style="fill:${x.c}">${x.l} ${x.v.toFixed(2)}</text>`:'');if(ty!=null)used.push(ty)});
   if(livePx!=null){const y=Y(livePx);g+=`<line x1="0" x2="${W-pr}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-dasharray="1 3"/><rect x="${W-pr+1}" y="${y-10}" width="${pr-2}" height="20" rx="4" fill="var(--ink)"/><text x="${W-pr+6}" y="${y+4}" style="fill:var(--bg);stroke:none;font-weight:600">${livePx.toFixed(2)}</text>`}
   sv.setAttribute('viewBox',`0 0 ${W} ${Hh}`);sv.innerHTML=g;$('clg').textContent='Gold line = EMA20';}
-new ResizeObserver(()=>drawChart()).observe($('chart'));
+function drawLvl(){const el=$('lvl');if(!el)return;$('mt5row').hidden=!!$('tdkey').value.trim();
+  const op=trades.filter(t=>!R(t)&&t.entry>0&&t.sl>0);if(!op.length||livePx==null){el.innerHTML='';return}
+  el.innerHTML=op.map(t=>{const sell=t.side==='SELL',tp=tpOf(t),toSl=Math.abs(t.sl-livePx),toTp=Math.abs(tp-livePx),f=R(t,livePx);
+    return`<div class="lv"><b class="${sell?'neg':'pos'}">${esc(t.side)} ${f2(t.lots)}</b><span>Entry <b>${f2(t.entry)}</b></span><span>Now <b>${f2(livePx)}</b></span><span class="neg">Stop ${f2(t.sl)} · $${toSl.toFixed(2)} away</span><span class="pos">Target ${f2(tp)} · $${toTp.toFixed(2)} away</span><span class="${f&&f.pl>=0?'pos':'neg'}">${f?money(f.pl)+' · '+f2(f.r)+'R':''}</span></div>`}).join('')}
 
 // ---------- live data ----------
 const LK='gdp-tdkey';$('tdkey').value=ls.get(LK,'');
