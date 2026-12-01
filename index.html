@@ -76,12 +76,13 @@ td.n{text-align:right;white-space:nowrap}
 .empty{padding:20px;text-align:center;color:var(--mut);background:var(--zone);border-radius:8px}
 .note{font-size:14px;color:var(--mut)}
 .err{color:var(--sell);font-size:14px}
+.al{border:1px solid var(--sell);border-left-width:4px;border-radius:10px;padding:12px 14px;margin:12px 0;font-size:15px;line-height:1.45}
+.al.ok{border-color:var(--buy)}.al.mid{border-color:#e0b341}
+.al b{display:block;margin-bottom:2px}.al .btn{margin-top:8px;min-height:40px}
 @media(max-width:600px){.clock{text-align:left}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mut);font-size:13px}}
 </style>
 </head>
 <body>
-
-
 <section class="band">
   <div class="wrap">
     <div class="top">
@@ -197,6 +198,7 @@ td.n{text-align:right;white-space:nowrap}
     <div class="panel">
       <div class="top" style="align-items:baseline"><h2>4 · Journal</h2><span class="note" id="jsrc"></span></div>
       <div class="stats" id="stats"></div>
+      <div id="jalert" aria-live="polite"></div>
       <form id="jf">
         <div class="row">
           <div><label for="jd">Date</label><input id="jd" type="date"></div>
@@ -205,12 +207,13 @@ td.n{text-align:right;white-space:nowrap}
           <div><label for="jl">Lots</label><input id="jl" type="number" step="0.01" inputmode="decimal"></div>
           <div><label for="je">Entry</label><input id="je" type="number" step="any" inputmode="decimal"></div>
           <div><label for="js">Stop</label><input id="js" type="number" step="any" inputmode="decimal"></div>
+          <div><label for="jt">Take profit</label><input id="jt" type="number" step="any" inputmode="decimal" placeholder="blank = 2R"></div>
           <div><label for="jx">Exit (blank = open)</label><input id="jx" type="number" step="any" inputmode="decimal"></div>
         </div>
         <div class="row"><div style="grid-column:1/-1"><label for="jn">Lesson / note</label><input id="jn" maxlength="200"></div></div>
         <button class="btn" type="submit">Add trade</button> <button class="btn ghost" type="button" id="fromTicket">Copy from ticket</button> <span class="err" id="jerr"></span>
       </form>
-      <div class="scroll" style="margin-top:16px"><table class="stack"><thead><tr><th>Date</th><th>Setup</th><th>Side</th><th>Lots</th><th>Entry</th><th>Stop</th><th>Exit</th><th>R</th><th>P/L $</th><th>Note</th><th></th></tr></thead><tbody id="jb"></tbody></table></div>
+      <div class="scroll" style="margin-top:16px"><table class="stack"><thead><tr><th>Date</th><th>Setup</th><th>Side</th><th>Lots</th><th>Entry</th><th>Stop</th><th>Target</th><th>Exit</th><th>R</th><th>P/L $</th><th>Note</th><th></th></tr></thead><tbody id="jb"></tbody></table></div>
       <div class="empty" id="je0">No trades logged yet. Log every trade, wins and losses, so the numbers stay honest.</div>
     </div>
   </div>
@@ -292,32 +295,62 @@ $('sample').addEventListener('click',()=>{Object.entries({pc:4185.4,s20:4142.0,s
 
 // ---------- journal ----------
 let trades=[],db=null,col=null;
-let livePx=null;
+let livePx=null,hBars=[];
+const tpOf=t=>{if(t.tp>0)return t.tp;const d=t.side==='SELL'?-1:1;return t.entry+d*2*Math.abs(t.entry-t.sl)};
+// checks the live 1h candles since the trade was logged: did price touch the stop or the target?
+function hitOf(t){if(R(t)||!(t.entry>0&&t.sl>0))return null;const sell=t.side==='SELL',tp=tpOf(t);
+  const bs=hBars.filter(b=>b.t>=(t.created||0));if(livePx!=null)bs.push({t:Date.now(),h:livePx,l:livePx});
+  for(const b of bs){const sl=sell?b.h>=t.sl:b.l<=t.sl,tg=sell?b.l<=tp:b.h>=tp;
+    if(sl)return{k:'sl',px:t.sl,at:b.t};if(tg)return{k:'tp',px:tp,at:b.t}}
+  const k=ksaNow();if(t.date<today()||(t.date===today()&&k.h>=23))return{k:'time',px:livePx,at:Date.now()};
+  if(livePx!=null){const risk=Math.abs(t.entry-t.sl),toSl=sell?t.sl-livePx:livePx-t.sl,toTp=sell?livePx-tp:tp-livePx;
+    if(toSl<=risk*0.25)return{k:'nearsl',px:livePx};if(toTp<=risk*0.25)return{k:'neartp',px:livePx}}
+  return null}
 const R=(t,px)=>{const ex=(t.exit==null||!isFinite(t.exit))?px:t.exit;if(ex==null||!isFinite(ex))return null;const dir=t.side==='SELL'?-1:1,risk=Math.abs(t.entry-t.sl);const mv=(ex-t.entry)*dir;return{r:risk?mv/risk:NaN,pl:mv*t.lots*100}};
 const today=()=>new Date(Date.now()+KSA*3600e3).toISOString().slice(0,10);
 function dayDone(){const td=trades.filter(t=>t.date===today()),res=td.map(t=>R(t)).filter(Boolean),losses=res.filter(x=>x.pl<0).length,pl=res.reduce((a,x)=>a+x.pl,0),bal=+$('bal').value||0;return losses>=2||td.length>=2||(bal>0&&pl<=-0.02*bal)}
 function renderJ(){const rows=[...trades].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0));
   $('je0').hidden=rows.length>0;$('jb').parentElement.hidden=!rows.length;const cls=v=>v>0?'pos':v<0?'neg':'';
-  $('jb').innerHTML=rows.map(t=>{const r=R(t),fl=r?null:R(t,livePx);return`<tr><td data-l="Date" class="n">${esc(t.date)}</td><td data-l="Setup">${esc(t.setup)}</td><td data-l="Side" class="${t.side==='BUY'?'pos':'neg'}">${esc(t.side)}</td><td data-l="Lots" class="n">${f2(t.lots)}</td><td data-l="Entry" class="n">${f2(t.entry)}</td><td data-l="Stop" class="n">${f2(t.sl)}</td><td data-l="Exit" class="n">${r?f2(t.exit):fl?'open · now '+f2(livePx):'open'}</td><td data-l="R" class="n ${cls((r||fl||{}).r)}">${r?f2(r.r):fl?f2(fl.r)+' live':'–'}</td><td data-l="P/L $" class="n ${cls((r||fl||{}).pl)}">${r?money(r.pl):fl?money(fl.pl)+' live':'needs live price'}</td><td data-l="Note">${esc(t.note)}</td><td>${!r&&livePx?`<button class="x" data-close="${esc(t.id)}">Close at ${f2(livePx)}</button>`:''}<button class="x" data-del="${esc(t.id)}">Delete</button></td></tr>`}).join('');
+  $('jb').innerHTML=rows.map(t=>{const r=R(t),fl=r?null:R(t,livePx);return`<tr><td data-l="Date" class="n">${esc(t.date)}</td><td data-l="Setup">${esc(t.setup)}</td><td data-l="Side" class="${t.side==='BUY'?'pos':'neg'}">${esc(t.side)}</td><td data-l="Lots" class="n">${f2(t.lots)}</td><td data-l="Entry" class="n">${f2(t.entry)}</td><td data-l="Stop" class="n">${f2(t.sl)}</td><td data-l="Target" class="n">${f2(tpOf(t))}${t.tp>0?'':' (2R)'}</td><td data-l="Exit" class="n">${r?f2(t.exit)+(t.how?' · '+esc(t.how):''):fl?'open · now '+f2(livePx):'open'}</td><td data-l="R" class="n ${cls((r||fl||{}).r)}">${r?f2(r.r):fl?f2(fl.r)+' live':'–'}</td><td data-l="P/L $" class="n ${cls((r||fl||{}).pl)}">${r?money(r.pl):fl?money(fl.pl)+' live':'needs live price'}</td><td data-l="Note">${esc(t.note)}</td><td>${!r&&livePx?`<button class="x" data-close="${esc(t.id)}">Closed in MT5? Record at ${f2(livePx)}</button>`:''}<button class="x" data-del="${esc(t.id)}">Delete</button></td></tr>`}).join('');
+  const tim=x=>ksaT(x)+' Saudi';
+  rows.forEach(t=>{const h=hitOf(t);if(h&&(h.k==='sl'||h.k==='tp')&&!autoDone.has(t.id)){autoDone.add(t.id);setTimeout(()=>setExit(t.id,+h.px.toFixed(2),h.k==='sl'?'stop hit (auto)':'target hit (auto)',h.at),0)}});
+  const done=rows.filter(t=>R(t)&&/\(auto\)/.test(t.how||'')&&Date.now()-(t.closedAt||0)<12*3600e3).map(t=>{const r=R(t),win=/target/.test(t.how);
+    return`<div class="al ${win?'ok':''}"><b>${win?'🟢 Target hit':'🔴 Stop hit'}: ${esc(t.side)} ${f2(t.lots)} lot from ${f2(t.entry)}</b>Price touched ${f2(t.exit)} around ${tim(t.closedAt)}, so the journal closed it by itself: ${f2(r.r)}R, ${money(r.pl)}. If your ${win?'take profit':'stop'} was set in MT5, MT5 closed it there too. Check MT5 once. If MT5 shows a different close price, delete this row and add it again with the real price.</div>`}).join('');
+  const al=done+rows.map(t=>{const h=hitOf(t);if(!h)return'';const lab=`${esc(t.side)} ${f2(t.lots)} lot from ${f2(t.entry)}`;
+    if(h.k==='sl')return`<div class="al"><b>🔴 Stop hit: ${lab}</b>Price reached your stop ${f2(t.sl)} around ${tim(h.at)}. If your stop was set in MT5, it has already closed there (−1R). Check MT5, then record it here.<br><button class="btn ghost" data-mark="${esc(t.id)}" data-px="${h.px}" data-how="stop hit">Record as stopped at ${f2(h.px)}</button></div>`;
+    if(h.k==='tp')return`<div class="al ok"><b>🟢 Target hit: ${lab}</b>Price reached your target ${f2(h.px)} around ${tim(h.at)}. If your take profit was set in MT5, it has already closed there (+2R). Check MT5, then record it here.<br><button class="btn ghost" data-mark="${esc(t.id)}" data-px="${h.px}" data-how="target hit">Record as target hit at ${f2(h.px)}</button></div>`;
+    if(h.k==='time')return`<div class="al mid"><b>⏰ Close time: ${lab}</b>It is past 23:00 Saudi (or a new day). The plan says close it now in MT5, don't hold overnight.${h.px!=null?`<br><button class="btn ghost" data-mark="${esc(t.id)}" data-px="${h.px}" data-how="time exit">Record as closed at ${f2(h.px)}</button>`:''}</div>`;
+    if(h.k==='nearsl')return`<div class="al mid"><b>⚠️ Near your stop: ${lab}</b>Now ${f2(livePx)}, stop ${f2(t.sl)}. Don't move or remove the stop. Let MT5 do its job.</div>`;
+    return`<div class="al ok"><b>Near your target: ${lab}</b>Now ${f2(livePx)}, target ${f2(tpOf(t))}. Keep the take profit in MT5 as it is.</div>`}).join('');
+  $('jalert').innerHTML=al;const urgent=/🔴|🟢|⏰/.test(al);document.title=(urgent?'⚠ ':'')+document.title.replace(/^⚠ /,'');
   const res=rows.map(t=>R(t)).filter(Boolean),w=res.filter(x=>x.r>0).length,tr=res.reduce((a,x)=>a+(isFinite(x.r)?x.r:0),0),pl=res.reduce((a,x)=>a+x.pl,0);
   const op=rows.filter(t=>!R(t)).map(t=>R(t,livePx)).filter(Boolean),opl=op.reduce((a,x)=>a+x.pl,0);
   const td=rows.filter(t=>t.date===today()).length;
   $('stats').innerHTML=[['Closed trades',res.length,''],['Win rate',res.length?Math.round(w/res.length*100)+'%':'–',''],['Average R',res.length?f2(tr/res.length):'–',cls(tr)],['Total P/L',res.length?money(pl):'–',cls(pl)],['Open P/L (live)',op.length?money(opl):(rows.some(t=>!R(t))?'no price':'–'),cls(opl)],['Today',`${td} / 2`,dayDone()?'neg':'']].map(([a,b,c])=>`<div class="st"><span>${a}</span><b class="${c}">${esc(b)}</b></div>`).join('');
   tick();}
 $('jd').value=today();
-$('fromTicket').addEventListener('click',()=>{const ent=+$('ent').value,sl=+$('tSl').textContent,l=+$('tLots').textContent,miss=[];$('jsd').value=$('side').value;
-  if(ent)$('je').value=ent;else miss.push('Entry is empty in the order ticket.');
-  if(isFinite(sl)&&sl>0)$('js').value=sl.toFixed(2);else miss.push('No stop yet: the 1h ATR box in Today\'s plan is empty (tap Auto-fill live or type it).');
-  if(l>0)$('jl').value=l.toFixed(2);else{$('jl').value='';if(isFinite(sl))miss.push('Lot size is 0.00: with this balance and risk %, even 0.01 lot risks too much for this stop. Type the lot you really used, or raise balance/risk in the ticket.')}
-  $('jerr').textContent=miss.join(' ');});
+$('fromTicket').addEventListener('click',()=>{const miss=[];
+  if(livePx){$('ent').value=livePx.toFixed(2);$('ent').dataset.auto='0';all()}
+  const ent=+$('ent').value,sl=+$('tSl').textContent,tp=+$('tTp').textContent,l=+$('tLots').textContent;
+  $('jsd').value=$('side').value;$('jd').value=today();if(lastSig)$('jsu').value=lastSig;
+  if(ent)$('je').value=ent.toFixed(2);else miss.push('No entry: live price not loaded yet. Tap Auto-fill live at the top.');
+  if(!(+$('bal').value>0))miss.push('Type your MT5 balance in the order ticket (section 3) so the lot size can be worked out.');
+  if(isFinite(sl)&&sl>0){$('js').value=sl.toFixed(2);$('jt').value=tp.toFixed(2)}else miss.push('No stop yet: the 1h ATR box in Today\'s plan is empty (tap Auto-fill live or type it).');
+  if(l>0)$('jl').value=l.toFixed(2);else{$('jl').value='';if(isFinite(sl)&&+$('bal').value>0)miss.push('Lot size is 0.00: with this balance and risk %, even 0.01 lot risks too much for this stop. Type the lot you really used.')}
+  $('jerr').textContent=miss.length?miss.join(' '):'Filled from the ticket at the live price. If MT5 shows a different entry or lot, change it here, then Add trade.';});
 $('jf').addEventListener('submit',async e=>{e.preventDefault();$('jerr').textContent='';const n=k=>$(k).value===''?null:+$(k).value;
-  const t={date:$('jd').value,setup:$('jsu').value,side:$('jsd').value,lots:n('jl'),entry:n('je'),sl:n('js'),exit:n('jx'),note:$('jn').value.slice(0,200),created:Date.now()};
+  const t={date:$('jd').value,setup:$('jsu').value,side:$('jsd').value,lots:n('jl'),entry:n('je'),sl:n('js'),tp:n('jt'),exit:n('jx'),note:$('jn').value.slice(0,200),created:Date.now()};
   const need=[!t.lots&&'lots (the size you traded, e.g. 0.01)',!t.entry&&'entry price',!t.sl&&'stop loss price'].filter(Boolean);if(need.length){$('jerr').textContent='Please fill: '+need.join(', ')+'. The journal is for trades you already took.';return}
+  if(t.tp!=null&&t.sl!=null&&t.entry!=null&&((t.side==='SELL')?!(t.tp<t.entry&&t.sl>t.entry):!(t.tp>t.entry&&t.sl<t.entry))){$('jerr').textContent=t.side+': stop and target are on the wrong side of the entry. Check Side.';return}
+  if(!t.exit&&livePx&&(t.side==='SELL'?livePx>=t.sl:livePx<=t.sl)){$('jerr').textContent=`Price now (${f2(livePx)}) is already past this stop (${f2(t.sl)}). Check Side, Entry and Stop against MT5.`;return}
   if(t.date===today()&&dayDone()){$('jerr').textContent='Daily limit already reached. Logging it anyway, but no more trades today.'}
   if(col){try{await col.add(t);return}catch(err){col=null;$('jsrc').textContent='Saved on this device.'}}
-  t.id='t'+t.created;trades.push(t);ls.set('gdp-trades',trades);renderJ();['jl','je','js','jx','jn'].forEach(k=>$(k).value='')});
+  t.id='t'+t.created;trades.push(t);ls.set('gdp-trades',trades);renderJ();['jl','je','js','jt','jx','jn'].forEach(k=>$(k).value='')});
+const autoDone=new Set();
+async function setExit(id,px,how,at){const u={exit:px,how:how||'',closedAt:at||Date.now()};if(col&&!id.startsWith('t')){try{await col.doc(id).update(u)}catch(err){$('jerr').textContent='Could not update.'}}else{trades=trades.map(t=>t.id===id?{...t,...u}:t);ls.set('gdp-trades',trades);renderJ()}}
+$('jalert').addEventListener('click',e=>{const b=e.target.closest('[data-mark]');if(!b)return;setExit(b.dataset.mark,+(+b.dataset.px).toFixed(2),b.dataset.how)});
 $('jb').addEventListener('click',async e=>{const c=e.target.closest('[data-close]');if(c){if(c.dataset.armed!=='1'){c.dataset.armed='1';c.textContent='Tap again to close';setTimeout(()=>{c.dataset.armed='';renderJ()},3000);return}
-  const id=c.dataset.close,px=+livePx.toFixed(2);if(col&&!id.startsWith('t')){try{await col.doc(id).update({exit:px})}catch(err){$('jerr').textContent='Could not update.'}}else{trades=trades.map(t=>t.id===id?{...t,exit:px}:t);ls.set('gdp-trades',trades);renderJ()}return}
+  setExit(c.dataset.close,+livePx.toFixed(2),'closed by hand');return}
   const b=e.target.closest('[data-del]');if(!b)return;if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Sure?';setTimeout(()=>{b.dataset.armed='';b.textContent='Delete'},3000);return}
   const id=b.dataset.del;if(col&&!id.startsWith('t')){try{await col.doc(id).delete()}catch(err){$('jerr').textContent='Could not delete.'}}else{trades=trades.filter(t=>t.id!==id);ls.set('gdp-trades',trades);renderJ()}});
 
@@ -335,7 +368,7 @@ const emaA=(a,n)=>{const k=2/(n+1),o=[];let e;a.forEach((v,i)=>{e=i?v*k+e*(1-k):
 function atrW(b,n=14){if(b.length<=n)return NaN;let a=0;for(let i=1;i<=n;i++)a+=Math.max(b[i].h-b[i].l,Math.abs(b[i].h-b[i-1].c),Math.abs(b[i].l-b[i-1].c));a/=n;for(let i=n+1;i<b.length;i++)a=(a*(n-1)+Math.max(b[i].h-b[i].l,Math.abs(b[i].h-b[i-1].c),Math.abs(b[i].l-b[i-1].c)))/n;return a}
 const hhll=(b,i,n)=>{let h=-Infinity,l=Infinity;for(let k=i-n+1;k<=i;k++){if(k<0)return NaN;h=Math.max(h,b[k].h);l=Math.min(l,b[k].l)}return(h+l)/2};
 const ksaT=t=>new Date(t+KSA*3600e3).toISOString().slice(11,16);
-let dailyAt=0,daily=null,busy=false;
+let lastSig=null,dailyAt=0,daily=null,busy=false;
 async function liveRun(force){if(busy)return;busy=true;$('lgo').disabled=true;$('lsrc').textContent='Loading live data…';
   try{const now=Date.now();
     if(force||!daily||now-dailyAt>3600e3){daily=await bars('1d',70);dailyAt=now}
@@ -347,7 +380,7 @@ async function liveRun(force){if(busy)return;busy=true;$('lgo').disabled=true;$(
     const vals={pc:y.c,s20:sma(20),s50:sma(50),pdh:y.h,pdl:y.l,atr};
     Object.entries(vals).forEach(([k,v])=>{if(isFinite(v))$(k).value=v.toFixed(2)});
     const ksaDay=new Date(now+KSA*3600e3);$('nfp').checked=ksaDay.getUTCDay()===5&&ksaDay.getUTCDate()<=7;
-    livePx=last.c;renderJ();$('lpx').textContent=last.c.toFixed(2);const ch=last.c-y.c;$('lchg').textContent=`${ch>=0?'+':''}${ch.toFixed(2)} (${(ch/y.c*100).toFixed(2)}%) vs yesterday`;$('lchg').className=ch>=0?'pos':'neg';
+    livePx=last.c;hBars=hb;renderJ();$('lpx').textContent=last.c.toFixed(2);const ch=last.c-y.c;$('lchg').textContent=`${ch>=0?'+':''}${ch.toFixed(2)} (${(ch/y.c*100).toFixed(2)}%) vs yesterday`;$('lchg').className=ch>=0?'pos':'neg';
     $('lsrc').textContent=`${H.src} · updated ${ksaT(now)} Saudi · yesterday = candle of ${new Date(y.t).toISOString().slice(0,10)}`;
     signals(done,vals,t07);lastAuto=null;plan();ticket();save();
   }catch(e){$('lsrc').textContent=`Live data failed (${e&&e.name==='AbortError'?'timeout':(e&&e.message)||'blocked'}). Type the numbers by hand below, or open this page in Chrome/Safari.`;$('lsrc').className='note warn'}
@@ -366,7 +399,7 @@ function signals(b,v,t07){const out=[],c=b.map(x=>x.c),e20=emaA(c,20),e50=emaA(c
   const el=$('lsig');
   if(nfp){el.innerHTML='<div class="v no"><b>No trade</b><span>NFP Friday (first Friday of the month). Check the calendar to be sure.</span></div>';return}
   if(!out.length){const open=Date.now()<t17;el.innerHTML=`<div class="v no"><b>${open?'Waiting':'No signal'}</b><span>${open?'No setup has fired yet today. Page re-checks automatically.':'No setup fired in today\'s window. No trade today is fine.'}</span></div>`;return}
-  const s=out[0],bar=b[s.i];$('side').value=s.side;$('ent').value=bar.c.toFixed(2);$('ent').dataset.auto='0';
+  const s=out[0],bar=b[s.i];lastSig=s.s;$('side').value=s.side;$('ent').value=bar.c.toFixed(2);$('ent').dataset.auto='0';
   el.innerHTML=`<div class="v ${s.side==='BUY'?'buy':'sell'}"><b>${s.side}</b><span><strong>Setup ${esc(s.s)}</strong> · 1h candle closed ${ksaT(bar.t+3600e3)} Saudi at ${bar.c.toFixed(2)}. Ticket filled below. Check price is still near this level and no news is due.</span></div>`;}
 $('lgo').addEventListener('click',()=>{$('lsrc').className='note';liveRun(true)});
 setInterval(()=>{if($('lauto').checked&&document.visibilityState!=='hidden')liveRun(false)},$('tdkey').value.trim()?120000:45000);
