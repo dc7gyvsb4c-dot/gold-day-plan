@@ -180,11 +180,11 @@ input:focus,select:focus{outline:none;border-color:#c9971f;box-shadow:0 0 0 3px 
       <h2>2 · Order ticket (MT5)</h2>
       <div class="row">
         <div><label for="bal">Balance $</label><input id="bal" type="number" step="any" value="1000"></div>
-        <div><label for="rk">Risk %</label><input id="rk" type="number" step="0.1" value="2"></div>
+        <div><label for="rk">Risk % (blank = auto)</label><input id="rk" type="number" step="0.1" placeholder="Auto"></div>
       </div>
       <div class="row">
         <div><label for="side">Side</label><select id="side"><option>BUY</option><option>SELL</option></select></div>
-        <div><label for="ent">Entry (signal close)</label><input id="ent" type="number" step="any" inputmode="decimal"></div>
+        <div><label for="ent">Entry (live price)</label><input id="ent" type="number" step="any" inputmode="decimal" data-live="1"></div>
       </div>
       <div class="side" id="tSide">–</div>
       <dl>
@@ -306,7 +306,7 @@ const ro=new ResizeObserver(()=>drawSess(ksaNow().h));ro.observe(sv);
 
 // ---------- plan ----------
 const PK=['pc','s20','s50','pdh','pdl','atr','bal','rk','ent'];
-const saved=ls.get('gdp-plan',{});PK.forEach(k=>{if(saved[k]!=null&&saved[k]!=='')$(k).value=saved[k]});['news','nfp'].forEach(k=>$(k).checked=!!saved[k]);if(saved.side)$('side').value=saved.side;
+const saved=ls.get('gdp-plan',{});if(!ls.get('gdp-rkauto',false)){if(saved.rk==='2'||saved.rk===2)saved.rk='';ls.set('gdp-rkauto',true)}PK.forEach(k=>{if(saved[k]!=null&&saved[k]!=='')$(k).value=saved[k]});['news','nfp'].forEach(k=>$(k).checked=!!saved[k]);if(saved.side)$('side').value=saved.side;
 function save(){const o={};PK.forEach(k=>o[k]=$(k).value);o.news=$('news').checked;o.nfp=$('nfp').checked;o.side=$('side').value;ls.set('gdp-plan',o)}
 let lastAuto=null;
 function plan(){const n=k=>$(k).value===''?NaN:+$(k).value;const pc=n('pc'),s20=n('s20'),s50=n('s50'),pdh=n('pdh'),pdl=n('pdl'),atr=n('atr');const out=[];
@@ -321,19 +321,20 @@ function plan(){const n=k=>$(k).value===''?NaN:+$(k).value;const pc=n('pc'),s20=
   if($('news').checked&&!blocked)out.push(['News','no','Careful','No entry 30 min before to 30 min after the release.']);
   out.push(['Stop size','no','$'+f2(1.5*atr),'1.5 × 1h ATR. Target = 2 × stop = $'+f2(3*atr)+'.']);
   $('verdict').innerHTML=out.map(([a,c,b,t])=>`<div class="v ${c}"><b>${esc(b)}</b><span><strong>${esc(a)}</strong> · ${esc(t)}</span></div>`).join('');
-  const auto=blocked||wide?null:(up?'BUY':'SELL');if(auto&&auto!==lastAuto){$('side').value=auto;if($('ent').value===''||$('ent').dataset.auto==='1'){$('ent').value=up?pdh:pdl;$('ent').dataset.auto='1'}}lastAuto=auto;
+  const auto=blocked||wide?null:(up?'BUY':'SELL');if(auto&&auto!==lastAuto){$('side').value=auto;if(($('ent').value===''||$('ent').dataset.auto==='1')&&!($('ent').dataset.live==='1'&&livePx!=null)){$('ent').value=up?pdh:pdl;$('ent').dataset.auto='1'}}lastAuto=auto;
   return{atr};}
-function ticket(){const atr=+$('atr').value,ent=+$('ent').value,bal=+$('bal').value,rk=+$('rk').value,side=$('side').value,dir=side==='BUY'?1:-1;
+function ticket(){const atr=+$('atr').value,ent=+$('ent').value,bal=+$('bal').value,side=$('side').value,dir=side==='BUY'?1:-1;let rk=+$('rk').value;const auto=!(rk>0);
+  if(auto&&atr>0&&bal>0){rk=[1,1.5,2].find(r=>Math.floor(bal*r/100/(1.5*atr*100)*100+1e-9)>=1)||2}
   $('tSide').textContent=side;$('tSide').className='side '+(side==='BUY'?'pos':'neg');
   if(!(atr>0&&ent>0&&bal>0&&rk>0)){['tLots','tSl','tTp','tRisk','tWin'].forEach(k=>$(k).textContent='–');$('tSum').textContent='Needs the 1h ATR, an entry price, balance and risk %.';$('tWarn').textContent='';return}
   const stop=1.5*atr,risk=bal*rk/100,raw=risk/(stop*100),lots=Math.floor(raw*100+1e-9)/100;
   $('tSl').textContent=f2(ent-dir*stop);$('tTp').textContent=f2(ent+dir*2*stop);$('tLots').textContent=lots>0?lots.toFixed(2):'0.00';
   const real=lots*stop*100;$('tRisk').textContent=money(real)+` (${f2(real/bal*100)}%)`;$('tWin').textContent=money(real*2);
-  $('tSum').textContent=`${money(risk)} allowed ÷ ($${f2(stop)} stop × $100 per $1 per lot) = ${raw.toFixed(3)} → ${lots.toFixed(2)} lot. 0.01 lot = $1 per $1 move.`;
-  $('tWarn').textContent=lots<.01?`Too small for 0.01 lot: 0.01 lot would risk ${money(stop)} (${f2(stop/bal*100)}% of balance). Skip, or wait for a smaller ATR.`:rk>2?'Risk above 2 % per trade is how accounts blow up.':'';}
+  $('tSum').textContent=(auto?`Auto risk ${rk}% (1% normally, up to 2% only if needed for 0.01 lot). `:'')+`${money(risk)} allowed ÷ ($${f2(stop)} stop × $100 per $1 per lot) = ${raw.toFixed(3)} → ${lots.toFixed(2)} lot. 0.01 lot = $1 per $1 move.`;
+  $('tWarn').textContent=lots<.01?`Too small for 0.01 lot: 0.01 lot would risk ${money(stop)} (${f2(stop/bal*100)}% of balance). Skip, or wait for a smaller ATR.`:rk>2?'Risk above 2 % per trade is how accounts blow up.':'';$('rk').placeholder=auto?'Auto · '+rk+'%':'Auto';}
 function all(){plan();ticket();save()}
 $('plan').addEventListener('input',all);$('bal').addEventListener('input',all);$('rk').addEventListener('input',all);$('side').addEventListener('change',all);
-$('ent').addEventListener('input',()=>{$('ent').dataset.auto='0';all()});
+$('ent').addEventListener('input',()=>{$('ent').dataset.auto='0';$('ent').dataset.live=$('ent').value===''?'1':'0';all()});
 $('sample').addEventListener('click',()=>{Object.entries({pc:4185.4,s20:4142.0,s50:4088.5,pdh:4196.8,pdl:4161.2,atr:9.6}).forEach(([k,v])=>$(k).value=v);$('ent').dataset.auto='1';$('ent').value='';lastAuto=null;all()});
 
 // ---------- journal ----------
@@ -462,7 +463,7 @@ async function liveRun(force){if(busy)return;busy=true;$('lgo').disabled=true;$(
     if(key){try{autoOff=last.c-await rawTick()}catch(e){autoOff=null}}else autoOff=null;yC=y.c;
     livePx=last.c;hBars=hb;renderJ();chartLv={pdh:y.h,pdl:y.l};drawChart();offNote();$('lpx').textContent=last.c.toFixed(2);const ch=last.c-y.c;$('lchg').textContent=`${ch>=0?'+':''}${ch.toFixed(2)} (${(ch/y.c*100).toFixed(2)}%) vs yesterday`;$('lchg').className=ch>=0?'pos':'neg';
     $('lsrc').textContent=`${H.src} · updated ${ksaT(now)} Saudi · yesterday = candle of ${new Date(y.t).toISOString().slice(0,10)}`;
-    signals(done,vals,t07);lastAuto=null;plan();ticket();save();
+    signals(done,vals,t07);lastAuto=null;plan();liveEnt();ticket();save();
   }catch(e){$('lsrc').textContent=`Live data failed (${e&&e.name==='AbortError'?'timeout':(e&&e.message)||'blocked'}). Type the numbers by hand below, or open this page in Chrome/Safari.`;$('lsrc').className='note warn'}
   finally{busy=false;$('lgo').disabled=false}}
 function signals(b,v,t07){const out=[],c=b.map(x=>x.c),e20=emaA(c,20),e50=emaA(c,50),t17=t07+10*3600e3;
@@ -479,8 +480,8 @@ function signals(b,v,t07){const out=[],c=b.map(x=>x.c),e20=emaA(c,20),e50=emaA(c
   const el=$('lsig');
   if(nfp){el.innerHTML='<div class="v no"><b>No trade</b><span>NFP Friday (first Friday of the month). Check the calendar to be sure.</span></div>';return}
   if(!out.length){const open=Date.now()<t17;el.innerHTML=`<div class="v no"><b>${open?'Waiting':'No signal'}</b><span>${open?'No setup has fired yet today. Page re-checks automatically.':'No setup fired in today\'s window. No trade today is fine.'}</span></div>`;return}
-  const s=out[0],bar=b[s.i];lastSig=s.s;$('side').value=s.side;$('ent').value=bar.c.toFixed(2);$('ent').dataset.auto='0';
-  el.innerHTML=`<div class="v ${s.side==='BUY'?'buy':'sell'}"><b>${s.side}</b><span><strong>Setup ${esc(s.s)}</strong> · 1h candle closed ${ksaT(bar.t+3600e3)} Saudi at ${bar.c.toFixed(2)}. Ticket filled below. Check price is still near this level and no news is due.</span></div>`;}
+  const s=out[0],bar=b[s.i];lastSig=s.s;$('side').value=s.side;$('ent').dataset.live='1';$('ent').value=(livePx!=null?livePx:bar.c).toFixed(2);$('ent').dataset.auto='0';
+  el.innerHTML=`<div class="v ${s.side==='BUY'?'buy':'sell'}"><b>${s.side}</b><span><strong>Setup ${esc(s.s)}</strong> · 1h candle closed ${ksaT(bar.t+3600e3)} Saudi at ${bar.c.toFixed(2)}. Ticket below is filled at the live price. If price has run far from ${bar.c.toFixed(2)}, skip: the move is gone. Check no news is due.</span></div>`;}
 $('lgo').addEventListener('click',()=>{$('lsrc').className='note';liveRun(true)});
 setInterval(()=>{if($('lauto').checked&&document.visibilityState!=='hidden')liveRun(false)},$('tdkey').value.trim()?120000:60000);
 // fast price: Binance gold token every 5 s, shifted to your MT5 (or to Twelve Data XAU/USD when a key is set)
@@ -492,7 +493,8 @@ function applyRaw(raw){const key=$('tdkey').value.trim();if(!hBars.length||busy|
   if(yC){const ch=px-yC;$('lchg').textContent=`${ch>=0?'+':''}${ch.toFixed(2)} (${(ch/yC*100).toFixed(2)}%) vs yesterday`;$('lchg').className=ch>=0?'pos':'neg'}
   $('ltick').textContent='live · '+ksaT(Date.now()).slice(0,5)+':'+String(new Date().getSeconds()).padStart(2,'0');return true}
 let lastDraw=0,pendRaw=null;
-let lastJ=0;function heavy(){const n=Date.now();if(n-lastJ<1500)return;lastJ=n;renderJ();drawChart()}
+let lastJ=0;function heavy(){const n=Date.now();if(n-lastJ<1500)return;lastJ=n;liveEnt();renderJ();drawChart()}
+function liveEnt(){const e=$('ent');if(e.dataset.live==='1'&&livePx!=null&&document.activeElement!==e){e.value=livePx.toFixed(2);ticket()}}
 function paint(raw){pendRaw=raw;const n=Date.now();if(n-lastDraw<250)return;lastDraw=n;if(applyRaw(pendRaw))heavy()}
 async function quick(){if(qBusy||!$('lauto').checked||document.visibilityState==='hidden'||(ws&&ws.readyState===1))return;qBusy=true;
   try{paint(await rawTick());lastDraw=0}catch(e){}finally{qBusy=false}}
