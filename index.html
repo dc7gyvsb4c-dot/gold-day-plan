@@ -93,7 +93,7 @@ td.n{text-align:right;white-space:nowrap}
 #gone{display:none}html.gone #gone{display:flex;position:fixed;inset:0;z-index:99999;background:#000;color:#777;align-items:center;justify-content:center;text-align:center;font:16px/1.5 system-ui,sans-serif;padding:24px}
 html.gone body>*:not(#gone){display:none!important}html.gone body::before,html.gone body::after{display:none}
 html.guest #jsec,html.guest #viewgo,html.guest .owner-only{display:none!important}
-.why{margin:6px 0 0 18px;padding:0}.why li{margin:3px 0}
+.why{margin:6px 0 0 18px;padding:0}#lrev b,#lrev summary{white-space:normal;overflow-wrap:anywhere}.why li{margin:3px 0}
 .al{border:1px solid var(--sell);border-left-width:4px;border-radius:10px;padding:12px 14px;margin:12px 0;font-size:15px;line-height:1.45}
 .al.ok{border-color:var(--buy)}.al.mid{border-color:#e0b341}
 .al b{display:block;margin-bottom:2px}.al .btn{margin-top:8px;min-height:40px}
@@ -412,7 +412,7 @@ function renderJ(){const rows=[...trades].sort((a,b)=>(b.date||'').localeCompare
   $('stats').innerHTML=[['Closed trades',res.length,''],['Win rate',res.length?Math.round(w/res.length*100)+'%':'–',''],['Average R',res.length?f2(tr/res.length):'–',cls(tr)],['Total P/L',res.length?money(pl):'–',cls(pl)],['Open P/L (live)',op.length?money(opl):(rows.some(t=>!R(t))?'no price':'–'),cls(opl)],['Today',`${td} / 2`,dayDone()?'neg':'']].map(([a,b,c])=>`<div class="st"><span>${a}</span><b class="${c}">${esc(b)}</b></div>`).join('');
   renderWhy();tick();}
 // ---------- why did it lose: checks each losing trade against the plan's rules ----------
-function whyLost(t,all){const why=[],r=R(t);if(!r||!(r.pl<0))return why;
+function whyLost(t,all,deepOk){const why=[],r=R(t);if(!r||!(r.pl<0))return why;
   const at=t.created?new Date(t.created+KSA*3600e3):null,hm=at?at.getUTCHours()+at.getUTCMinutes()/60:null;
   if(hm!=null&&t.date===new Date(t.created+KSA*3600e3).toISOString().slice(0,10)&&(hm<10||hm>=20))why.push(`Logged at ${ksaT(t.created)} Saudi, outside the 10:00–20:00 entry window. Outside the window the setups were not tested.`);
   if(t.setup==='Other')why.push('Setup was "Other", not A, B or C. Only the three setups have a tested edge.');
@@ -421,17 +421,51 @@ function whyLost(t,all){const why=[],r=R(t);if(!r||!(r.pl<0))return why;
   if(same.length>=2)why.push(`It was trade number ${same.length+1} that day. The plan allows 2 at most.`);
   const bal=+$('bal').value||0,risk=Math.abs(t.entry-t.sl)*t.lots*100;
   if(bal>0&&risk/bal>0.021)why.push(`Money at risk was ${money(risk)}, about ${(risk/bal*100).toFixed(1)}% of your ${money(bal)} balance. The plan caps it at 2%. Use a smaller lot.`);
-  const atr=+$('atr').value;if(atr>0&&Math.abs(t.entry-t.sl)<atr*0.9)why.push(`Stop was only ${f2(Math.abs(t.entry-t.sl))} away, under 1 × ATR (${f2(atr)} now). Normal noise can hit a stop that tight. The plan uses 1.5 × ATR.`);
+  const atr=+$('atr').value;if(!deepOk&&atr>0&&Math.abs(t.entry-t.sl)<atr*0.9)why.push(`Stop was only ${f2(Math.abs(t.entry-t.sl))} away, under 1 × ATR (${f2(atr)} now). Normal noise can hit a stop that tight. The plan uses 1.5 × ATR.`);
   if(isFinite(r.r)&&r.r<-1.15)why.push(`Lost ${f2(-r.r)}R, more than the planned 1R. The stop was moved, missing in MT5, or price slipped past it (news?).`);
   if(/time exit/.test(t.how||''))why.push('Closed at the 23:00 time exit while losing. That follows the plan; nothing to fix.');
   else if(isFinite(r.r)&&r.r>-0.85&&!/stop/.test(t.how||''))why.push('Closed by hand before the stop. Fine if the setup broke, but cutting early by feeling turns small wins into small losses over time.');
   if(t.date===today()&&$('news')&&$('news').checked)why.push('High-impact news was ticked today. News spikes hit stops on both sides.');
-  if(!why.length)why.push('No rule was broken. This was a normal loss: about half of good trades lose. Keep the same size and wait for the next clean setup.');
+  if(!why.length)why.push('No money or timing rule was broken. See the market check below for the setup itself.');
   return why}
+const deepC=ls.get('gdp-deep',{}),deepBusy=new Set();
+async function deepCheck(t){const key=t.id+'|'+t.exit+'|'+t.sl;if(deepC[t.id]&&deepC[t.id].key===key&&!deepC[t.id].tmp)return;if(deepBusy.has(t.id)||!t.created)return;deepBusy.add(t.id);
+  try{const H=3600e3,t0=t.created,end=Math.min(Date.now(),(t.closedAt||t0)+30*H);
+    const kj=await getJSON(`https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=1h&startTime=${t0-90*H}&endTime=${end}&limit=200`);
+    const dDay=Date.parse(t.date+'T00:00:00Z')-KSA*H;
+    const dj=await getJSON(`https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=1d&endTime=${dDay-1}&limit=60`);
+    if(!Array.isArray(kj)||!Array.isArray(dj)||kj.length<40||dj.length<50)throw new Error('not enough candles');
+    let b=kj.map(k=>({t:+k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4]}));
+    let i=-1;b.forEach((x,k)=>{if(x.t+H<=t0)i=k});if(i<30)throw new Error('no candles before entry');
+    const ref=b[Math.min(i+1,b.length-1)].o,off=t.entry-ref;b=b.map(x=>({t:x.t,o:x.o+off,h:x.h+off,l:x.l+off,c:x.c+off}));
+    const d=dj.map(k=>+k[4]+off),pc=d[d.length-1],sm=n=>d.slice(-n).reduce((a,v)=>a+v,0)/n,s20=sm(20),s50=sm(50),yd=dj[dj.length-1],pdh=+yd[2]+off,pdl=+yd[3]+off;
+    const atr=atrW(b.slice(0,i+1)),c=b.map(x=>x.c),e20=emaA(c,20),e50=emaA(c,50),sell=t.side==='SELL',dir=sell?-1:1,risk=Math.abs(t.entry-t.sl),out=[];
+    const v={pc,s20,s50,pdh,pdl,atr},t07=dDay+7*H,sig=findSig(b.slice(0,i+2),v,t07).filter(x=>b[x.i].t+H<=t0+15*6e4);
+    const same=sig.filter(x=>x.side===t.side),last=same.length?same[same.length-1]:null;
+    if(!sig.length)out.push('No plan setup (A, B or C) had fired that day before your entry. This trade was outside the system: the single biggest reason for losses.');
+    else if(!same.length)out.push(`The plan's signal that day was ${sig[0].side} (${sig[0].s}), but you went ${t.side}. You traded against the system's direction.`);
+    else{const ago=Math.round((t0-(b[last.i].t+H))/6e4);if(ago>120)out.push(`A ${last.s} ${t.side} signal fired, but about ${Math.round(ago/60)} hours before you entered. Late entries get worse prices and more noise.`);else out.push(`Entry matched the plan: ${last.s} ${t.side} signal fired ${ago<=5?'just before':'about '+ago+' min before'} your entry. Good.`)}
+    const dUp=pc>s20&&s20>s50,dDn=pc<s20&&s20<s50;
+    if((sell&&dUp)||(!sell&&dDn))out.push(`Daily trend was ${dUp?'UP':'DOWN'} (yesterday's close ${dUp?'above':'below'} SMA 20 and 50) and you went ${t.side}, against it.`);
+    if((e20[i]>e50[i])===sell&&Math.abs(e20[i]-e50[i])>0.15*atr)out.push(`On the 1h chart EMA 20 was ${e20[i]>e50[i]?'above':'below'} EMA 50 (trend ${e20[i]>e50[i]?'up':'down'}) when you went ${t.side}.`);
+    if(atr>0&&risk<1.2*atr)out.push(`Your stop was ${f2(risk)} away. The 1h ATR at that time was ${f2(atr)}, so the plan's stop was ${f2(1.5*atr)}. Your stop sat inside normal noise.`);
+    if(atr>0&&Math.abs(t.entry-e20[i])>1.5*atr)out.push(`Price was ${f2(Math.abs(t.entry-e20[i]))} away from the 1h EMA 20 when you entered (more than 1.5 × ATR). You chased a move that had already run.`);
+    if(!sell&&pdh-t.entry>0&&pdh-t.entry<0.5*atr)out.push(`You bought just under yesterday's high (${f2(pdh)}). That level often pushes price back down.`);
+    if(sell&&t.entry-pdl>0&&t.entry-pdl<0.5*atr)out.push(`You sold just above yesterday's low (${f2(pdl)}). That level often pushes price back up.`);
+    const after=b.filter(x=>x.t+H>t0);let mfe=0,hitAt=null;for(const x of after){if(!hitAt&&(sell?x.h>=t.sl:x.l<=t.sl))hitAt=x.t;if(!hitAt&&x.t>=t0)mfe=Math.max(mfe,sell?t.entry-x.l:x.h-t.entry)}
+    const mR=risk?mfe/risk:0;
+    if(mR>=1)out.push(`Price went ${f2(mR)}R in your favour first, then came back. The plan keeps the 2R target, so this is normal, but it happened.`);
+    else if(mR<0.25)out.push('Price went against you almost straight away. That points to entry timing or direction, not bad luck.');
+    if(hitAt){const hrs=Math.max(1,Math.round((hitAt+H-t0)/H));if(hrs<=2)out.push(`The stop was hit within ${hrs===1?'the first hour':'about 2 hours'} of entry.`);
+      const tp=tpOf(t),dayEnd=dDay+24*H;if(after.some(x=>x.t>hitAt&&x.t<dayEnd&&(sell?x.l<=tp:x.h>=tp)))out.push(`After stopping you out, price went on to reach your target (${f2(tp)}) the same day. The stop was too tight for that day's swings.`)}
+    deepC[t.id]={key,out,at:Date.now()};ls.set('gdp-deep',deepC)}
+  catch(e){deepC[t.id]={key,err:(e&&e.message)||'blocked',at:Date.now(),tmp:1}}finally{deepBusy.delete(t.id);renderWhy()}}
 function renderWhy(){const all=[...trades],L=all.filter(t=>{const r=R(t);return r&&r.pl<0}).sort((a,b)=>(b.closedAt||b.created||0)-(a.closedAt||a.created||0)).slice(0,3);
   if(!L.length){$('lrev').innerHTML='';return}
   $('lrev').innerHTML=`<details class="v" style="display:block;margin:12px 0"${L[0]&&Date.now()-(L[0].closedAt||L[0].created||0)<24*3600e3?' open':''}><summary><b>Why did it lose? (last ${L.length} losing trade${L.length>1?'s':''})</b></summary>`+L.map(t=>{const r=R(t);
-    return`<div style="margin-top:10px"><b class="neg">${esc(t.date)} · ${esc(t.side)} ${f2(t.lots)} · ${esc(t.setup)} · ${f2(r.r)}R ${money(r.pl)}</b><ul class="why">${whyLost(t,all).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`}).join('')+`<p class="note" style="margin-top:8px">These checks use the plan's rules. For a deeper look, send me a screenshot of the MT5 chart at entry.</p></details>`}
+    const dc=deepC[t.id],dk=t.id+'|'+t.exit+'|'+t.sl;if((!dc||dc.key!==dk||(dc.tmp&&Date.now()-dc.at>6e4))&&!deepBusy.has(t.id))setTimeout(()=>deepCheck(t),0);
+    const deep=dc&&dc.key===dk?(dc.out?`<ul class="why">${dc.out.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:`<p class="note">Market check could not load candles (${esc(dc.err)}). Will try again.</p>`):'<p class="note">Checking the real 1h and daily candles around this trade…</p>';
+    return`<div style="margin-top:10px"><b class="neg">${esc(t.date)} · ${esc(t.side)} ${f2(t.lots)} · ${esc(t.setup)} · ${f2(r.r)}R ${money(r.pl)}</b><div class="note" style="margin-top:6px"><b>Your rules</b></div><ul class="why">${whyLost(t,all,!!(dc&&dc.key===dk&&dc.out)).map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="note" style="margin-top:6px"><b>Market check (real candles at your entry time)</b></div>${deep}</div>`}).join('')+`<p class="note" style="margin-top:8px">Uses the time you logged the trade as the entry time and gold-token candles lined up to your entry price, so levels can be off by a dollar or two.</p></details>`}
 $('jd').value=today();
 $('viewgo').addEventListener('click',async()=>{const a=new Uint8Array(12);crypto.getRandomValues(a);const id=[...a].map(x=>'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%56]).join('');
   const url=location.origin+location.pathname+'#view='+id,msg='One-time link: your friend can look once (30 min max). After they go back, close or reload, it turns black on their phone. Your trades are never in it.';
@@ -531,9 +565,9 @@ async function liveRun(force){if(busy)return;busy=true;$('lgo').disabled=true;$(
     signals(done,vals,t07);lastAuto=null;plan();liveEnt();ticket();save();
   }catch(e){$('lsrc').textContent=`Live data failed (${e&&e.name==='AbortError'?'timeout':(e&&e.message)||'blocked'}). Type the numbers by hand below, or open this page in Chrome/Safari.`;$('lsrc').className='note warn'}
   finally{busy=false;$('lgo').disabled=false}}
-function signals(b,v,t07){const out=[],c=b.map(x=>x.c),e20=emaA(c,20),e50=emaA(c,50),t17=t07+10*3600e3;
+function findSig(b,v,t07){const out=[],c=b.map(x=>x.c),e20=emaA(c,20),e50=emaA(c,50),t17=t07+10*3600e3;
   const tk=b.map((x,i)=>hhll(b,i,9)),kj=b.map((x,i)=>hhll(b,i,26));
-  const up=v.pc>v.s20,wide=(v.pdh-v.pdl)>6*v.atr,dUp=v.pc>v.s20&&v.s20>v.s50,dDn=v.pc<v.s20&&v.s20<v.s50,nfp=$('nfp').checked;
+  const up=v.pc>v.s20,wide=(v.pdh-v.pdl)>6*v.atr,dUp=v.pc>v.s20&&v.s20>v.s50,dDn=v.pc<v.s20&&v.s20<v.s50;
   for(let i=27;i<b.length;i++){const ct=b[i].t+3600e3;if(ct<=t07||ct>t17)continue;
     if(!wide&&(up?c[i]>v.pdh:c[i]<v.pdl))out.push({s:'A breakout',side:up?'BUY':'SELL',i});
     if(e20[i]>e50[i]&&dUp&&c[i-1]<e20[i-1]&&c[i]>e20[i])out.push({s:'C pullback',side:'BUY',i});
@@ -542,6 +576,8 @@ function signals(b,v,t07){const out=[],c=b.map(x=>x.c),e20=emaA(c,20),e50=emaA(c
       if(tk[i-1]<=kj[i-1]&&tk[i]>kj[i]&&c[i]>top&&c[i]>c[i-26])out.push({s:'B Ichimoku',side:'BUY',i});
       if(tk[i-1]>=kj[i-1]&&tk[i]<kj[i]&&c[i]<bot&&c[i]<c[i-26])out.push({s:'B Ichimoku',side:'SELL',i});}
     if(out.length)break;}
+  return out}
+function signals(b,v,t07){const out=findSig(b,v,t07),t17=t07+10*3600e3,nfp=$('nfp').checked;
   const el=$('lsig');
   if(nfp){el.innerHTML='<div class="v no"><b>No trade</b><span>NFP Friday (first Friday of the month). Check the calendar to be sure.</span></div>';return}
   if(!out.length){const open=Date.now()<t17;el.innerHTML=`<div class="v no"><b>${open?'Waiting':'No signal'}</b><span>${open?'No setup has fired yet today. Page re-checks automatically.':'No setup fired in today\'s window. No trade today is fine.'}</span></div>`;return}
