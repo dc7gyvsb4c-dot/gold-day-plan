@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gold Day Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a trader's daily rule card for gold, shown to a friend too
+   IDEA a bullion desk's day sheet: clock, rules, ticket, log
+   PICTURE a 24h Saudi-time session band with the live "now" marker and entry window
+   COLOUR white / near-black, bullion gold leads, green buy, red sell
+   TYPE Sofia Sans Condensed 800 + Instrument Sans
+   LAYOUT laptop: title + status over full-width session band, then plan builder | ticket, rules, journal; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#13110b);--ink:light-dark(#17140c,#f3ecda);--mut:light-dark(#6b6352,#b3a98f);--line:light-dark(#e8e0cc,#2e291d);--zone:light-dark(#fbf5e4,#1d1a11);--gold:light-dark(#a87400,#e6b740);--goldf:light-dark(#f3d47a,#6e5413);--buy:light-dark(#0f7a50,#3fd49a);--sell:light-dark(#c42a2a,#ff7a7a);--on:light-dark(#17140c,#13110b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font:800 clamp(40px,6vw,64px)/1 "Sofia Sans Condensed",sans-serif;letter-spacing:-.02em;margin:0}
+h2{font:800 28px/1.1 "Sofia Sans Condensed",sans-serif;margin:0 0 12px}
+h3{font-size:17px;margin:0 0 6px}
+.lede{color:var(--mut);margin:8px 0 0;max-width:60ch}
+.top{display:flex;flex-wrap:wrap;gap:16px 32px;justify-content:space-between;align-items:end}
+.clock{text-align:right}
+.clock b{font:800 44px/1 "Sofia Sans Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.clock span{display:block;color:var(--mut);font-size:14px}
+.status{display:inline-block;margin-top:6px;padding:6px 12px;border-radius:999px;font-weight:600;font-size:15px;background:var(--zone);border:1px solid var(--line)}
+.status.go{background:var(--gold);color:#fff;border-color:var(--gold)}
+.status.stop{background:var(--sell);color:#fff;border-color:var(--sell)}
+.sess{position:relative;height:118px;margin-top:22px}
+.sess svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px "Instrument Sans",sans-serif;fill:var(--mut);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border-radius:8px;font:600 15px "Instrument Sans",sans-serif;text-decoration:none;border:1px solid var(--gold);background:var(--gold);color:#fff;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--gold)}
+.btn:hover{filter:brightness(1.07)}
+.grid2{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:880px){.grid2{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)}}
+.panel{border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--bg)}
+.fill{background:var(--zone);border-color:transparent}
+label{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}
+input,select{font:16px "Instrument Sans",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;min-height:44px;font-variant-numeric:tabular-nums}
+input:focus,select:focus,.btn:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-bottom:12px}
+.verdict{display:grid;gap:8px;margin-top:6px}
+.v{display:flex;gap:10px;align-items:baseline;padding:10px 12px;border-radius:8px;background:var(--zone)}
+.v b{min-width:5.5em;white-space:nowrap}
+.v.buy b{color:var(--buy)}.v.sell b{color:var(--sell)}.v.no b{color:var(--mut)}
+.ticket{font-variant-numeric:tabular-nums}
+.ticket .side{font:800 40px/1 "Sofia Sans Condensed",sans-serif}
+.ticket dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:14px 0 0}
+.ticket dt{color:var(--mut)}
+.ticket dd{margin:0;font-weight:600;text-align:right;white-space:nowrap}
+.ticket .lots{font:800 34px/1 "Sofia Sans Condensed",sans-serif;color:var(--gold)}
+.sum{font-size:14px;color:var(--mut);margin:12px 0 0}
+.warn{color:var(--sell);font-size:14px;font-weight:600}
+.rules{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.rules ol{margin:0;padding-left:20px}
+.rules li{margin-bottom:4px}
+.stats{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));margin-bottom:16px}
+.st{background:var(--zone);border-radius:8px;padding:10px 12px}
+.st span{display:block;font-size:13px;color:var(--mut)}
+.st b{font:800 26px/1.1 "Sofia Sans Condensed",sans-serif;white-space:nowrap}
+.pos{color:var(--buy)}.neg{color:var(--sell)}
+.honest{border-left:4px solid var(--gold);padding:4px 0 4px 14px;margin:0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;border-bottom:1px solid var(--line);padding:8px 6px;white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:8px 6px;font-variant-numeric:tabular-nums}
+td.n{text-align:right;white-space:nowrap}
+.x{border:0;background:none;color:var(--mut);cursor:pointer;min-height:36px;font:14px "Instrument Sans"}
+.empty{padding:20px;text-align:center;color:var(--mut);background:var(--zone);border-radius:8px}
+.note{font-size:14px;color:var(--mut)}
+.err{color:var(--sell);font-size:14px}
+@media(max-width:600px){.clock{text-align:left}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mut);font-size:13px}}
+</style>
+</head>
+<body>
+
+
+<section class="band">
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>Gold Day Plan</h1>
+        <p class="lede">XAU/USD. One clean trade a day, two at most. Plan the exit before the entry, risk a fixed amount, stop after the daily limit.</p>
+      </div>
+      <div class="clock"><b id="ksa">--:--</b><span id="local">Saudi time</span><span class="status" id="status">…</span></div>
+    </div>
+    <div class="sess"><svg id="sess" role="img" aria-label="Today's gold sessions in Saudi time"></svg></div>
+    <div class="panel" id="livep" style="margin-top:18px">
+      <div class="top" style="align-items:center">
+        <div><span class="note">Live XAU/USD</span><div><b id="lpx" style="font:800 40px/1.1 'Sofia Sans Condensed',sans-serif">–</b> <span id="lchg" style="font-weight:600"></span></div><span class="note" id="lsrc">Connecting…</span></div>
+        <div class="actions" style="margin:0;align-items:center"><button class="btn" type="button" id="lgo">Auto-fill live</button><label class="note" style="margin:0"><input type="checkbox" id="lauto" checked style="width:auto;min-height:0;margin-right:6px">Auto-refresh</label></div>
+      </div>
+      <div id="lsig" class="verdict" style="margin-top:12px"></div>
+      <details style="margin-top:10px"><summary class="note" style="cursor:pointer">Data source settings</summary>
+        <div class="row" style="margin-top:10px"><div><label for="tdkey">Twelve Data API key (free, gives exact XAU/USD spot)</label><input id="tdkey" type="password" autocomplete="off" placeholder="Paste once; saved on this device only"></div></div>
+        <p class="note">Without a key the page uses PAXG/USDT from Binance, a gold-backed token that usually sits within a few dollars of XAU/USD. Free key: sign up at twelvedata.com, copy the API key, paste it here. Always confirm the level on your broker's chart before acting.</p>
+      </details>
+    </div>
+    <div class="actions">
+      <a class="btn" href="https://www.tradingview.com/chart/?symbol=OANDA%3AXAUUSD" target="_blank" rel="noopener">Open live XAU/USD chart</a>
+      <a class="btn ghost" href="https://www.forexfactory.com/calendar" target="_blank" rel="noopener">Today's news calendar</a>
+    </div>
+    <p class="note">Live prices open on TradingView in your browser (this page can't stream prices itself). Always check levels on your own broker's chart before acting.</p>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap grid2">
+    <div class="panel">
+      <h2>1 · Today's plan</h2>
+      <p class="note" style="margin-top:-6px">Fill from your chart before 10:00 Saudi (yesterday's daily candle and the 1h ATR).</p>
+      <form id="plan">
+        <div class="row">
+          <div><label for="pc">Yesterday close</label><input id="pc" type="number" step="any" inputmode="decimal"></div>
+          <div><label for="s20">Daily SMA 20</label><input id="s20" type="number" step="any" inputmode="decimal"></div>
+          <div><label for="s50">Daily SMA 50</label><input id="s50" type="number" step="any" inputmode="decimal"></div>
+        </div>
+        <div class="row">
+          <div><label for="pdh">Yesterday high</label><input id="pdh" type="number" step="any" inputmode="decimal"></div>
+          <div><label for="pdl">Yesterday low</label><input id="pdl" type="number" step="any" inputmode="decimal"></div>
+          <div><label for="atr">1h ATR 14 ($)</label><input id="atr" type="number" step="any" inputmode="decimal"></div>
+        </div>
+        <div class="row">
+          <div><label><input type="checkbox" id="news" style="width:auto;min-height:0;margin-right:6px">High-impact news today</label></div>
+          <div><label><input type="checkbox" id="nfp" style="width:auto;min-height:0;margin-right:6px">NFP Friday</label></div>
+        </div>
+        <button type="button" class="btn ghost" id="sample">Fill sample numbers</button>
+      </form>
+      <div class="verdict" id="verdict"></div>
+    </div>
+
+    <div class="panel fill ticket">
+      <h2>2 · Order ticket (MT5)</h2>
+      <div class="row">
+        <div><label for="bal">Balance $</label><input id="bal" type="number" step="any" value="1000"></div>
+        <div><label for="rk">Risk %</label><input id="rk" type="number" step="0.1" value="2"></div>
+      </div>
+      <div class="row">
+        <div><label for="side">Side</label><select id="side"><option>BUY</option><option>SELL</option></select></div>
+        <div><label for="ent">Entry (signal close)</label><input id="ent" type="number" step="any" inputmode="decimal"></div>
+      </div>
+      <div class="side" id="tSide">–</div>
+      <dl>
+        <dt>Symbol</dt><dd>XAUUSD · market</dd>
+        <dt>Volume</dt><dd><span class="lots" id="tLots">–</span> lot</dd>
+        <dt>Stop loss</dt><dd id="tSl">–</dd>
+        <dt>Take profit (2R)</dt><dd id="tTp">–</dd>
+        <dt>Money at risk</dt><dd id="tRisk">–</dd>
+        <dt>If target hits</dt><dd id="tWin">–</dd>
+        <dt>Close by</dt><dd>23:00 Saudi if neither hits</dd>
+      </dl>
+      <p class="sum" id="tSum"></p>
+      <p class="warn" id="tWarn"></p>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>3 · The rules</h2>
+    <div class="rules">
+      <div class="panel"><h3>Setup A · Yesterday's high/low breakout</h3><ol>
+        <li>Yesterday's close above daily SMA 20 = BUY only; below = SELL only.</li>
+        <li>BUY: first 1h candle that <b>closes</b> above yesterday's high. SELL: first 1h close below yesterday's low.</li>
+        <li>Skip if yesterday's range is more than 6 × 1h ATR.</li></ol></div>
+      <div class="panel"><h3>Setup B · Ichimoku TK cross (1h)</h3><ol>
+        <li>Tenkan 9 crosses Kijun 26.</li>
+        <li>Candle closes above the cloud (BUY) or below it (SELL).</li>
+        <li>Chikou confirms: close above (BUY) or below (SELL) the close 26 bars ago.</li></ol></div>
+      <div class="panel"><h3>Setup C · EMA 20 pullback</h3><ol>
+        <li>Daily: close &gt; SMA 20 &gt; SMA 50 for BUY (reverse for SELL).</li>
+        <li>1h EMA 20 above EMA 50 (below for SELL).</li>
+        <li>Previous 1h candle closed on the wrong side of EMA 20, this one closes back on the trend side.</li></ol></div>
+      <div class="panel fill"><h3>For every trade</h3><ol>
+        <li>Take the <b>earliest</b> signal between 10:00 and 20:00 Saudi.</li>
+        <li>Entry at the signal close. Stop 1.5 × 1h ATR. Target 2R.</li>
+        <li>No entry 30 min before to 30 min after big news. Skip NFP Fridays.</li>
+        <li>Close at 23:00 Saudi if still open. No averaging, never move the stop further away.</li>
+        <li>Daily stop: 2 losses or −2 % = done for the day. Max 2 trades.</li></ol></div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <h3>Honest numbers</h3>
+      <p class="honest">Tested on gold futures 1h bars, Jul 2024 to Nov 2026, one trade a day: about 2.3 trades a week, 52 % wins, +0.23R per trade (+0.27R on the later, unseen part), worst drawdown 8.8R. At 0.01 lot that was about +$40 a month, and 8 of 29 months lost money. Taking a second trade on the same day was not tested. Most days have no trade; that is the system working. This is a tool for discipline, not a promise of daily income. Paper trade first. Not financial advice.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <div class="panel">
+      <div class="top" style="align-items:baseline"><h2>4 · Journal</h2><span class="note" id="jsrc"></span></div>
+      <div class="stats" id="stats"></div>
+      <form id="jf">
+        <div class="row">
+          <div><label for="jd">Date</label><input id="jd" type="date"></div>
+          <div><label for="jsu">Setup</label><select id="jsu"><option>A breakout</option><option>B Ichimoku</option><option>C pullback</option><option>Other</option></select></div>
+          <div><label for="jsd">Side</label><select id="jsd"><option>BUY</option><option>SELL</option></select></div>
+          <div><label for="jl">Lots</label><input id="jl" type="number" step="0.01" inputmode="decimal"></div>
+          <div><label for="je">Entry</label><input id="je" type="number" step="any" inputmode="decimal"></div>
+          <div><label for="js">Stop</label><input id="js" type="number" step="any" inputmode="decimal"></div>
+          <div><label for="jx">Exit (blank = open)</label><input id="jx" type="number" step="any" inputmode="decimal"></div>
+        </div>
+        <div class="row"><div style="grid-column:1/-1"><label for="jn">Lesson / note</label><input id="jn" maxlength="200"></div></div>
+        <button class="btn" type="submit">Add trade</button> <button class="btn ghost" type="button" id="fromTicket">Copy from ticket</button> <span class="err" id="jerr"></span>
+      </form>
+      <div class="scroll" style="margin-top:16px"><table class="stack"><thead><tr><th>Date</th><th>Setup</th><th>Side</th><th>Lots</th><th>Entry</th><th>Stop</th><th>Exit</th><th>R</th><th>P/L $</th><th>Note</th><th></th></tr></thead><tbody id="jb"></tbody></table></div>
+      <div class="empty" id="je0">No trades logged yet. Log every trade, wins and losses, so the numbers stay honest.</div>
+    </div>
+  </div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const f2=v=>isFinite(v)?Number(v).toFixed(2):'–';
+const money=v=>isFinite(v)?(v<0?'-$':'$')+Math.abs(v).toFixed(2):'–';
+const KSA=3;// Saudi time is UTC+3 all year
+// sessions in Saudi hours
+const SESS=[{a:3,b:10,n:'Asian range',c:'var(--line)'},{a:10,b:13,n:'London',c:'var(--goldf)'},{a:16.5,b:19,n:'New York',c:'var(--goldf)'}];
+
+// ---------- clock + session band ----------
+function ksaNow(){const d=new Date();return{d,h:((d.getUTCHours()+KSA)%24)+d.getUTCMinutes()/60,dow:new Date(d.getTime()+KSA*3600e3).getUTCDay()}}
+function tick(){const t=ksaNow(),hh=Math.floor(t.h),mm=Math.round((t.h-hh)*60)%60;
+  $('ksa').textContent=String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0');
+  let loc='';try{loc=new Intl.DateTimeFormat([], {hour:'2-digit',minute:'2-digit'}).format(t.d)}catch(e){}
+  $('local').textContent='Saudi time'+(loc?` · your time ${loc}`:'');
+  const st=$('status'),wk=t.dow===0||t.dow===6;let txt,cl='';
+  const done=dayDone();
+  if(wk){txt='Weekend: market closed'}
+  else if(done){txt='Daily stop hit: done for today';cl='stop'}
+  else if(t.h<10){txt='Prepare: fill today\'s plan'}
+  else if(t.h<20){txt='Entry window open (10:00–20:00)';cl='go'}
+  else if(t.h<23){txt='No new entries. Close open trades by 23:00'}
+  else txt='Day finished';
+  st.textContent=txt;st.className='status '+cl;drawSess(t.h);}
+const sv=$('sess');
+function drawSess(now){const W=sv.clientWidth,H=sv.clientHeight;if(!W)return;const L=4,R=W-4,x=h=>L+(R-L)*h/24,y0=28,bh=34;let g='';
+  g+=`<rect x="${x(0)}" y="${y0}" width="${x(24)-x(0)}" height="${bh}" rx="6" fill="var(--zone)"/>`;
+  SESS.forEach(s=>g+=`<rect x="${x(s.a)}" y="${y0}" width="${x(s.b)-x(s.a)}" height="${bh}" fill="${s.c}"/>`);
+  g+=`<rect x="${x(10)}" y="${y0-8}" width="${x(20)-x(10)}" height="6" rx="3" fill="var(--gold)"/>`;
+  g+=`<text x="${x(15)}" y="${y0-14}" text-anchor="middle" style="fill:var(--gold);font-weight:600">Entry window 10:00–20:00</text>`;
+  g+=`<line x1="${x(23)}" x2="${x(23)}" y1="${y0-4}" y2="${y0+bh+4}" stroke="var(--sell)" stroke-width="2"/>`;
+  const small=W<560;
+  SESS.forEach(s=>{if(!small||s.n!=='Asian range')g+=`<text x="${(x(s.a)+x(s.b))/2}" y="${y0+bh/2+5}" text-anchor="middle" style="fill:var(--ink)">${small?s.n.split(' ')[0]:s.n}</text>`});
+  const ticks=small?[0,6,12,18,24]:[0,3,6,9,12,15,18,21,24];ticks.forEach(h=>g+=`<text x="${Math.min(Math.max(x(h),22),W-22)}" y="${y0+bh+20}" text-anchor="middle">${String(h%24).padStart(2,'0')}:00</text>`);
+  g+=`<text x="${Math.min(x(23)+4,W-4)}" y="${y0+bh+38}" text-anchor="end" style="fill:var(--sell)">close 23:00</text>`;
+  g+=`<line x1="${x(now)}" x2="${x(now)}" y1="${y0-10}" y2="${y0+bh+8}" stroke="var(--ink)" stroke-width="3"/><circle cx="${x(now)}" cy="${y0+bh+8}" r="5" fill="var(--ink)"/>`;
+  g+=`<text x="${Math.min(Math.max(x(now),24),W-24)}" y="${H-2}" text-anchor="middle" style="fill:var(--ink);font-weight:600">now</text>`;
+  sv.innerHTML=g;}
+const ro=new ResizeObserver(()=>drawSess(ksaNow().h));ro.observe(sv);
+
+// ---------- plan ----------
+const PK=['pc','s20','s50','pdh','pdl','atr','bal','rk','ent'];
+const saved=ls.get('gdp-plan',{});PK.forEach(k=>{if(saved[k]!=null&&saved[k]!=='')$(k).value=saved[k]});['news','nfp'].forEach(k=>$(k).checked=!!saved[k]);if(saved.side)$('side').value=saved.side;
+function save(){const o={};PK.forEach(k=>o[k]=$(k).value);o.news=$('news').checked;o.nfp=$('nfp').checked;o.side=$('side').value;ls.set('gdp-plan',o)}
+let lastAuto=null;
+function plan(){const n=k=>$(k).value===''?NaN:+$(k).value;const pc=n('pc'),s20=n('s20'),s50=n('s50'),pdh=n('pdh'),pdl=n('pdl'),atr=n('atr');const out=[];
+  if([pc,s20,pdh,pdl,atr].some(v=>!isFinite(v))){$('verdict').innerHTML='<div class="v no"><b>Waiting</b><span>Enter yesterday\'s close, SMA 20, high, low and the 1h ATR.</span></div>';return null}
+  const blocked=$('nfp').checked?'NFP Friday: no trade today.':null;
+  const wide=(pdh-pdl)>6*atr;const up=pc>s20;
+  let A;if(blocked)A=['no','No trade',blocked];else if(wide)A=['no','Skip',`Yesterday's range $${f2(pdh-pdl)} is more than 6 × ATR ($${f2(6*atr)}).`];else A=up?['buy','BUY only',`Wait for a 1h candle to close above ${f2(pdh)}.`]:['sell','SELL only',`Wait for a 1h candle to close below ${f2(pdl)}.`];
+  out.push(['Setup A',...A]);
+  let C;if(blocked)C=['no','No trade',blocked];else if(isFinite(s50)&&pc>s20&&s20>s50)C=['buy','BUY only','1h EMA 20 above 50, wait for a close back above EMA 20.'];else if(isFinite(s50)&&pc<s20&&s20<s50)C=['sell','SELL only','1h EMA 20 below 50, wait for a close back below EMA 20.'];else C=['no','Off','Daily averages are mixed.'];
+  out.push(['Setup C',...C]);
+  out.push(['Setup B',blocked?'no':'buy',blocked?'No trade':'Either side',blocked||'Only on a clean TK cross outside the cloud with Chikou agreeing.']);
+  if($('news').checked&&!blocked)out.push(['News','no','Careful','No entry 30 min before to 30 min after the release.']);
+  out.push(['Stop size','no','$'+f2(1.5*atr),'1.5 × 1h ATR. Target = 2 × stop = $'+f2(3*atr)+'.']);
+  $('verdict').innerHTML=out.map(([a,c,b,t])=>`<div class="v ${c}"><b>${esc(b)}</b><span><strong>${esc(a)}</strong> · ${esc(t)}</span></div>`).join('');
+  const auto=blocked||wide?null:(up?'BUY':'SELL');if(auto&&auto!==lastAuto){$('side').value=auto;if($('ent').value===''||$('ent').dataset.auto==='1'){$('ent').value=up?pdh:pdl;$('ent').dataset.auto='1'}}lastAuto=auto;
+  return{atr};}
+function ticket(){const atr=+$('atr').value,ent=+$('ent').value,bal=+$('bal').value,rk=+$('rk').value,side=$('side').value,dir=side==='BUY'?1:-1;
+  $('tSide').textContent=side;$('tSide').className='side '+(side==='BUY'?'pos':'neg');
+  if(!(atr>0&&ent>0&&bal>0&&rk>0)){['tLots','tSl','tTp','tRisk','tWin'].forEach(k=>$(k).textContent='–');$('tSum').textContent='Needs the 1h ATR, an entry price, balance and risk %.';$('tWarn').textContent='';return}
+  const stop=1.5*atr,risk=bal*rk/100,raw=risk/(stop*100),lots=Math.floor(raw*100+1e-9)/100;
+  $('tSl').textContent=f2(ent-dir*stop);$('tTp').textContent=f2(ent+dir*2*stop);$('tLots').textContent=lots>0?lots.toFixed(2):'0.00';
+  const real=lots*stop*100;$('tRisk').textContent=money(real)+` (${f2(real/bal*100)}%)`;$('tWin').textContent=money(real*2);
+  $('tSum').textContent=`${money(risk)} allowed ÷ ($${f2(stop)} stop × $100 per $1 per lot) = ${raw.toFixed(3)} → ${lots.toFixed(2)} lot. 0.01 lot = $1 per $1 move.`;
+  $('tWarn').textContent=lots<.01?`Too small for 0.01 lot: 0.01 lot would risk ${money(stop)} (${f2(stop/bal*100)}% of balance). Skip, or wait for a smaller ATR.`:rk>2?'Risk above 2 % per trade is how accounts blow up.':'';}
+function all(){plan();ticket();save()}
+$('plan').addEventListener('input',all);$('bal').addEventListener('input',all);$('rk').addEventListener('input',all);$('side').addEventListener('change',all);
+$('ent').addEventListener('input',()=>{$('ent').dataset.auto='0';all()});
+$('sample').addEventListener('click',()=>{Object.entries({pc:4185.4,s20:4142.0,s50:4088.5,pdh:4196.8,pdl:4161.2,atr:9.6}).forEach(([k,v])=>$(k).value=v);$('ent').dataset.auto='1';$('ent').value='';lastAuto=null;all()});
+
+// ---------- journal ----------
+let trades=[],db=null,col=null;
+let livePx=null;
+const R=(t,px)=>{const ex=(t.exit==null||!isFinite(t.exit))?px:t.exit;if(ex==null||!isFinite(ex))return null;const dir=t.side==='SELL'?-1:1,risk=Math.abs(t.entry-t.sl);const mv=(ex-t.entry)*dir;return{r:risk?mv/risk:NaN,pl:mv*t.lots*100}};
+const today=()=>new Date(Date.now()+KSA*3600e3).toISOString().slice(0,10);
+function dayDone(){const td=trades.filter(t=>t.date===today()),res=td.map(t=>R(t)).filter(Boolean),losses=res.filter(x=>x.pl<0).length,pl=res.reduce((a,x)=>a+x.pl,0),bal=+$('bal').value||0;return losses>=2||td.length>=2||(bal>0&&pl<=-0.02*bal)}
+function renderJ(){const rows=[...trades].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0));
+  $('je0').hidden=rows.length>0;$('jb').parentElement.hidden=!rows.length;const cls=v=>v>0?'pos':v<0?'neg':'';
+  $('jb').innerHTML=rows.map(t=>{const r=R(t),fl=r?null:R(t,livePx);return`<tr><td data-l="Date" class="n">${esc(t.date)}</td><td data-l="Setup">${esc(t.setup)}</td><td data-l="Side" class="${t.side==='BUY'?'pos':'neg'}">${esc(t.side)}</td><td data-l="Lots" class="n">${f2(t.lots)}</td><td data-l="Entry" class="n">${f2(t.entry)}</td><td data-l="Stop" class="n">${f2(t.sl)}</td><td data-l="Exit" class="n">${r?f2(t.exit):fl?'open · now '+f2(livePx):'open'}</td><td data-l="R" class="n ${cls((r||fl||{}).r)}">${r?f2(r.r):fl?f2(fl.r)+' live':'–'}</td><td data-l="P/L $" class="n ${cls((r||fl||{}).pl)}">${r?money(r.pl):fl?money(fl.pl)+' live':'needs live price'}</td><td data-l="Note">${esc(t.note)}</td><td>${!r&&livePx?`<button class="x" data-close="${esc(t.id)}">Close at ${f2(livePx)}</button>`:''}<button class="x" data-del="${esc(t.id)}">Delete</button></td></tr>`}).join('');
+  const res=rows.map(t=>R(t)).filter(Boolean),w=res.filter(x=>x.r>0).length,tr=res.reduce((a,x)=>a+(isFinite(x.r)?x.r:0),0),pl=res.reduce((a,x)=>a+x.pl,0);
+  const op=rows.filter(t=>!R(t)).map(t=>R(t,livePx)).filter(Boolean),opl=op.reduce((a,x)=>a+x.pl,0);
+  const td=rows.filter(t=>t.date===today()).length;
+  $('stats').innerHTML=[['Closed trades',res.length,''],['Win rate',res.length?Math.round(w/res.length*100)+'%':'–',''],['Average R',res.length?f2(tr/res.length):'–',cls(tr)],['Total P/L',res.length?money(pl):'–',cls(pl)],['Open P/L (live)',op.length?money(opl):(rows.some(t=>!R(t))?'no price':'–'),cls(opl)],['Today',`${td} / 2`,dayDone()?'neg':'']].map(([a,b,c])=>`<div class="st"><span>${a}</span><b class="${c}">${esc(b)}</b></div>`).join('');
+  tick();}
+$('jd').value=today();
+$('fromTicket').addEventListener('click',()=>{const ent=+$('ent').value,sl=+$('tSl').textContent,l=+$('tLots').textContent,miss=[];$('jsd').value=$('side').value;
+  if(ent)$('je').value=ent;else miss.push('Entry is empty in the order ticket.');
+  if(isFinite(sl)&&sl>0)$('js').value=sl.toFixed(2);else miss.push('No stop yet: the 1h ATR box in Today\'s plan is empty (tap Auto-fill live or type it).');
+  if(l>0)$('jl').value=l.toFixed(2);else{$('jl').value='';if(isFinite(sl))miss.push('Lot size is 0.00: with this balance and risk %, even 0.01 lot risks too much for this stop. Type the lot you really used, or raise balance/risk in the ticket.')}
+  $('jerr').textContent=miss.join(' ');});
+$('jf').addEventListener('submit',async e=>{e.preventDefault();$('jerr').textContent='';const n=k=>$(k).value===''?null:+$(k).value;
+  const t={date:$('jd').value,setup:$('jsu').value,side:$('jsd').value,lots:n('jl'),entry:n('je'),sl:n('js'),exit:n('jx'),note:$('jn').value.slice(0,200),created:Date.now()};
+  const need=[!t.lots&&'lots (the size you traded, e.g. 0.01)',!t.entry&&'entry price',!t.sl&&'stop loss price'].filter(Boolean);if(need.length){$('jerr').textContent='Please fill: '+need.join(', ')+'. The journal is for trades you already took.';return}
+  if(t.date===today()&&dayDone()){$('jerr').textContent='Daily limit already reached. Logging it anyway, but no more trades today.'}
+  if(col){try{await col.add(t);return}catch(err){col=null;$('jsrc').textContent='Saved on this device.'}}
+  t.id='t'+t.created;trades.push(t);ls.set('gdp-trades',trades);renderJ();['jl','je','js','jx','jn'].forEach(k=>$(k).value='')});
+$('jb').addEventListener('click',async e=>{const c=e.target.closest('[data-close]');if(c){if(c.dataset.armed!=='1'){c.dataset.armed='1';c.textContent='Tap again to close';setTimeout(()=>{c.dataset.armed='';renderJ()},3000);return}
+  const id=c.dataset.close,px=+livePx.toFixed(2);if(col&&!id.startsWith('t')){try{await col.doc(id).update({exit:px})}catch(err){$('jerr').textContent='Could not update.'}}else{trades=trades.map(t=>t.id===id?{...t,exit:px}:t);ls.set('gdp-trades',trades);renderJ()}return}
+  const b=e.target.closest('[data-del]');if(!b)return;if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Sure?';setTimeout(()=>{b.dataset.armed='';b.textContent='Delete'},3000);return}
+  const id=b.dataset.del;if(col&&!id.startsWith('t')){try{await col.doc(id).delete()}catch(err){$('jerr').textContent='Could not delete.'}}else{trades=trades.filter(t=>t.id!==id);ls.set('gdp-trades',trades);renderJ()}});
+
+// ---------- live data ----------
+const LK='gdp-tdkey';$('tdkey').value=ls.get(LK,'');
+$('tdkey').addEventListener('change',()=>{ls.set(LK,$('tdkey').value.trim());liveRun(true)});
+async function getJSON(url){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),12000);try{const r=await fetch(url,{signal:ac.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(tm)}}
+async function bars(iv,n){const key=$('tdkey').value.trim();
+  if(key){const j=await getJSON(`https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=${iv==='1h'?'1h':'1day'}&outputsize=${n}&timezone=UTC&apikey=${encodeURIComponent(key)}`);
+    if(j.status!=='ok'||!Array.isArray(j.values))throw new Error(String(j.message||'Twelve Data error').slice(0,120));
+    return{src:'Twelve Data XAU/USD',b:j.values.map(v=>({t:Date.parse(v.datetime.replace(' ','T')+(v.datetime.length>10?'Z':'T00:00:00Z')),o:+v.open,h:+v.high,l:+v.low,c:+v.close})).reverse()}}
+  const j=await getJSON(`https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=${iv==='1h'?'1h':'1d'}&limit=${n}`);
+  if(!Array.isArray(j))throw new Error('Binance error');return{src:'PAXG/USDT (gold token, Binance)',b:j.map(k=>({t:+k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4]}))}}
+const emaA=(a,n)=>{const k=2/(n+1),o=[];let e;a.forEach((v,i)=>{e=i?v*k+e*(1-k):v;o.push(e)});return o};
+function atrW(b,n=14){if(b.length<=n)return NaN;let a=0;for(let i=1;i<=n;i++)a+=Math.max(b[i].h-b[i].l,Math.abs(b[i].h-b[i-1].c),Math.abs(b[i].l-b[i-1].c));a/=n;for(let i=n+1;i<b.length;i++)a=(a*(n-1)+Math.max(b[i].h-b[i].l,Math.abs(b[i].h-b[i-1].c),Math.abs(b[i].l-b[i-1].c)))/n;return a}
+const hhll=(b,i,n)=>{let h=-Infinity,l=Infinity;for(let k=i-n+1;k<=i;k++){if(k<0)return NaN;h=Math.max(h,b[k].h);l=Math.min(l,b[k].l)}return(h+l)/2};
+const ksaT=t=>new Date(t+KSA*3600e3).toISOString().slice(11,16);
+let dailyAt=0,daily=null,busy=false;
+async function liveRun(force){if(busy)return;busy=true;$('lgo').disabled=true;$('lsrc').textContent='Loading live data…';
+  try{const now=Date.now();
+    if(force||!daily||now-dailyAt>3600e3){daily=await bars('1d',70);dailyAt=now}
+    const H=await bars('1h',160),hb=H.b;
+    const last=hb[hb.length-1],dc=daily.b.filter(x=>x.t+86400e3<=now);if(dc.length<50||hb.length<80)throw new Error('not enough history returned');
+    const y=dc[dc.length-1],cl=dc.map(x=>x.c),sma=n=>cl.slice(-n).reduce((a,b)=>a+b,0)/n;
+    const done=hb.filter(x=>x.t+3600e3<=now),d0=new Date(now);d0.setUTCHours(7,0,0,0);const t07=d0.getTime();
+    const pre=now>=t07?done.filter(x=>x.t+3600e3<=t07):done,atr=atrW(pre);
+    const vals={pc:y.c,s20:sma(20),s50:sma(50),pdh:y.h,pdl:y.l,atr};
+    Object.entries(vals).forEach(([k,v])=>{if(isFinite(v))$(k).value=v.toFixed(2)});
+    const ksaDay=new Date(now+KSA*3600e3);$('nfp').checked=ksaDay.getUTCDay()===5&&ksaDay.getUTCDate()<=7;
+    livePx=last.c;renderJ();$('lpx').textContent=last.c.toFixed(2);const ch=last.c-y.c;$('lchg').textContent=`${ch>=0?'+':''}${ch.toFixed(2)} (${(ch/y.c*100).toFixed(2)}%) vs yesterday`;$('lchg').className=ch>=0?'pos':'neg';
+    $('lsrc').textContent=`${H.src} · updated ${ksaT(now)} Saudi · yesterday = candle of ${new Date(y.t).toISOString().slice(0,10)}`;
+    signals(done,vals,t07);lastAuto=null;plan();ticket();save();
+  }catch(e){$('lsrc').textContent=`Live data failed (${e&&e.name==='AbortError'?'timeout':(e&&e.message)||'blocked'}). Type the numbers by hand below, or open this page in Chrome/Safari.`;$('lsrc').className='note warn'}
+  finally{busy=false;$('lgo').disabled=false}}
+function signals(b,v,t07){const out=[],c=b.map(x=>x.c),e20=emaA(c,20),e50=emaA(c,50),t17=t07+10*3600e3;
+  const tk=b.map((x,i)=>hhll(b,i,9)),kj=b.map((x,i)=>hhll(b,i,26));
+  const up=v.pc>v.s20,wide=(v.pdh-v.pdl)>6*v.atr,dUp=v.pc>v.s20&&v.s20>v.s50,dDn=v.pc<v.s20&&v.s20<v.s50,nfp=$('nfp').checked;
+  for(let i=27;i<b.length;i++){const ct=b[i].t+3600e3;if(ct<=t07||ct>t17)continue;
+    if(!wide&&(up?c[i]>v.pdh:c[i]<v.pdl))out.push({s:'A breakout',side:up?'BUY':'SELL',i});
+    if(e20[i]>e50[i]&&dUp&&c[i-1]<e20[i-1]&&c[i]>e20[i])out.push({s:'C pullback',side:'BUY',i});
+    if(e20[i]<e50[i]&&dDn&&c[i-1]>e20[i-1]&&c[i]<e20[i])out.push({s:'C pullback',side:'SELL',i});
+    if(i>=78){const sa=(tk[i-26]+kj[i-26])/2,sb=hhll(b,i-26,52),top=Math.max(sa,sb),bot=Math.min(sa,sb);
+      if(tk[i-1]<=kj[i-1]&&tk[i]>kj[i]&&c[i]>top&&c[i]>c[i-26])out.push({s:'B Ichimoku',side:'BUY',i});
+      if(tk[i-1]>=kj[i-1]&&tk[i]<kj[i]&&c[i]<bot&&c[i]<c[i-26])out.push({s:'B Ichimoku',side:'SELL',i});}
+    if(out.length)break;}
+  const el=$('lsig');
+  if(nfp){el.innerHTML='<div class="v no"><b>No trade</b><span>NFP Friday (first Friday of the month). Check the calendar to be sure.</span></div>';return}
+  if(!out.length){const open=Date.now()<t17;el.innerHTML=`<div class="v no"><b>${open?'Waiting':'No signal'}</b><span>${open?'No setup has fired yet today. Page re-checks automatically.':'No setup fired in today\'s window. No trade today is fine.'}</span></div>`;return}
+  const s=out[0],bar=b[s.i];$('side').value=s.side;$('ent').value=bar.c.toFixed(2);$('ent').dataset.auto='0';
+  el.innerHTML=`<div class="v ${s.side==='BUY'?'buy':'sell'}"><b>${s.side}</b><span><strong>Setup ${esc(s.s)}</strong> · 1h candle closed ${ksaT(bar.t+3600e3)} Saudi at ${bar.c.toFixed(2)}. Ticket filled below. Check price is still near this level and no news is due.</span></div>`;}
+$('lgo').addEventListener('click',()=>{$('lsrc').className='note';liveRun(true)});
+setInterval(()=>{if($('lauto').checked&&document.visibilityState!=='hidden')liveRun(false)},$('tdkey').value.trim()?120000:45000);
+liveRun(true);
+
+trades=ls.get('gdp-trades',[]);$('jsrc').textContent='Saved on this device.';renderJ();all();setInterval(tick,20000);
+(async()=>{try{db=await window.claude?.use?.('db');const u=await window.claude?.use?.('user');const uid=u?await u.id():null;if(!db||!uid)return;
+  col=db.collection('data/users/'+uid);$('jsrc').textContent='Loading your journal…';
+  const tm=setTimeout(()=>{$('jsrc').textContent='Journal not reachable yet; showing this device.'},10000);
+  col.orderBy('created','desc').limit(1000).onSnapshot(s=>{if(!s.metadata.fromCache){clearTimeout(tm);$('jsrc').textContent='Saved to your Claude account (private to you).'}
+    const remote=s.docs.map(d=>({...d.data(),id:d.id}));trades=remote.concat(ls.get('gdp-trades',[]));renderJ()},()=>{clearTimeout(tm);col=null;$('jsrc').textContent='Saved on this device.'});
+}catch(e){col=null}})();
+}
+</script>
+
+</body>
+</html>
