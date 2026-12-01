@@ -77,6 +77,7 @@ td.n{text-align:right;white-space:nowrap}
 .note{font-size:14px;color:var(--mut)}
 .err{color:var(--sell);font-size:14px}
 .chartw{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:10px 10px 4px}
+#tvbox{height:clamp(380px,62vh,560px)}
 #chart{display:block;width:100%;height:clamp(240px,42vw,380px)}
 #chart text{font:12px "Instrument Sans",system-ui,sans-serif;fill:var(--mut)}
 .al{border:1px solid var(--sell);border-left-width:4px;border-radius:10px;padding:12px 14px;margin:12px 0;font-size:15px;line-height:1.45}
@@ -108,7 +109,8 @@ td.n{text-align:right;white-space:nowrap}
         <div class="actions" style="margin:0;align-items:center"><button class="btn" type="button" id="lgo">Auto-fill live</button><label class="note" style="margin:0"><input type="checkbox" id="lauto" checked style="width:auto;min-height:0;margin-right:6px">Auto-refresh</label></div>
       </div>
       <div id="lsig" class="verdict" style="margin-top:12px"></div>
-      <div class="chartw"><div class="top" style="align-items:center;margin-bottom:6px"><span class="note">1 hour candles · last 2 days · Saudi time</span><span class="note" id="clg"></span></div><svg id="chart" role="img" aria-label="Gold 1 hour candle chart with your levels"></svg></div>
+      <div class="chartw tvw"><div class="top" style="align-items:center;margin-bottom:6px"><span class="note">Live chart · TradingView OANDA XAU/USD · ticks in real time</span><span class="note">Change timeframe at the top of the chart</span></div><div id="tvbox" class="tradingview-widget-container"><div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div></div></div>
+      <div class="chartw"><div class="top" style="align-items:center;margin-bottom:6px"><span class="note">Your levels · 1 hour candles · Saudi time</span><span class="note" id="clg"></span></div><svg id="chart" role="img" aria-label="Gold 1 hour candle chart with your levels"></svg></div>
       <div class="row" style="margin-top:12px"><div><label for="mt5px">Match MT5: type the gold price your MT5 shows right now</label><input id="mt5px" type="number" step="any" inputmode="decimal" placeholder="e.g. 3601.25, then tap Match"></div><div style="display:flex;align-items:flex-end;gap:8px"><button class="btn ghost" type="button" id="mt5go">Match</button><button class="btn ghost" type="button" id="mt5off">Reset</button></div></div>
       <p class="note" id="mt5note"></p>
       <details style="margin-top:10px"><summary class="note" style="cursor:pointer">Data source settings</summary>
@@ -120,7 +122,7 @@ td.n{text-align:right;white-space:nowrap}
       <a class="btn" href="https://www.tradingview.com/chart/?symbol=OANDA%3AXAUUSD" target="_blank" rel="noopener">Open live XAU/USD chart</a>
       <a class="btn ghost" href="https://www.forexfactory.com/calendar" target="_blank" rel="noopener">Today's news calendar</a>
     </div>
-    <p class="note">Full chart with drawing tools opens on TradingView. Always check levels on your own MT5 chart before acting.</p>
+    <p class="note">Bigger chart with drawing tools opens on TradingView. Always check levels on your own MT5 chart before acting.</p>
   </div>
 </section>
 
@@ -458,11 +460,15 @@ async function quick(){if(qBusy||!$('lauto').checked||document.visibilityState==
 setInterval(quick,5000);
 // real-time ticks: every trade on Binance PAXG/USDT, painted up to 2-3 times a second
 let ws=null,wsTry=0;
-function wsOpen(){if(!('WebSocket' in window)||!$('lauto').checked)return;const urls=['wss://data-stream.binance.vision/ws/paxgusdt@aggTrade','wss://stream.binance.com:9443/ws/paxgusdt@aggTrade'];
+function wsOpen(){if(!('WebSocket' in window)||!$('lauto').checked)return;const urls=['wss://data-stream.binance.vision/stream?streams=paxgusdt@aggTrade/paxgusdt@bookTicker','wss://stream.binance.com:9443/stream?streams=paxgusdt@aggTrade/paxgusdt@bookTicker'];
   try{ws=new WebSocket(urls[wsTry%2])}catch(e){ws=null;return}
-  ws.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.p)paint(+m.p)}catch(err){}};
+  ws.onmessage=e=>{try{let m=JSON.parse(e.data);m=m.data||m;if(m.p)paint(+m.p);else if(m.b&&m.a)paint((+m.b + +m.a)/2)}catch(err){}};
   ws.onclose=()=>{ws=null;wsTry++;if(wsTry<20)setTimeout(wsOpen,Math.min(30000,2000*wsTry))};}
 wsOpen();
+(function tvLoad(){const box=$('tvbox');if(!box)return;const dark=document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);
+  const sc=document.createElement('script');sc.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';sc.async=true;
+  sc.text=JSON.stringify({autosize:true,symbol:'OANDA:XAUUSD',interval:'5',timezone:'Asia/Riyadh',theme:dark?'dark':'light',style:'1',locale:'en',allow_symbol_change:true,calendar:false,hide_volume:true,support_host:'https://www.tradingview.com',backgroundColor:dark?'rgba(7,9,13,1)':'rgba(255,255,255,1)'});
+  sc.onerror=()=>{box.style.height='auto';box.innerHTML='<p class="note" style="padding:12px">TradingView chart could not load on this network. The price and your-levels chart below still work.</p>'};box.appendChild(sc)})();
 setInterval(()=>{if(pendRaw!=null&&Date.now()-lastDraw>=400&&ws&&ws.readyState===1){lastDraw=Date.now();if(applyRaw(pendRaw)){renderJ();drawChart()}}},1000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!ws){wsTry=0;wsOpen()}});
 $('lauto').addEventListener('change',()=>{if($('lauto').checked){if(!ws){wsTry=0;wsOpen()}}else if(ws){wsTry=99;ws.close()}});
