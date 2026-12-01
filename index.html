@@ -235,6 +235,7 @@ input:focus,select:focus{outline:none;border-color:#c9971f;box-shadow:0 0 0 3px 
   <div class="wrap">
     <div class="panel">
       <div class="top" style="align-items:baseline"><h2>4 · Journal</h2><span class="note" id="jsrc"></span></div>
+      <div class="actions" style="margin:0 0 12px;align-items:center"><button class="btn ghost" type="button" id="syncgo">Send to my other device</button><span class="note" id="syncmsg">Trades are saved in this browser only. To see them on your tab or phone, tap this, send the link to yourself (WhatsApp, AirDrop, Notes) and open it there.</span></div>
       <div class="stats" id="stats"></div>
       <div id="jalert" aria-live="polite"></div>
       <form id="jf">
@@ -367,6 +368,12 @@ function renderJ(){const rows=[...trades].sort((a,b)=>(b.date||'').localeCompare
   $('stats').innerHTML=[['Closed trades',res.length,''],['Win rate',res.length?Math.round(w/res.length*100)+'%':'–',''],['Average R',res.length?f2(tr/res.length):'–',cls(tr)],['Total P/L',res.length?money(pl):'–',cls(pl)],['Open P/L (live)',op.length?money(opl):(rows.some(t=>!R(t))?'no price':'–'),cls(opl)],['Today',`${td} / 2`,dayDone()?'neg':'']].map(([a,b,c])=>`<div class="st"><span>${a}</span><b class="${c}">${esc(b)}</b></div>`).join('');
   tick();}
 $('jd').value=today();
+setTimeout(()=>{if(window.__synced!=null)$('syncmsg').textContent=window.__synced>=0?`Synced: ${window.__synced} trade(s) brought over from your other device.`:'That sync link was broken. Make a new one on the other device.'},0);
+$('syncgo').addEventListener('click',async()=>{const local=trades.filter(t=>String(t.id).startsWith('t'));
+  const enc=btoa(unescape(encodeURIComponent(JSON.stringify({t:local,k:$('tdkey').value.trim()||undefined,o:ls.get('gdp-mt5off',null)||undefined})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  const url=location.origin+location.pathname+'#sync='+enc;
+  try{if(navigator.share){await navigator.share({title:'My Gold Day Plan trades',url});$('syncmsg').textContent='Open that link on your other device. Send it only to yourself: it has your trades and your data key.';return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(url);$('syncmsg').textContent='Link copied. Paste it to yourself and open it on the other device. Send it only to yourself: it has your trades and your data key.'}catch(e){$('syncmsg').textContent='Copy this link: '+url}});
 $('fromTicket').addEventListener('click',()=>{const miss=[];
   if(livePx){$('ent').value=livePx.toFixed(2);$('ent').dataset.auto='0';all()}
   const ent=+$('ent').value,sl=+$('tSl').textContent,tp=+$('tTp').textContent,l=+$('tLots').textContent;
@@ -506,6 +513,11 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 $('lauto').addEventListener('change',()=>{if($('lauto').checked){if(!ws){wsTry=0;wsOpen()}}else if(ws){wsTry=99;ws.close()}});
 liveRun(true);
 
+// device sync: the link carries your trades (and your Twelve Data key) in the part after #, which is never sent to any server
+(function(){const h=location.hash;if(!h.startsWith('#sync='))return;try{const d=JSON.parse(decodeURIComponent(escape(atob(h.slice(6).replace(/-/g,'+').replace(/_/g,'/')))));
+  const mine=ls.get('gdp-trades',[]),by=new Map(mine.map(t=>[t.id,t]));(d.t||[]).forEach(t=>{const o=by.get(t.id);if(!o||(o.exit==null&&t.exit!=null))by.set(t.id,t)});
+  ls.set('gdp-trades',[...by.values()]);if(d.k&&!ls.get('gdp-tdkey','')){ls.set('gdp-tdkey',d.k);$('tdkey').value=d.k;setTimeout(()=>liveRun(true),1500)}if(d.o)ls.set('gdp-mt5off',d.o);
+  history.replaceState(null,'',location.pathname+location.search);window.__synced=(d.t||[]).length}catch(e){window.__synced=-1}})();
 trades=ls.get('gdp-trades',[]);$('jsrc').textContent='Saved on this device.';renderJ();all();setInterval(tick,20000);
 (async()=>{try{db=await window.claude?.use?.('db');const u=await window.claude?.use?.('user');const uid=u?await u.id():null;if(!db||!uid)return;
   col=db.collection('data/users/'+uid);$('jsrc').textContent='Loading your journal…';
