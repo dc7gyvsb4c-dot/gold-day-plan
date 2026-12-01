@@ -90,6 +90,10 @@ td.n{text-align:right;white-space:nowrap}
 #tvbox{height:clamp(380px,62vh,560px)}
 #chart{display:block;width:100%;height:clamp(240px,42vw,380px)}
 #chart text{font:12px "Instrument Sans",system-ui,sans-serif;fill:var(--mut)}
+#gone{display:none}html.gone #gone{display:flex;position:fixed;inset:0;z-index:99999;background:#000;color:#777;align-items:center;justify-content:center;text-align:center;font:16px/1.5 system-ui,sans-serif;padding:24px}
+html.gone body>*:not(#gone){display:none!important}html.gone body::before,html.gone body::after{display:none}
+html.guest #jsec,html.guest #viewgo,html.guest .owner-only{display:none!important}
+.why{margin:6px 0 0 18px;padding:0}.why li{margin:3px 0}
 .al{border:1px solid var(--sell);border-left-width:4px;border-radius:10px;padding:12px 14px;margin:12px 0;font-size:15px;line-height:1.45}
 .al.ok{border-color:var(--buy)}.al.mid{border-color:#e0b341}
 .al b{display:block;margin-bottom:2px}.al .btn{margin-top:8px;min-height:40px}
@@ -126,6 +130,28 @@ input:focus,select:focus{outline:none;border-color:#c9971f;box-shadow:0 0 0 3px 
 </style>
 </head>
 <body>
+<div id="gone"><div><b>This view link has expired.</b><br>Ask the owner for a new one.</div></div>
+<script>
+// One-time view link. A friend's browser may show the plan once; after they leave (back, close, reload, bookmark) it stays black.
+// The owner's own devices (they hold trades or sync) are never locked.
+(function(){var G='gdp-guest',d=document.documentElement,h=location.hash,g=null,L=localStorage;
+ function rd(k){try{return JSON.parse(L.getItem(k)||'null')}catch(e){return null}}
+ function wr(k,v){try{v==null?L.removeItem(k):L.setItem(k,JSON.stringify(v))}catch(e){}}
+ var tr=rd('gdp-trades'),owner=(tr&&tr.length)||rd('gdp-gh')||rd('gdp-tdkey');
+ if(/^#sync=/.test(h)){wr(G,null);return}
+ g=rd(G);var m=h.match(/^#view=([A-Za-z0-9]{6,32})$/);
+ if(owner){if(m)window.__ownView=1;wr(G,null);return}
+ function black(){d.classList.add('gone');window.__gone=1;try{history.replaceState(null,'',location.pathname)}catch(e){}}
+ if(m&&(!g||g.id!==m[1])){g={id:m[1],t:Date.now()};wr(G,g)}
+ if(g&&(g.burned||Date.now()-g.t>30*60e3)){black();return}
+ if(!g)return;
+ d.classList.add('guest');window.__guest=1;
+ function burn(){var x=rd(G)||g;x.burned=1;wr(G,x)}
+ addEventListener('pagehide',burn);
+ addEventListener('pageshow',function(e){if(e.persisted){var x=rd(G);if(x&&x.burned)black()}});
+})();
+</script>
+
 <section class="band">
   <div class="wrap">
     <div class="top">
@@ -154,7 +180,9 @@ input:focus,select:focus{outline:none;border-color:#c9971f;box-shadow:0 0 0 3px 
     <div class="actions">
       <a class="btn" href="https://www.tradingview.com/chart/?symbol=OANDA%3AXAUUSD" target="_blank" rel="noopener">Open live XAU/USD chart</a>
       <a class="btn ghost" href="https://www.forexfactory.com/calendar" target="_blank" rel="noopener">Today's news calendar</a>
+      <button class="btn ghost" type="button" id="viewgo">Share view-only link</button>
     </div>
+    <p class="note" id="viewmsg" aria-live="polite"></p>
     <p class="note">Bigger chart with drawing tools opens on TradingView. Always check levels on your own MT5 chart before acting.</p>
   </div>
 </section>
@@ -240,7 +268,7 @@ input:focus,select:focus{outline:none;border-color:#c9971f;box-shadow:0 0 0 3px 
   </div>
 </section>
 
-<section class="band" style="padding-top:0">
+<section class="band" style="padding-top:0" id="jsec">
   <div class="wrap">
     <div class="panel">
       <div id="cloudbox" hidden class="v" style="flex-direction:column;align-items:stretch;margin-bottom:12px"><b>Auto sync with your GitHub (private, free)</b>
@@ -250,6 +278,7 @@ input:focus,select:focus{outline:none;border-color:#c9971f;box-shadow:0 0 0 3px 
       <div class="actions" style="margin:0 0 12px;align-items:center"><button class="btn" type="button" id="cloudgo">Auto sync phone + tab</button><button class="btn ghost" type="button" id="syncgo">Send to my other device</button><span class="note" id="cloudmsg"></span><span class="note" id="syncmsg">Trades are saved in this browser only. To see them on your tab or phone, tap this, send the link to yourself (WhatsApp, AirDrop, Notes) and open it there.</span></div>
       <div class="stats" id="stats"></div>
       <div id="jalert" aria-live="polite"></div>
+      <div id="lrev"></div>
       <form id="jf">
         <div class="row">
           <div><label for="jd">Date</label><input id="jd" type="date"></div>
@@ -381,8 +410,34 @@ function renderJ(){const rows=[...trades].sort((a,b)=>(b.date||'').localeCompare
   const op=rows.filter(t=>!R(t)).map(t=>R(t,livePx)).filter(Boolean),opl=op.reduce((a,x)=>a+x.pl,0);
   const td=rows.filter(t=>t.date===today()).length;
   $('stats').innerHTML=[['Closed trades',res.length,''],['Win rate',res.length?Math.round(w/res.length*100)+'%':'–',''],['Average R',res.length?f2(tr/res.length):'–',cls(tr)],['Total P/L',res.length?money(pl):'–',cls(pl)],['Open P/L (live)',op.length?money(opl):(rows.some(t=>!R(t))?'no price':'–'),cls(opl)],['Today',`${td} / 2`,dayDone()?'neg':'']].map(([a,b,c])=>`<div class="st"><span>${a}</span><b class="${c}">${esc(b)}</b></div>`).join('');
-  tick();}
+  renderWhy();tick();}
+// ---------- why did it lose: checks each losing trade against the plan's rules ----------
+function whyLost(t,all){const why=[],r=R(t);if(!r||!(r.pl<0))return why;
+  const at=t.created?new Date(t.created+KSA*3600e3):null,hm=at?at.getUTCHours()+at.getUTCMinutes()/60:null;
+  if(hm!=null&&t.date===new Date(t.created+KSA*3600e3).toISOString().slice(0,10)&&(hm<10||hm>=20))why.push(`Logged at ${ksaT(t.created)} Saudi, outside the 10:00–20:00 entry window. Outside the window the setups were not tested.`);
+  if(t.setup==='Other')why.push('Setup was "Other", not A, B or C. Only the three setups have a tested edge.');
+  const same=all.filter(x=>x.date===t.date&&x.id!==t.id&&(x.created||0)<(t.created||0));
+  if(same.some(x=>{const q=R(x);return q&&q.pl<0}))why.push('It came after a loss the same day. Second trades after a loss are often revenge trades. The plan says: a loss and a clean setup only.');
+  if(same.length>=2)why.push(`It was trade number ${same.length+1} that day. The plan allows 2 at most.`);
+  const bal=+$('bal').value||0,risk=Math.abs(t.entry-t.sl)*t.lots*100;
+  if(bal>0&&risk/bal>0.021)why.push(`Money at risk was ${money(risk)}, about ${(risk/bal*100).toFixed(1)}% of your ${money(bal)} balance. The plan caps it at 2%. Use a smaller lot.`);
+  const atr=+$('atr').value;if(atr>0&&Math.abs(t.entry-t.sl)<atr*0.9)why.push(`Stop was only ${f2(Math.abs(t.entry-t.sl))} away, under 1 × ATR (${f2(atr)} now). Normal noise can hit a stop that tight. The plan uses 1.5 × ATR.`);
+  if(isFinite(r.r)&&r.r<-1.15)why.push(`Lost ${f2(-r.r)}R, more than the planned 1R. The stop was moved, missing in MT5, or price slipped past it (news?).`);
+  if(/time exit/.test(t.how||''))why.push('Closed at the 23:00 time exit while losing. That follows the plan; nothing to fix.');
+  else if(isFinite(r.r)&&r.r>-0.85&&!/stop/.test(t.how||''))why.push('Closed by hand before the stop. Fine if the setup broke, but cutting early by feeling turns small wins into small losses over time.');
+  if(t.date===today()&&$('news')&&$('news').checked)why.push('High-impact news was ticked today. News spikes hit stops on both sides.');
+  if(!why.length)why.push('No rule was broken. This was a normal loss: about half of good trades lose. Keep the same size and wait for the next clean setup.');
+  return why}
+function renderWhy(){const all=[...trades],L=all.filter(t=>{const r=R(t);return r&&r.pl<0}).sort((a,b)=>(b.closedAt||b.created||0)-(a.closedAt||a.created||0)).slice(0,3);
+  if(!L.length){$('lrev').innerHTML='';return}
+  $('lrev').innerHTML=`<details class="v" style="display:block;margin:12px 0"${L[0]&&Date.now()-(L[0].closedAt||L[0].created||0)<24*3600e3?' open':''}><summary><b>Why did it lose? (last ${L.length} losing trade${L.length>1?'s':''})</b></summary>`+L.map(t=>{const r=R(t);
+    return`<div style="margin-top:10px"><b class="neg">${esc(t.date)} · ${esc(t.side)} ${f2(t.lots)} · ${esc(t.setup)} · ${f2(r.r)}R ${money(r.pl)}</b><ul class="why">${whyLost(t,all).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`}).join('')+`<p class="note" style="margin-top:8px">These checks use the plan's rules. For a deeper look, send me a screenshot of the MT5 chart at entry.</p></details>`}
 $('jd').value=today();
+$('viewgo').addEventListener('click',async()=>{const a=new Uint8Array(12);crypto.getRandomValues(a);const id=[...a].map(x=>'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%56]).join('');
+  const url=location.origin+location.pathname+'#view='+id,msg='One-time link: your friend can look once (30 min max). After they go back, close or reload, it turns black on their phone. Your trades are never in it.';
+  try{if(navigator.share){await navigator.share({title:'Gold Day Plan',url});$('viewmsg').textContent=msg;return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(url);$('viewmsg').textContent='Link copied. '+msg}catch(e){$('viewmsg').textContent='Send this link: '+url+' · '+msg}});
+if(window.__ownView)setTimeout(()=>{$('viewmsg').textContent='This is your own device, so the view-only link opened your full page as normal.'},0);
 setTimeout(()=>{if(window.__synced!=null)$('syncmsg').textContent=window.__synced>=0?`Synced: ${window.__synced} trade(s) brought over from your other device.`:'That sync link was broken. Make a new one on the other device.'},0);
 $('syncgo').addEventListener('click',async()=>{const local=trades.filter(t=>String(t.id).startsWith('t'));
   const gh=ls.get('gdp-gh',null);const enc=btoa(unescape(encodeURIComponent(JSON.stringify({t:local,k:$('tdkey').value.trim()||undefined,o:ls.get('gdp-mt5off',null)||undefined,g:gh&&gh.tok?gh:undefined})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
