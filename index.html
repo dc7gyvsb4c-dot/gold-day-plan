@@ -14,7 +14,7 @@
    COLOUR white / near-black, bullion gold leads, green buy, red sell
    TYPE Sofia Sans Condensed 800 + Instrument Sans
    LAYOUT laptop: title + status over full-width session band, then plan builder | ticket, rules, journal; phone: stacked */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#13110b);--ink:light-dark(#17140c,#f3ecda);--mut:light-dark(#6b6352,#b3a98f);--line:light-dark(#e8e0cc,#2e291d);--zone:light-dark(#fbf5e4,#1d1a11);--gold:light-dark(#a87400,#e6b740);--goldf:light-dark(#f3d47a,#6e5413);--buy:light-dark(#0f7a50,#3fd49a);--sell:light-dark(#c42a2a,#ff7a7a);--on:light-dark(#17140c,#13110b)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0c11);--ink:light-dark(#17140c,#f3ecda);--mut:light-dark(#6b6352,#b3a98f);--line:light-dark(#e8e0cc,#262a33);--zone:light-dark(#fbf5e4,#141821);--gold:light-dark(#a87400,#e6b740);--goldf:light-dark(#f3d47a,#6e5413);--buy:light-dark(#0f7a50,#3fd49a);--sell:light-dark(#c42a2a,#ff7a7a);--on:light-dark(#17140c,#13110b)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
@@ -83,6 +83,12 @@ td.n{text-align:right;white-space:nowrap}
 .al.ok{border-color:var(--buy)}.al.mid{border-color:#e0b341}
 .al b{display:block;margin-bottom:2px}.al .btn{margin-top:8px;min-height:40px}
 @media(max-width:600px){.clock{text-align:left}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mut);font-size:13px}}
+
+/* dark mode: trading-desk look. Deep graphite, a warm bullion glow, faint chart grid, glass panels */
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) body{background-color:#0a0c11;background-image:radial-gradient(1100px 520px at 78% -8%,rgba(230,183,64,.16),transparent 62%),radial-gradient(900px 600px at -10% 38%,rgba(63,212,154,.06),transparent 60%),radial-gradient(800px 500px at 110% 85%,rgba(255,122,122,.05),transparent 60%),linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px),linear-gradient(180deg,#0d1017 0%,#0a0c11 45%,#07080c 100%);background-size:auto,auto,auto,44px 44px,44px 44px,auto;background-attachment:fixed}}
+:root[data-theme=dark] body{background-color:#0a0c11;background-image:radial-gradient(1100px 520px at 78% -8%,rgba(230,183,64,.16),transparent 62%),radial-gradient(900px 600px at -10% 38%,rgba(63,212,154,.06),transparent 60%),radial-gradient(800px 500px at 110% 85%,rgba(255,122,122,.05),transparent 60%),linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px),linear-gradient(180deg,#0d1017 0%,#0a0c11 45%,#07080c 100%);background-size:auto,auto,auto,44px 44px,44px 44px,auto;background-attachment:fixed}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){ .panel{background:linear-gradient(180deg,rgba(24,28,37,.82),rgba(14,17,24,.82));border-color:rgba(230,183,64,.16);box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 18px 40px -18px rgba(0,0,0,.8);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)} .st,.v{background:linear-gradient(180deg,#171b25,#11141c);border:1px solid rgba(255,255,255,.05)} input,select{background:#0b0e14;border-color:#2a2f3b} input:focus,select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(230,183,64,.18)} .btn{background:linear-gradient(180deg,#f0c75a,#c9971f);border-color:#d9a935;color:#17140c;box-shadow:0 6px 18px -8px rgba(230,183,64,.6)} .btn.ghost{background:transparent;color:var(--gold);box-shadow:none} .chartw{background:#07090d;border-color:#20242e} h1{background:linear-gradient(180deg,#fff6dc,#e6b740);-webkit-background-clip:text;background-clip:text;color:transparent}}}
+:root[data-theme=dark]{ .panel{background:linear-gradient(180deg,rgba(24,28,37,.82),rgba(14,17,24,.82));border-color:rgba(230,183,64,.16);box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 18px 40px -18px rgba(0,0,0,.8);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)} .st,.v{background:linear-gradient(180deg,#171b25,#11141c);border:1px solid rgba(255,255,255,.05)} input,select{background:#0b0e14;border-color:#2a2f3b} input:focus,select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(230,183,64,.18)} .btn{background:linear-gradient(180deg,#f0c75a,#c9971f);border-color:#d9a935;color:#17140c;box-shadow:0 6px 18px -8px rgba(230,183,64,.6)} .btn.ghost{background:transparent;color:var(--gold);box-shadow:none} .chartw{background:#07090d;border-color:#20242e} h1{background:linear-gradient(180deg,#fff6dc,#e6b740);-webkit-background-clip:text;background-clip:text;color:transparent}}
 </style>
 </head>
 <body>
@@ -114,7 +120,7 @@ td.n{text-align:right;white-space:nowrap}
       <a class="btn" href="https://www.tradingview.com/chart/?symbol=OANDA%3AXAUUSD" target="_blank" rel="noopener">Open live XAU/USD chart</a>
       <a class="btn ghost" href="https://www.forexfactory.com/calendar" target="_blank" rel="noopener">Today's news calendar</a>
     </div>
-    <p class="note">Live prices open on TradingView in your browser (this page can't stream prices itself). Always check levels on your own broker's chart before acting.</p>
+    <p class="note">Full chart with drawing tools opens on TradingView. Always check levels on your own MT5 chart before acting.</p>
   </div>
 </section>
 
@@ -368,7 +374,7 @@ function drawChart(){const sv=$('chart');if(!sv||hBars.length<20)return;const W=
   let lo=Math.min(...b.map(x=>x.l)),hi=Math.max(...b.map(x=>x.h));lv.forEach(x=>{lo=Math.min(lo,x.v);hi=Math.max(hi,x.v)});const pad=(hi-lo)*.06||1;lo-=pad;hi+=pad;
   const Y=v=>pt+(hi-v)/(hi-lo)*(Hh-pt-pb),cw=(W-pr)/b.length,X=i=>i*cw+cw/2;let g='';
   const step=Math.pow(10,Math.floor(Math.log10((hi-lo)/4))),st=[1,2,5,10].map(m=>m*step).find(s=>(hi-lo)/s<=6);
-  for(let v=Math.ceil(lo/st)*st;v<hi;v+=st)g+=`<line x1="0" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${W-pr+6}" y="${Y(v)+4}">${v.toFixed(st<1?1:0)}</text>`;
+  for(let v=Math.ceil(lo/st)*st;v<hi;v+=st)g+=`<line x1="0" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/>`+(livePx!=null&&Math.abs(Y(v)-Y(livePx))<16?'':`<text x="${W-pr+6}" y="${Y(v)+4}">${v.toFixed(st<1?1:0)}</text>`);
   b.forEach((x,i)=>{const h=new Date(x.t+KSA*3600e3).getUTCHours();if(h%(W<600?12:6)===0&&X(i)>18)g+=`<text x="${X(i)}" y="${Hh-6}" text-anchor="middle">${String(h).padStart(2,'0')}:00</text>`;
     const up=x.c>=x.o,col=up?'var(--buy)':'var(--sell)',y1=Y(Math.max(x.o,x.c)),y2=Y(Math.min(x.o,x.c));
     g+=`<line x1="${X(i)}" x2="${X(i)}" y1="${Y(x.h)}" y2="${Y(x.l)}" stroke="${col}"/><rect x="${X(i)-cw*.35}" y="${y1}" width="${Math.max(1,cw*.7)}" height="${Math.max(1,y2-y1)}" fill="${col}"/>`});
