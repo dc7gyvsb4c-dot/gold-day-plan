@@ -98,7 +98,7 @@ td.n{text-align:right;white-space:nowrap}
     <div class="sess"><svg id="sess" role="img" aria-label="Today's gold sessions in Saudi time"></svg></div>
     <div class="panel" id="livep" style="margin-top:18px">
       <div class="top" style="align-items:center">
-        <div><span class="note">Live XAU/USD</span><div><b id="lpx" style="font:800 40px/1.1 'Sofia Sans Condensed',sans-serif">–</b> <span id="lchg" style="font-weight:600"></span></div><span class="note" id="lsrc">Connecting…</span></div>
+        <div><span class="note">Live XAU/USD</span><div><b id="lpx" style="font:800 40px/1.1 'Sofia Sans Condensed',sans-serif">–</b> <span id="lchg" style="font-weight:600"></span> <span class="note" id="ltick"></span></div><span class="note" id="lsrc">Connecting…</span></div>
         <div class="actions" style="margin:0;align-items:center"><button class="btn" type="button" id="lgo">Auto-fill live</button><label class="note" style="margin:0"><input type="checkbox" id="lauto" checked style="width:auto;min-height:0;margin-right:6px">Auto-refresh</label></div>
       </div>
       <div id="lsig" class="verdict" style="margin-top:12px"></div>
@@ -405,7 +405,7 @@ let chartLv={},lastSig=null,dailyAt=0,daily=null,busy=false;
 async function liveRun(force){if(busy)return;busy=true;$('lgo').disabled=true;$('lsrc').textContent='Loading live data…';
   try{const now=Date.now();
     if(force||!daily||now-dailyAt>3600e3){daily=await bars('1d',70);dailyAt=now}
-    const H=await bars('1h',160),hb=H.b;
+    const key=$('tdkey').value.trim(),H=await bars('1h',160),hb=H.b;
     const last=hb[hb.length-1],dc=daily.b.filter(x=>x.t+86400e3<=now);if(dc.length<50||hb.length<80)throw new Error('not enough history returned');
     const y=dc[dc.length-1],cl=dc.map(x=>x.c),sma=n=>cl.slice(-n).reduce((a,b)=>a+b,0)/n;
     const done=hb.filter(x=>x.t+3600e3<=now),d0=new Date(now);d0.setUTCHours(7,0,0,0);const t07=d0.getTime();
@@ -413,6 +413,7 @@ async function liveRun(force){if(busy)return;busy=true;$('lgo').disabled=true;$(
     const vals={pc:y.c,s20:sma(20),s50:sma(50),pdh:y.h,pdl:y.l,atr};
     Object.entries(vals).forEach(([k,v])=>{if(isFinite(v))$(k).value=v.toFixed(2)});
     const ksaDay=new Date(now+KSA*3600e3);$('nfp').checked=ksaDay.getUTCDay()===5&&ksaDay.getUTCDate()<=7;
+    if(key){try{autoOff=last.c-await rawTick()}catch(e){autoOff=null}}else autoOff=null;yC=y.c;
     livePx=last.c;hBars=hb;renderJ();chartLv={pdh:y.h,pdl:y.l};drawChart();offNote();$('lpx').textContent=last.c.toFixed(2);const ch=last.c-y.c;$('lchg').textContent=`${ch>=0?'+':''}${ch.toFixed(2)} (${(ch/y.c*100).toFixed(2)}%) vs yesterday`;$('lchg').className=ch>=0?'pos':'neg';
     $('lsrc').textContent=`${H.src} · updated ${ksaT(now)} Saudi · yesterday = candle of ${new Date(y.t).toISOString().slice(0,10)}`;
     signals(done,vals,t07);lastAuto=null;plan();ticket();save();
@@ -435,7 +436,17 @@ function signals(b,v,t07){const out=[],c=b.map(x=>x.c),e20=emaA(c,20),e50=emaA(c
   const s=out[0],bar=b[s.i];lastSig=s.s;$('side').value=s.side;$('ent').value=bar.c.toFixed(2);$('ent').dataset.auto='0';
   el.innerHTML=`<div class="v ${s.side==='BUY'?'buy':'sell'}"><b>${s.side}</b><span><strong>Setup ${esc(s.s)}</strong> · 1h candle closed ${ksaT(bar.t+3600e3)} Saudi at ${bar.c.toFixed(2)}. Ticket filled below. Check price is still near this level and no news is due.</span></div>`;}
 $('lgo').addEventListener('click',()=>{$('lsrc').className='note';liveRun(true)});
-setInterval(()=>{if($('lauto').checked&&document.visibilityState!=='hidden')liveRun(false)},$('tdkey').value.trim()?120000:45000);
+setInterval(()=>{if($('lauto').checked&&document.visibilityState!=='hidden')liveRun(false)},$('tdkey').value.trim()?120000:60000);
+// fast price: Binance gold token every 5 s, shifted to your MT5 (or to Twelve Data XAU/USD when a key is set)
+let autoOff=null,yC=null,qBusy=false,lastQ=0;
+async function rawTick(){const j=await getJSON('https://data-api.binance.vision/api/v3/ticker/price?symbol=PAXGUSDT');const v=+j.price;if(!(v>0))throw new Error('no price');return v}
+async function quick(){if(qBusy||busy||!hBars.length||!$('lauto').checked||document.visibilityState==='hidden')return;qBusy=true;
+  try{const raw=await rawTick(),key=$('tdkey').value.trim();if(key&&autoOff==null)return;const px=raw+(key?autoOff:offNow());
+    livePx=px;lastQ=Date.now();const b=hBars[hBars.length-1];if(Date.now()<b.t+3600e3){b.c=px;b.h=Math.max(b.h,px);b.l=Math.min(b.l,px)}
+    $('lpx').textContent=px.toFixed(2);if(yC){const ch=px-yC;$('lchg').textContent=`${ch>=0?'+':''}${ch.toFixed(2)} (${(ch/yC*100).toFixed(2)}%) vs yesterday`;$('lchg').className=ch>=0?'pos':'neg'}
+    $('ltick').textContent='live · '+ksaT(Date.now()).slice(0,5)+':'+String(new Date().getSeconds()).padStart(2,'0');renderJ();drawChart();
+  }catch(e){}finally{qBusy=false}}
+setInterval(quick,5000);
 liveRun(true);
 
 trades=ls.get('gdp-trades',[]);$('jsrc').textContent='Saved on this device.';renderJ();all();setInterval(tick,20000);
