@@ -76,6 +76,9 @@ td.n{text-align:right;white-space:nowrap}
 .empty{padding:20px;text-align:center;color:var(--mut);background:var(--zone);border-radius:8px}
 .note{font-size:14px;color:var(--mut)}
 .err{color:var(--sell);font-size:14px}
+.chartw{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:10px 10px 4px}
+#chart{display:block;width:100%;height:clamp(240px,42vw,380px)}
+#chart text{font:12px "Instrument Sans",system-ui,sans-serif;fill:var(--mut)}
 .al{border:1px solid var(--sell);border-left-width:4px;border-radius:10px;padding:12px 14px;margin:12px 0;font-size:15px;line-height:1.45}
 .al.ok{border-color:var(--buy)}.al.mid{border-color:#e0b341}
 .al b{display:block;margin-bottom:2px}.al .btn{margin-top:8px;min-height:40px}
@@ -99,6 +102,9 @@ td.n{text-align:right;white-space:nowrap}
         <div class="actions" style="margin:0;align-items:center"><button class="btn" type="button" id="lgo">Auto-fill live</button><label class="note" style="margin:0"><input type="checkbox" id="lauto" checked style="width:auto;min-height:0;margin-right:6px">Auto-refresh</label></div>
       </div>
       <div id="lsig" class="verdict" style="margin-top:12px"></div>
+      <div class="chartw"><div class="top" style="align-items:center;margin-bottom:6px"><span class="note">1 hour candles · last 2 days · Saudi time</span><span class="note" id="clg"></span></div><svg id="chart" role="img" aria-label="Gold 1 hour candle chart with your levels"></svg></div>
+      <div class="row" style="margin-top:12px"><div><label for="mt5px">Match MT5: type the gold price your MT5 shows right now</label><input id="mt5px" type="number" step="any" inputmode="decimal" placeholder="e.g. 3601.25, then tap Match"></div><div style="display:flex;align-items:flex-end;gap:8px"><button class="btn ghost" type="button" id="mt5go">Match</button><button class="btn ghost" type="button" id="mt5off">Reset</button></div></div>
+      <p class="note" id="mt5note"></p>
       <details style="margin-top:10px"><summary class="note" style="cursor:pointer">Data source settings</summary>
         <div class="row" style="margin-top:10px"><div><label for="tdkey">Twelve Data API key (free, gives exact XAU/USD spot)</label><input id="tdkey" type="password" autocomplete="off" placeholder="Paste once; saved on this device only"></div></div>
         <p class="note">Without a key the page uses PAXG/USDT from Binance, a gold-backed token that usually sits within a few dollars of XAU/USD. Free key: sign up at twelvedata.com, copy the API key, paste it here. Always confirm the level on your broker's chart before acting.</p>
@@ -322,7 +328,7 @@ function renderJ(){const rows=[...trades].sort((a,b)=>(b.date||'').localeCompare
     if(h.k==='time')return`<div class="al mid"><b>⏰ Close time: ${lab}</b>It is past 23:00 Saudi (or a new day). The plan says close it now in MT5, don't hold overnight.${h.px!=null?`<br><button class="btn ghost" data-mark="${esc(t.id)}" data-px="${h.px}" data-how="time exit">Record as closed at ${f2(h.px)}</button>`:''}</div>`;
     if(h.k==='nearsl')return`<div class="al mid"><b>⚠️ Near your stop: ${lab}</b>Now ${f2(livePx)}, stop ${f2(t.sl)}. Don't move or remove the stop. Let MT5 do its job.</div>`;
     return`<div class="al ok"><b>Near your target: ${lab}</b>Now ${f2(livePx)}, target ${f2(tpOf(t))}. Keep the take profit in MT5 as it is.</div>`}).join('');
-  $('jalert').innerHTML=al;const urgent=/🔴|🟢|⏰/.test(al);document.title=(urgent?'⚠ ':'')+document.title.replace(/^⚠ /,'');
+  $('jalert').innerHTML=al;if(typeof drawChart==='function'&&hBars.length)drawChart();const urgent=/🔴|🟢|⏰/.test(al);document.title=(urgent?'⚠ ':'')+document.title.replace(/^⚠ /,'');
   const res=rows.map(t=>R(t)).filter(Boolean),w=res.filter(x=>x.r>0).length,tr=res.reduce((a,x)=>a+(isFinite(x.r)?x.r:0),0),pl=res.reduce((a,x)=>a+x.pl,0);
   const op=rows.filter(t=>!R(t)).map(t=>R(t,livePx)).filter(Boolean),opl=op.reduce((a,x)=>a+x.pl,0);
   const td=rows.filter(t=>t.date===today()).length;
@@ -354,6 +360,25 @@ $('jb').addEventListener('click',async e=>{const c=e.target.closest('[data-close
   const b=e.target.closest('[data-del]');if(!b)return;if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Sure?';setTimeout(()=>{b.dataset.armed='';b.textContent='Delete'},3000);return}
   const id=b.dataset.del;if(col&&!id.startsWith('t')){try{await col.doc(id).delete()}catch(err){$('jerr').textContent='Could not delete.'}}else{trades=trades.filter(t=>t.id!==id);ls.set('gdp-trades',trades);renderJ()}});
 
+// ---------- chart ----------
+function drawChart(){const sv=$('chart');if(!sv||hBars.length<20)return;const W=sv.clientWidth||600,Hh=sv.clientHeight||300,pr=58,pt=8,pb=22;
+  const b=hBars.slice(-48),e20=emaA(hBars.map(x=>x.c),20).slice(-48);
+  const lv=[];if(chartLv.pdh)lv.push({v:chartLv.pdh,c:'var(--gold)',l:'Y high',d:'2 4'},{v:chartLv.pdl,c:'var(--gold)',l:'Y low',d:'2 4'});
+  trades.filter(t=>!R(t)&&t.entry>0&&t.sl>0).forEach(t=>lv.push({v:t.entry,c:'var(--ink)',l:'Entry'},{v:t.sl,c:'var(--sell)',l:'Stop',d:'6 4'},{v:tpOf(t),c:'var(--buy)',l:'Target',d:'6 4'}));
+  let lo=Math.min(...b.map(x=>x.l)),hi=Math.max(...b.map(x=>x.h));lv.forEach(x=>{lo=Math.min(lo,x.v);hi=Math.max(hi,x.v)});const pad=(hi-lo)*.06||1;lo-=pad;hi+=pad;
+  const Y=v=>pt+(hi-v)/(hi-lo)*(Hh-pt-pb),cw=(W-pr)/b.length,X=i=>i*cw+cw/2;let g='';
+  const step=Math.pow(10,Math.floor(Math.log10((hi-lo)/4))),st=[1,2,5,10].map(m=>m*step).find(s=>(hi-lo)/s<=6);
+  for(let v=Math.ceil(lo/st)*st;v<hi;v+=st)g+=`<line x1="0" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${W-pr+6}" y="${Y(v)+4}">${v.toFixed(st<1?1:0)}</text>`;
+  b.forEach((x,i)=>{const h=new Date(x.t+KSA*3600e3).getUTCHours();if(h%(W<600?12:6)===0&&X(i)>18)g+=`<text x="${X(i)}" y="${Hh-6}" text-anchor="middle">${String(h).padStart(2,'0')}:00</text>`;
+    const up=x.c>=x.o,col=up?'var(--buy)':'var(--sell)',y1=Y(Math.max(x.o,x.c)),y2=Y(Math.min(x.o,x.c));
+    g+=`<line x1="${X(i)}" x2="${X(i)}" y1="${Y(x.h)}" y2="${Y(x.l)}" stroke="${col}"/><rect x="${X(i)-cw*.35}" y="${y1}" width="${Math.max(1,cw*.7)}" height="${Math.max(1,y2-y1)}" fill="${col}"/>`});
+  g+=`<polyline fill="none" stroke="var(--gold)" stroke-width="1.5" opacity=".7" points="${e20.map((v,i)=>X(i)+','+Y(v)).join(' ')}"/>`;
+  const used=[];lv.sort((a,b)=>b.v-a.v).forEach(x=>{const y=Y(x.v);let ty=y-4;if(used.some(u=>Math.abs(u-ty)<14))ty=y+14;if(used.some(u=>Math.abs(u-ty)<14))ty=null;
+    g+=`<line x1="0" x2="${W-pr}" y1="${y}" y2="${y}" stroke="${x.c}" stroke-width="1.5" ${x.d?`stroke-dasharray="${x.d}"`:''}/>`+(ty!=null?`<text x="4" y="${ty}" style="fill:${x.c}">${x.l} ${x.v.toFixed(2)}</text>`:'');if(ty!=null)used.push(ty)});
+  if(livePx!=null){const y=Y(livePx);g+=`<line x1="0" x2="${W-pr}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-dasharray="1 3"/><rect x="${W-pr+1}" y="${y-10}" width="${pr-2}" height="20" rx="4" fill="var(--ink)"/><text x="${W-pr+6}" y="${y+4}" style="fill:var(--bg);stroke:none;font-weight:600">${livePx.toFixed(2)}</text>`}
+  sv.setAttribute('viewBox',`0 0 ${W} ${Hh}`);sv.innerHTML=g;$('clg').textContent='Gold line = EMA20';}
+new ResizeObserver(()=>drawChart()).observe($('chart'));
+
 // ---------- live data ----------
 const LK='gdp-tdkey';$('tdkey').value=ls.get(LK,'');
 $('tdkey').addEventListener('change',()=>{ls.set(LK,$('tdkey').value.trim());liveRun(true)});
@@ -363,12 +388,20 @@ async function bars(iv,n){const key=$('tdkey').value.trim();
     if(j.status!=='ok'||!Array.isArray(j.values))throw new Error(String(j.message||'Twelve Data error').slice(0,120));
     return{src:'Twelve Data XAU/USD',b:j.values.map(v=>({t:Date.parse(v.datetime.replace(' ','T')+(v.datetime.length>10?'Z':'T00:00:00Z')),o:+v.open,h:+v.high,l:+v.low,c:+v.close})).reverse()}}
   const j=await getJSON(`https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=${iv==='1h'?'1h':'1d'}&limit=${n}`);
-  if(!Array.isArray(j))throw new Error('Binance error');return{src:'PAXG/USDT (gold token, Binance)',b:j.map(k=>({t:+k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4]}))}}
+  if(!Array.isArray(j))throw new Error('Binance error');const o=offNow();
+  return{src:o?`PAXG/USDT matched to your MT5 (${o>0?'+':''}${o.toFixed(2)})`:'PAXG/USDT (gold token, Binance)',b:j.map(k=>({t:+k[0],o:+k[1]+o,h:+k[2]+o,l:+k[3]+o,c:+k[4]+o}))}}
+// MT5 match: shift the Binance gold-token price by the gap to your broker. Kept 24 h, then asks again.
+const OK='gdp-mt5off';const offNow=()=>{const v=ls.get(OK,null);return v&&Date.now()-v.at<864e5&&isFinite(v.d)?v.d:0};
+function offNote(){const v=ls.get(OK,null),o=offNow();$('mt5note').textContent=$('tdkey').value.trim()?'Using Twelve Data XAU/USD, no matching needed.':o?`Prices shifted ${o>0?'+':''}${o.toFixed(2)} to match your MT5 (set ${ksaT(v.at)} Saudi). Re-match once a day or if MT5 differs by more than $1.`:'Not matched: prices are the Binance gold token, usually 1-3 dollars from MT5. Type your MT5 price above and tap Match.'}
+$('mt5go').addEventListener('click',()=>{const m=+$('mt5px').value;if(!(m>0)||livePx==null){$('mt5note').textContent='Wait for the live price to load, then type your MT5 price.';return}
+  const raw=livePx-offNow(),d=m-raw;if(Math.abs(d)>50){$('mt5note').textContent=`That is ${Math.abs(d).toFixed(0)} dollars away from live gold. Check you typed the XAUUSD price.`;return}
+  ls.set(OK,{d,at:Date.now()});$('mt5px').value='';dailyAt=0;liveRun(true)});
+$('mt5off').addEventListener('click',()=>{ls.set(OK,null);dailyAt=0;liveRun(true)});
 const emaA=(a,n)=>{const k=2/(n+1),o=[];let e;a.forEach((v,i)=>{e=i?v*k+e*(1-k):v;o.push(e)});return o};
 function atrW(b,n=14){if(b.length<=n)return NaN;let a=0;for(let i=1;i<=n;i++)a+=Math.max(b[i].h-b[i].l,Math.abs(b[i].h-b[i-1].c),Math.abs(b[i].l-b[i-1].c));a/=n;for(let i=n+1;i<b.length;i++)a=(a*(n-1)+Math.max(b[i].h-b[i].l,Math.abs(b[i].h-b[i-1].c),Math.abs(b[i].l-b[i-1].c)))/n;return a}
 const hhll=(b,i,n)=>{let h=-Infinity,l=Infinity;for(let k=i-n+1;k<=i;k++){if(k<0)return NaN;h=Math.max(h,b[k].h);l=Math.min(l,b[k].l)}return(h+l)/2};
 const ksaT=t=>new Date(t+KSA*3600e3).toISOString().slice(11,16);
-let lastSig=null,dailyAt=0,daily=null,busy=false;
+let chartLv={},lastSig=null,dailyAt=0,daily=null,busy=false;
 async function liveRun(force){if(busy)return;busy=true;$('lgo').disabled=true;$('lsrc').textContent='Loading live data…';
   try{const now=Date.now();
     if(force||!daily||now-dailyAt>3600e3){daily=await bars('1d',70);dailyAt=now}
@@ -380,7 +413,7 @@ async function liveRun(force){if(busy)return;busy=true;$('lgo').disabled=true;$(
     const vals={pc:y.c,s20:sma(20),s50:sma(50),pdh:y.h,pdl:y.l,atr};
     Object.entries(vals).forEach(([k,v])=>{if(isFinite(v))$(k).value=v.toFixed(2)});
     const ksaDay=new Date(now+KSA*3600e3);$('nfp').checked=ksaDay.getUTCDay()===5&&ksaDay.getUTCDate()<=7;
-    livePx=last.c;hBars=hb;renderJ();$('lpx').textContent=last.c.toFixed(2);const ch=last.c-y.c;$('lchg').textContent=`${ch>=0?'+':''}${ch.toFixed(2)} (${(ch/y.c*100).toFixed(2)}%) vs yesterday`;$('lchg').className=ch>=0?'pos':'neg';
+    livePx=last.c;hBars=hb;renderJ();chartLv={pdh:y.h,pdl:y.l};drawChart();offNote();$('lpx').textContent=last.c.toFixed(2);const ch=last.c-y.c;$('lchg').textContent=`${ch>=0?'+':''}${ch.toFixed(2)} (${(ch/y.c*100).toFixed(2)}%) vs yesterday`;$('lchg').className=ch>=0?'pos':'neg';
     $('lsrc').textContent=`${H.src} · updated ${ksaT(now)} Saudi · yesterday = candle of ${new Date(y.t).toISOString().slice(0,10)}`;
     signals(done,vals,t07);lastAuto=null;plan();ticket();save();
   }catch(e){$('lsrc').textContent=`Live data failed (${e&&e.name==='AbortError'?'timeout':(e&&e.message)||'blocked'}). Type the numbers by hand below, or open this page in Chrome/Safari.`;$('lsrc').className='note warn'}
