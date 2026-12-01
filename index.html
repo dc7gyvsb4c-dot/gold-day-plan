@@ -552,8 +552,8 @@ async function cloudSync(push){const c=ghCfg();if(!c||!c.tok||gBusy)return;gBusy
     if(push||mine!==raw)await gh('/gists/'+c.id,{method:'PATCH',body:JSON.stringify({files:{[GF]:{content:mine}}})});
     gLast=Date.now();cloudMsg('Sync on · phone and tab share the same journal · last sync '+ksaT(gLast)+' Saudi');
   }catch(e){cloudMsg('Sync problem: '+(e.message||'network')+'. Will retry.')}finally{gBusy=false}}
-function cloudPush(){if(!ghCfg())return;clearTimeout(gPushT);gPushT=setTimeout(()=>cloudSync(true),1200)}
-setInterval(()=>{if(document.visibilityState!=='hidden')cloudSync(false)},20000);
+function cloudPush(){if(!ghCfg())return;clearTimeout(gPushT);gPushT=setTimeout(()=>cloudSync(true),300)}
+setInterval(()=>{if(document.visibilityState!=='hidden')cloudSync(false)},8000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')cloudSync(false)});
 $('cloudgo').addEventListener('click',()=>{$('cloudbox').hidden=!$('cloudbox').hidden;if(!$('cloudbox').hidden)$('ghtok').focus()});
 $('ghon').addEventListener('click',()=>{const t=$('ghtok').value.trim();if(t.length<20){cloudMsg('Paste the whole token first.');return}ls.set('gdp-gh',{tok:t});$('ghtok').value='';$('cloudbox').hidden=true;cloudMsg('Connecting…');cloudSync(true)});
