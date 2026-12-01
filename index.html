@@ -347,6 +347,8 @@ $('sample').addEventListener('click',()=>{Object.entries({pc:4185.4,s20:4142.0,s
 
 // ---------- journal ----------
 let trades=[],db=null,col=null;
+let armed=null;const armOn=(k,id)=>armed&&armed.k===k&&armed.id===id&&Date.now()<armed.until;
+function arm(k,id){armed={k,id,until:Date.now()+4000};renderJ();setTimeout(()=>{if(armed&&Date.now()>=armed.until){armed=null;renderJ()}},4100)}
 let livePx=null,hBars=[];
 const tpOf=t=>{if(t.tp>0)return t.tp;const d=t.side==='SELL'?-1:1;return t.entry+d*2*Math.abs(t.entry-t.sl)};
 // checks the live 1h candles since the trade was logged: did price touch the stop or the target?
@@ -363,7 +365,7 @@ const today=()=>new Date(Date.now()+KSA*3600e3).toISOString().slice(0,10);
 function dayDone(){const td=trades.filter(t=>t.date===today()),res=td.map(t=>R(t)).filter(Boolean),losses=res.filter(x=>x.pl<0).length,pl=res.reduce((a,x)=>a+x.pl,0),bal=+$('bal').value||0;return losses>=2||td.length>=2||(bal>0&&pl<=-0.02*bal)}
 function renderJ(){const rows=[...trades].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0));
   $('je0').hidden=rows.length>0;$('jb').parentElement.hidden=!rows.length;const cls=v=>v>0?'pos':v<0?'neg':'';
-  $('jb').innerHTML=rows.map(t=>{const r=R(t),fl=r?null:R(t,livePx);return`<tr><td data-l="Date" class="n">${esc(t.date)}</td><td data-l="Setup">${esc(t.setup)}</td><td data-l="Side" class="${t.side==='BUY'?'pos':'neg'}">${esc(t.side)}</td><td data-l="Lots" class="n">${f2(t.lots)}</td><td data-l="Entry" class="n">${f2(t.entry)}</td><td data-l="Stop" class="n">${f2(t.sl)}</td><td data-l="Target" class="n">${f2(tpOf(t))}${t.tp>0?'':' (2R)'}</td><td data-l="Exit" class="n">${r?f2(t.exit)+(t.how?' · '+esc(t.how):''):fl?'open · now '+f2(livePx):'open'}</td><td data-l="R" class="n ${cls((r||fl||{}).r)}">${r?f2(r.r):fl?f2(fl.r)+' live':'–'}</td><td data-l="P/L $" class="n ${cls((r||fl||{}).pl)}">${r?money(r.pl):fl?money(fl.pl)+' live':'needs live price'}</td><td data-l="Note">${esc(t.note)}</td><td>${!r&&livePx?`<button class="x" data-close="${esc(t.id)}">Closed in MT5? Record at ${f2(livePx)}</button>`:''}<button class="x" data-del="${esc(t.id)}">Delete</button></td></tr>`}).join('');
+  $('jb').innerHTML=rows.map(t=>{const r=R(t),fl=r?null:R(t,livePx);return`<tr><td data-l="Date" class="n">${esc(t.date)}</td><td data-l="Setup">${esc(t.setup)}</td><td data-l="Side" class="${t.side==='BUY'?'pos':'neg'}">${esc(t.side)}</td><td data-l="Lots" class="n">${f2(t.lots)}</td><td data-l="Entry" class="n">${f2(t.entry)}</td><td data-l="Stop" class="n">${f2(t.sl)}</td><td data-l="Target" class="n">${f2(tpOf(t))}${t.tp>0?'':' (2R)'}</td><td data-l="Exit" class="n">${r?f2(t.exit)+(t.how?' · '+esc(t.how):''):fl?'open · now '+f2(livePx):'open'}</td><td data-l="R" class="n ${cls((r||fl||{}).r)}">${r?f2(r.r):fl?f2(fl.r)+' live':'–'}</td><td data-l="P/L $" class="n ${cls((r||fl||{}).pl)}">${r?money(r.pl):fl?money(fl.pl)+' live':'needs live price'}</td><td data-l="Note">${esc(t.note)}</td><td>${!r&&livePx?`<button class="x" data-close="${esc(t.id)}">${armOn('c',t.id)?'Tap again to record':'Closed in MT5? Record at '+f2(livePx)}</button>`:''}<button class="x" data-del="${esc(t.id)}">${armOn('d',t.id)?'Sure? Tap again':'Delete'}</button></td></tr>`}).join('');
   const tim=x=>ksaT(x)+' Saudi';
   rows.forEach(t=>{const h=hitOf(t);if(h&&(h.k==='sl'||h.k==='tp')&&!autoDone.has(t.id)){autoDone.add(t.id);setTimeout(()=>setExit(t.id,+h.px.toFixed(2),h.k==='sl'?'stop hit (auto)':'target hit (auto)',h.at),0)}});
   const done=rows.filter(t=>R(t)&&/\(auto\)/.test(t.how||'')&&Date.now()-(t.closedAt||0)<12*3600e3).map(t=>{const r=R(t),win=/target/.test(t.how);
@@ -407,9 +409,9 @@ $('jf').addEventListener('submit',async e=>{e.preventDefault();$('jerr').textCon
 const autoDone=new Set();
 async function setExit(id,px,how,at){const u={exit:px,how:how||'',closedAt:at||Date.now()};if(col&&!id.startsWith('t')){try{await col.doc(id).update(u)}catch(err){$('jerr').textContent='Could not update.'}}else{trades=trades.map(t=>t.id===id?{...t,...u,u:Date.now()}:t);ls.set('gdp-trades',trades);cloudPush();renderJ()}}
 $('jalert').addEventListener('click',e=>{const b=e.target.closest('[data-mark]');if(!b)return;setExit(b.dataset.mark,+(+b.dataset.px).toFixed(2),b.dataset.how)});
-$('jb').addEventListener('click',async e=>{const c=e.target.closest('[data-close]');if(c){if(c.dataset.armed!=='1'){c.dataset.armed='1';c.textContent='Tap again to close';setTimeout(()=>{c.dataset.armed='';renderJ()},3000);return}
+$('jb').addEventListener('click',async e=>{const c=e.target.closest('[data-close]');if(c){if(!armOn('c',c.dataset.close)){arm('c',c.dataset.close);return}armed=null;
   setExit(c.dataset.close,+livePx.toFixed(2),'closed by hand');return}
-  const b=e.target.closest('[data-del]');if(!b)return;if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Sure?';setTimeout(()=>{b.dataset.armed='';b.textContent='Delete'},3000);return}
+  const b=e.target.closest('[data-del]');if(!b)return;if(!armOn('d',b.dataset.del)){arm('d',b.dataset.del);return}armed=null;
   const id=b.dataset.del;if(col&&!id.startsWith('t')){try{await col.doc(id).delete()}catch(err){$('jerr').textContent='Could not delete.'}}else{trades=trades.filter(t=>t.id!==id);ls.set('gdp-trades',trades);const tb=ls.get('gdp-del',{});tb[id]=Date.now();ls.set('gdp-del',tb);cloudPush();renderJ()}});
 
 // ---------- chart ----------
@@ -551,7 +553,7 @@ async function cloudSync(push){const c=ghCfg();if(!c||!c.tok||gBusy)return;gBusy
     const mine=JSON.stringify({t:trades,d:ls.get('gdp-del',{}),k:$('tdkey').value.trim()||undefined});
     if(push||mine!==raw)await gh('/gists/'+c.id,{method:'PATCH',body:JSON.stringify({files:{[GF]:{content:mine}}})});
     gLast=Date.now();cloudMsg('Sync on · phone and tab share the same journal · last sync '+ksaT(gLast)+' Saudi');
-  }catch(e){cloudMsg('Sync problem: '+(e.message||'network')+'. Will retry.')}finally{gBusy=false}}
+  }catch(e){cloudMsg(/token/.test(e.message||'')?'Sync problem: GitHub did not accept this token. Make a new one (gist ticked) and tap Turn on again.':'Sync problem: '+(e.message||'network')+'. Will retry by itself.')}finally{gBusy=false}}
 function cloudPush(){if(!ghCfg())return;clearTimeout(gPushT);gPushT=setTimeout(()=>cloudSync(true),300)}
 setInterval(()=>{if(document.visibilityState!=='hidden')cloudSync(false)},8000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')cloudSync(false)});
