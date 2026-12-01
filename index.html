@@ -93,6 +93,8 @@ td.n{text-align:right;white-space:nowrap}
 #gone{display:none}html.gone #gone{display:flex;position:fixed;inset:0;z-index:99999;background:#000;color:#777;align-items:center;justify-content:center;text-align:center;font:16px/1.5 system-ui,sans-serif;padding:24px}
 html.gone body>*:not(#gone){display:none!important}html.gone body::before,html.gone body::after{display:none}
 html.guest #jsec,html.guest #viewgo,html.guest .owner-only{display:none!important}
+.mtf{margin-top:12px}.mtf .tfs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.mtf .tf{border:1px solid var(--line);border-radius:8px;padding:4px 9px;font-size:14px}
+.mtf .tf.b{border-color:var(--buy);color:var(--buy)}.mtf .tf.s{border-color:var(--sell);color:var(--sell)}
 .why{margin:6px 0 0 18px;padding:0}#lrev b,#lrev summary{white-space:normal;overflow-wrap:anywhere}.why li{margin:3px 0}
 .al{border:1px solid var(--sell);border-left-width:4px;border-radius:10px;padding:12px 14px;margin:12px 0;font-size:15px;line-height:1.45}
 .al.ok{border-color:var(--buy)}.al.mid{border-color:#e0b341}
@@ -164,9 +166,10 @@ input:focus,select:focus{outline:none;border-color:#c9971f;box-shadow:0 0 0 3px 
     <div class="sess"><svg id="sess" role="img" aria-label="Today's gold sessions in Saudi time"></svg></div>
     <div class="panel" id="livep" style="margin-top:18px">
       <div class="top" style="align-items:center">
-        <div><span class="note">Live XAU/USD</span><div><b id="lpx" style="font:800 40px/1.1 'Sofia Sans Condensed',sans-serif">–</b> <span id="lchg" style="font-weight:600"></span> <span class="note" id="ltick"></span></div><span class="note" id="lsrc">Connecting…</span></div>
+        <div><span class="note">Live XAU/USD</span><div><b id="lpx" style="font:800 40px/1.1 'Sofia Sans Condensed',sans-serif">–</b> <span id="lchg" style="font-weight:600"></span> <span class="note" id="ltick"></span></div><span class="note" id="lsrc">Connecting…</span><div class="err" id="lstale" aria-live="polite"></div></div>
         <div class="actions" style="margin:0;align-items:center"><button class="btn" type="button" id="lgo">Auto-fill live</button><label class="note" style="margin:0"><input type="checkbox" id="lauto" checked style="width:auto;min-height:0;margin-right:6px">Auto-refresh</label></div>
       </div>
+      <div id="mtf" class="mtf" aria-live="polite"></div>
       <div id="lsig" class="verdict" style="margin-top:12px"></div>
       <div class="chartw tvw"><div class="top" style="align-items:center;margin-bottom:6px"><span class="note">Live chart · TradingView OANDA XAU/USD · ticks in real time</span><span class="note">Change timeframe at the top of the chart</span></div><div id="tvbox" class="tradingview-widget-container"><div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div></div></div>
       <div id="lvl" class="lvl"></div>
@@ -324,7 +327,11 @@ function tick(){const t=ksaNow(),hh=Math.floor(t.h),mm=Math.round((t.h-hh)*60)%6
   else if(t.h<20){txt='Entry window open (10:00–20:00)';cl='go'}
   else if(t.h<23){txt='No new entries. Close open trades by 23:00'}
   else txt='Day finished';
-  st.textContent=txt;st.className='status '+cl;drawSess(t.h);}
+  st.textContent=txt;st.className='status '+cl;drawSess(t.h);
+  staleChk();}
+function staleChk(){const t=ksaNow(),wk=t.dow===0||t.dow===6;const age=lastRT?(Date.now()-lastRT)/1e3:0;const stale=!wk&&$('lauto').checked&&document.visibilityState!=='hidden'&&age>90;
+  $('lstale').textContent=stale?`⚠ No new price for ${age<120?Math.round(age)+' s':Math.round(age/60)+' min'}. Don't enter until it updates (tap Auto-fill live).`:''}
+setInterval(staleChk,5000);
 const sv=$('sess');
 function drawSess(now){const W=sv.clientWidth,H=sv.clientHeight;if(!W)return;const L=4,R=W-4,x=h=>L+(R-L)*h/24,y0=28,bh=34;let g='';
   g+=`<rect x="${x(0)}" y="${y0}" width="${x(24)-x(0)}" height="${bh}" rx="6" fill="var(--zone)"/>`;
@@ -405,7 +412,9 @@ function renderJ(){const rows=[...trades].sort((a,b)=>(b.date||'').localeCompare
     if(h.k==='time')return`<div class="al mid"><b>⏰ Close time: ${lab}</b>It is past 23:00 Saudi (or a new day). The plan says close it now in MT5, don't hold overnight.${h.px!=null?`<br><button class="btn ghost" data-mark="${esc(t.id)}" data-px="${h.px}" data-how="time exit">Record as closed at ${f2(h.px)}</button>`:''}</div>`;
     if(h.k==='nearsl')return`<div class="al mid"><b>⚠️ Near your stop: ${lab}</b>Now ${f2(livePx)}, stop ${f2(t.sl)}. Don't move or remove the stop. Let MT5 do its job.</div>`;
     return`<div class="al ok"><b>Near your target: ${lab}</b>Now ${f2(livePx)}, target ${f2(tpOf(t))}. Keep the take profit in MT5 as it is.</div>`}).join('');
-  $('jalert').innerHTML=al;if(typeof drawChart==='function'&&hBars.length)drawChart();const urgent=/🔴|🟢|⏰/.test(al);document.title=(urgent?'⚠ ':'')+document.title.replace(/^⚠ /,'');
+  const cl2=rows.filter(t=>R(t)).sort((a,b)=>(b.closedAt||b.created||0)-(a.closedAt||a.created||0));let streak=0;for(const t of cl2){if(R(t).pl<0)streak++;else break}
+  const sk=streak>=3?`<div class="al mid"><b>⚠ ${streak} losses in a row</b>Take tomorrow off, or trade the smallest lot (0.01) until you get a win. A losing streak is when people break rules. (Risk guard idea from your GOLD EDGE V5.)</div>`:'';
+  $('jalert').innerHTML=sk+al;if(typeof drawChart==='function'&&hBars.length)drawChart();const urgent=/🔴|🟢|⏰/.test(al);document.title=(urgent?'⚠ ':'')+document.title.replace(/^⚠ /,'');
   const res=rows.map(t=>R(t)).filter(Boolean),w=res.filter(x=>x.r>0).length,tr=res.reduce((a,x)=>a+(isFinite(x.r)?x.r:0),0),pl=res.reduce((a,x)=>a+x.pl,0);
   const op=rows.filter(t=>!R(t)).map(t=>R(t,livePx)).filter(Boolean),opl=op.reduce((a,x)=>a+x.pl,0);
   const td=rows.filter(t=>t.date===today()).length;
@@ -562,7 +571,7 @@ async function liveRun(force){if(busy)return;busy=true;$('lgo').disabled=true;$(
     if(key){try{autoOff=last.c-await rawTick()}catch(e){autoOff=null}}else autoOff=null;yC=y.c;
     livePx=last.c;hBars=hb;renderJ();chartLv={pdh:y.h,pdl:y.l};drawChart();offNote();$('lpx').textContent=last.c.toFixed(2);const ch=last.c-y.c;$('lchg').textContent=`${ch>=0?'+':''}${ch.toFixed(2)} (${(ch/y.c*100).toFixed(2)}%) vs yesterday`;$('lchg').className=ch>=0?'pos':'neg';
     $('lsrc').textContent=`${H.src} · updated ${ksaT(now)} Saudi · yesterday = candle of ${new Date(y.t).toISOString().slice(0,10)}`;
-    signals(done,vals,t07);lastAuto=null;plan();liveEnt();ticket();save();
+    signals(done,vals,t07);lastAuto=null;plan();liveEnt();ticket();save();mtfRun(daily.b,hb);
   }catch(e){$('lsrc').textContent=`Live data failed (${e&&e.name==='AbortError'?'timeout':(e&&e.message)||'blocked'}). Type the numbers by hand below, or open this page in Chrome/Safari.`;$('lsrc').className='note warn'}
   finally{busy=false;$('lgo').disabled=false}}
 function findSig(b,v,t07){const out=[],c=b.map(x=>x.c),e20=emaA(c,20),e50=emaA(c,50),t17=t07+10*3600e3;
@@ -577,6 +586,24 @@ function findSig(b,v,t07){const out=[],c=b.map(x=>x.c),e20=emaA(c,20),e50=emaA(c
       if(tk[i-1]>=kj[i-1]&&tk[i]<kj[i]&&c[i]<bot&&c[i]<c[i-26])out.push({s:'B Ichimoku',side:'SELL',i});}
     if(out.length)break;}
   return out}
+// one direction per timeframe: EMA 20 vs EMA 50 and the last close vs EMA 50 (closed candles only)
+function tfDir(b){if(!b||b.length<60)return null;const c=b.map(x=>x.c),f=emaA(c,20),sl=emaA(c,50),i=c.length-1;
+  return f[i]>sl[i]&&c[i]>sl[i]?'BUY':f[i]<sl[i]&&c[i]<sl[i]?'SELL':'WAIT'}
+let mtfAt=0,mtfLast=null;
+async function mtfRun(dB,hB){const now=Date.now();if(now-mtfAt<10*60e3&&mtfLast){mtfShow();return}mtfAt=now;
+  const kl=async(iv,n)=>{try{const j=await getJSON(`https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=${iv}&limit=${n}`);return Array.isArray(j)?j.map(k=>({t:+k[0],c:+k[4]})):null}catch(e){return null}};
+  const ms={'4h':4*3600e3,'15m':9e5},done=(b,iv)=>b?b.filter(x=>x.t+ms[iv]<=now):null;
+  const [h4,m15]=await Promise.all([kl('4h',120),kl('15m',120)]);
+  mtfLast={D1:tfDir(dB.filter(x=>x.t+864e5<=now)),H4:tfDir(done(h4,'4h')),H1:tfDir(hB.filter(x=>x.t+3600e3<=now)),M15:tfDir(done(m15,'15m'))};mtfShow()}
+function mtfShow(){const d=mtfLast;if(!d){$('mtf').innerHTML='';return}const W={D1:3,H4:2.5,H1:2,M15:1.2};let b=0,s=0;
+  Object.entries(d).forEach(([k,v])=>{if(v==='BUY')b+=W[k];if(v==='SELL')s+=W[k]});
+  const tot=b+s,net=b-s,conf=tot?Math.abs(net)/tot:0;const agree=Object.values(d).filter(v=>v===(net>0?'BUY':'SELL')).length;let dec=tot&&conf>=0.45&&Math.abs(net)>=2.5&&agree>=2?(net>0?'BUY':'SELL'):'WAIT';
+  const hi=['D1','H4','H1'].map(k=>d[k]).filter(v=>v==='BUY'||v==='SELL');if(dec!=='WAIT'&&hi.length&&!hi.includes(dec))dec='WAIT';
+  const sig=lastSig?$('side').value:null,both=d.D1&&d.H4&&d.D1===d.H4&&d.D1!=='WAIT'?d.D1:null;
+  let msg=dec==='WAIT'?'Timeframes are mixed. Be extra picky today.':`Most timeframes point ${dec}.`;
+  if(sig&&both&&sig!==both)msg=`⚠ Today's setup says ${sig}, but the daily and 4h trend both point ${both}. Trades against both big trends lose more often. Consider skipping.`;
+  else if(sig&&dec===sig)msg=`Today's ${sig} setup agrees with the bigger timeframes. Good.`;
+  $('mtf').innerHTML=`<span class="note"><b>Trend check (D1 · H4 · H1 · M15)</b> · ${esc(msg)}</span><div class="tfs">${Object.entries(d).map(([k,v])=>`<span class="tf ${v==='BUY'?'b':v==='SELL'?'s':''}">${k} ${v==null?'–':v==='WAIT'?'mixed':v==='BUY'?'▲ up':'▼ down'}</span>`).join('')}</div><span class="note">Extra filter from your GOLD EDGE V8 idea. It is not part of the tested backtest, so treat it as a warning light, not a signal.</span>`}
 function signals(b,v,t07){const out=findSig(b,v,t07),t17=t07+10*3600e3,nfp=$('nfp').checked;
   const el=$('lsig');
   if(nfp){el.innerHTML='<div class="v no"><b>No trade</b><span>NFP Friday (first Friday of the month). Check the calendar to be sure.</span></div>';return}
@@ -596,7 +623,7 @@ function applyRaw(raw){const key=$('tdkey').value.trim();if(!hBars.length||busy|
 let lastDraw=0,pendRaw=null;
 let lastJ=0;function heavy(){const n=Date.now();if(n-lastJ<1500)return;lastJ=n;liveEnt();renderJ();drawChart()}
 function liveEnt(){const e=$('ent');if(e.dataset.live==='1'&&livePx!=null&&document.activeElement!==e){e.value=livePx.toFixed(2);ticket()}}
-function paint(raw){pendRaw=raw;const n=Date.now();if(n-lastDraw<250)return;lastDraw=n;if(applyRaw(pendRaw))heavy()}
+var lastRT=0;function paint(raw){pendRaw=raw;lastRT=Date.now();const n=Date.now();if(n-lastDraw<250)return;lastDraw=n;if(applyRaw(pendRaw))heavy()}
 async function quick(){if(qBusy||!$('lauto').checked||document.visibilityState==='hidden'||(ws&&ws.readyState===1))return;qBusy=true;
   try{paint(await rawTick());lastDraw=0}catch(e){}finally{qBusy=false}}
 setInterval(quick,5000);
