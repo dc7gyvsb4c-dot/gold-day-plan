@@ -303,13 +303,14 @@ html #livep .v,html #shist details,html #lsig .v,html .tvq{background:rgba(255,2
       <div class="panel fill"><h3>For every trade</h3><ol>
         <li>Take the <b>earliest</b> signal between 10:00 and 20:00 Saudi.</li>
         <li>Entry at the signal close. Stop 1.5 × 1h ATR. Target 2R.</li>
+        <li>No chasing: skip a setup if the close is more than 1.5 × ATR away from the 1h EMA 20.</li>
         <li>No entry 30 min before to 30 min after big news. Skip NFP Fridays.</li>
         <li>Close at 23:00 Saudi if still open. No averaging, never move the stop further away.</li>
         <li>Daily stop: 2 losses or −2 % = done for the day. Max 2 trades.</li></ol></div>
     </div>
     <div class="panel" style="margin-top:16px">
       <h3>Honest numbers</h3>
-      <p class="honest">Tested on gold futures 1h bars, Jul 2024 to Nov 2026, one trade a day: about 2.3 trades a week, 52 % wins, +0.23R per trade (+0.27R on the later, unseen part), worst drawdown 8.8R. At 0.01 lot that was about +$40 a month, and 8 of 29 months lost money. Taking a second trade on the same day was not tested. Most days have no trade; that is the system working. This is a tool for discipline, not a promise of daily income. Paper trade first. Not financial advice.</p>
+      <p class="honest">Re-tested 2 Dec 2026 on gold futures 1h bars, Jul 2024 to Dec 2026, one trade a day, $0.40 cost per trade. With the no-chasing rule: about 1.6 trades a week, 49.5 % wins, +0.13R per trade (+0.13R on the later, unseen year), worst drawdown 7.8R. Without it, the same test gave 45 % wins and only +0.04R, so the rule matters. The edge is small and some months lose money. Taking a second trade on the same day was not tested. Most days have no trade; that is the system working. This is a tool for discipline, not a promise of daily income. Paper trade first. Not financial advice.</p>
     </div>
     </div>
     </div>
@@ -763,13 +764,15 @@ function sigHist(dB,hB,now){const H=3600e3,D=864e5,rows=[];const t0=Math.floor(h
 function findSig(b,v,t07){const out=[],c=b.map(x=>x.c),e20=emaA(c,20),e50=emaA(c,50),t17=t07+10*3600e3;
   const tk=b.map((x,i)=>hhll(b,i,9)),kj=b.map((x,i)=>hhll(b,i,26));
   const up=v.pc>v.s20,wide=(v.pdh-v.pdl)>6*v.atr,dUp=v.pc>v.s20&&v.s20>v.s50,dDn=v.pc<v.s20&&v.s20<v.s50;
-  for(let i=27;i<b.length;i++){const ct=b[i].t+3600e3;if(ct<=t07||ct>t17)continue;
+  for(let i=27;i<b.length;i++){const ct=b[i].t+3600e3;if(ct<=t07||ct>t17)continue;const n0=out.length;
     if(!wide&&(up?c[i]>v.pdh:c[i]<v.pdl))out.push({s:'A breakout',side:up?'BUY':'SELL',i});
     if(e20[i]>e50[i]&&dUp&&c[i-1]<e20[i-1]&&c[i]>e20[i])out.push({s:'C pullback',side:'BUY',i});
     if(e20[i]<e50[i]&&dDn&&c[i-1]>e20[i-1]&&c[i]<e20[i])out.push({s:'C pullback',side:'SELL',i});
     if(i>=78){const sa=(tk[i-26]+kj[i-26])/2,sb=hhll(b,i-26,52),top=Math.max(sa,sb),bot=Math.min(sa,sb);
       if(tk[i-1]<=kj[i-1]&&tk[i]>kj[i]&&c[i]>top&&c[i]>c[i-26])out.push({s:'B Ichimoku',side:'BUY',i});
       if(tk[i-1]>=kj[i-1]&&tk[i]<kj[i]&&c[i]<bot&&c[i]<c[i-26])out.push({s:'B Ichimoku',side:'SELL',i});}
+    // no chasing (tested): skip a setup when the close is more than 1.5 x ATR away from the 1h EMA 20
+    if(out.length>n0&&v.atr>0&&Math.abs(c[i]-e20[i])>1.5*v.atr){out.skip={...out[n0],far:Math.abs(c[i]-e20[i]),t:b[i].t+3600e3};out.length=n0}
     if(out.length)break;}
   return out}
 // one direction per timeframe: EMA 20 vs EMA 50 and the last close vs EMA 50 (closed candles only)
@@ -801,7 +804,7 @@ setInterval(sigVeto,5000);$('newst').addEventListener('input',()=>{ls.set('gdp-n
 function signals(b,v,t07){const out=findSig(b,v,t07),t17=t07+10*3600e3,nfp=$('nfp').checked;
   const el=$('lsig');sigBox='';
   if(nfp){el.innerHTML='<div class="v no"><b>No trade</b><span>NFP Friday (first Friday of the month). Check the calendar to be sure.</span></div>';return}
-  if(!out.length){const open=Date.now()<t17;el.innerHTML=`<div class="v no"><b>${open?'Waiting':'No signal'}</b><span>${open?'No setup has fired yet today. Page re-checks automatically.':'No setup fired in today\'s window. No trade today is fine.'}</span></div>`;return}
+  if(!out.length){const open=Date.now()<t17;const sk=out.skip?` A ${out.skip.side} ${esc(out.skip.s)} at ${new Date(out.skip.t+KSA*3600e3).toISOString().slice(11,16)} was skipped: price was $${out.skip.far.toFixed(2)} from the 1h EMA 20, more than 1.5 × ATR. That is chasing.`:'';el.innerHTML=`<div class="v no"><b>${open?'Waiting':'No signal'}</b><span>${open?'No setup has fired yet today. Page re-checks automatically.':'No setup fired in today\'s window. No trade today is fine.'}${sk}</span></div>`;return}
   const s=out[0],bar=b[s.i];lastSig=s.s;$('side').value=s.side;$('ent').dataset.live='1';$('ent').value=(livePx!=null?livePx:bar.c).toFixed(2);$('ent').dataset.auto='0';
   el.innerHTML=`<div class="v ${s.side==='BUY'?'buy':'sell'}"><b>${s.side}</b><span><strong>Setup ${esc(s.s)}</strong> · 1h candle closed ${ksaT(bar.t+3600e3)} Saudi at ${bar.c.toFixed(2)}. Ticket below is filled at the live price. If price has run far from ${bar.c.toFixed(2)}, skip: the move is gone. Check no news is due.</span></div>`;sigBox=el.innerHTML;sigSide=s.side;sigVeto();}
 $('lgo').addEventListener('click',()=>{$('lsrc').className='note';liveRun(true)});
