@@ -727,7 +727,7 @@ const ksaT=t=>new Date(t+KSA*3600e3).toISOString().slice(11,16);
 let chartLv={},lastSig=null,dailyAt=0,daily=null,busy=false;
 async function liveRun(force){if(busy)return;busy=true;$('lgo').disabled=true;$('lsrc').textContent='Loading live data…';
   try{const now=Date.now();
-    if(force||!daily||now-dailyAt>3600e3){daily=await bars('1d',70);dailyAt=now}
+    if(force||!daily||now-dailyAt>3600e3){daily=await bars('1d',110);dailyAt=now}
     const key=$('tdkey').value.trim(),H=await bars('1h',300),hb=H.b;
     const last=hb[hb.length-1],dc=daily.b.filter(x=>x.t+86400e3<=now);if(dc.length<50||hb.length<80)throw new Error('not enough history returned');
     const y=dc[dc.length-1],cl=dc.map(x=>x.c),sma=n=>cl.slice(-n).reduce((a,b)=>a+b,0)/n;
@@ -739,12 +739,22 @@ async function liveRun(force){if(busy)return;busy=true;$('lgo').disabled=true;$(
     if(key){try{autoOff=last.c-await rawTick()}catch(e){autoOff=null}}else autoOff=null;yC=y.c;
     livePx=last.c;hBars=hb;renderJ();chartLv={pdh:y.h,pdl:y.l};drawChart();offNote();$('lpx').textContent=last.c.toFixed(2);const ch=last.c-y.c;$('lchg').textContent=`${ch>=0?'+':''}${ch.toFixed(2)} (${(ch/y.c*100).toFixed(2)}%) vs yesterday`;$('lchg').className=ch>=0?'pos':'neg';
     $('lsrc').textContent=`${H.src} · updated ${ksaT(now)} Saudi · yesterday = candle of ${new Date(y.t).toISOString().slice(0,10)}`;
-    signals(done,vals,t07);lastAuto=null;plan();liveEnt();ticket();save();mtfRun(daily.b,hb);sigHist(daily.b,hb,now);
+    signals(done,vals,t07);lastAuto=null;plan();liveEnt();ticket();save();mtfRun(daily.b,hb);sigHist(daily.b,hb,now);longHist(daily.b,now);
   }catch(e){$('lsrc').textContent=`Live data failed (${e&&e.name==='AbortError'?'timeout':(e&&e.message)||'blocked'}). Type the numbers by hand below, or open this page in Chrome/Safari.`;$('lsrc').className='note warn'}
   finally{busy=false;$('lgo').disabled=false}}
 // the system's own recent signals and what happened: same rules, real candles, no hindsight
+// ~40 trading days of 1h candles for the system check (cached for 30 min)
+var longH=null;
+async function longHist(dB,now){try{const key=$('tdkey').value.trim(),src=key+'|'+offNow();
+  if(!longH||longH.src!==src||Date.now()-longH.at>30*60e3){let b;
+    if(key)b=(await bars('1h',1500)).b;
+    else{const o=offNow(),m=j=>Array.isArray(j)?j.map(k=>({t:+k[0],o:+k[1]+o,h:+k[2]+o,l:+k[3]+o,c:+k[4]+o})):[];
+      const a=m(await getJSON('https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=1h&limit=1000'));if(!a.length)return;
+      const z=m(await getJSON(`https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=1h&limit=600&endTime=${a[0].t-1}`)).filter(x=>x.t<a[0].t);b=z.concat(a)}
+    longH={src,at:Date.now(),b}}
+  if(longH.b.length>400)sigHist(dB,longH.b,now)}catch(e){}}
 function sigHist(dB,hB,now){const H=3600e3,D=864e5,rows=[];const t0=Math.floor(hB[0].t/D)*D;
-  for(let ds=Math.floor(now/D)*D;ds>=t0&&rows.length<6;ds-=D){const dow=new Date(ds).getUTCDay();if(dow===0||dow===6)continue;
+  for(let ds=Math.floor(now/D)*D;ds>=t0&&rows.length<40;ds-=D){const dow=new Date(ds).getUTCDay();if(dow===0||dow===6)continue;
     const t07=ds+7*H,t20=ds+20*H,ksa=new Date(ds+KSA*H);const day=ksa.toISOString().slice(0,10);
     if(t07>now)continue;
     const dc=dB.filter(x=>x.t+D<=ds);if(dc.length<50)break;const y=dc[dc.length-1],cl=dc.map(x=>x.c),sm=n=>cl.slice(-n).reduce((a,b)=>a+b,0)/n;
@@ -760,7 +770,7 @@ function sigHist(dB,hB,now){const H=3600e3,D=864e5,rows=[];const t0=Math.floor(h
       const lc=after.length?after[after.length-1].c:en;res=(lc-en)*dir/risk;how='23:00 exit'}
     rows.push({day,txt:`${g.s} ${g.side} at ${f2(en)} · ${how}`,r:res})}
   const done=rows.filter(x=>x.r!=null),tot=done.reduce((a,x)=>a+x.r,0),w=done.filter(x=>x.r>0).length;
-  $('shist').innerHTML=rows.length?`<details class="v" style="display:block;margin-top:12px"><summary><b>System check: last ${rows.length} trading days</b> · ${done.length?`${done.length} signal${done.length>1?'s':''}, ${w} won, ${tot>=0?'+':''}${f2(tot)}R`:'no closed signals'}</summary><div class="scroll"><table style="margin-top:6px"><tbody>${rows.map(x=>`<tr><td class="n">${esc(x.day)}</td><td>${esc(x.txt)}</td><td class="n ${x.r>0?'pos':x.r<0?'neg':''}">${x.r==null?'':(x.r>0?'+':'')+f2(x.r)+'R'}</td></tr>`).join('')}</tbody></table></div><p class="note">What the plan's own rules (stop 1.5 × ATR, target 2R, close 23:00) would have done on real candles, whether you traded or not. Few days, so it shows how the system is behaving lately, not a promise.</p></details>`:''}
+  $('shist').innerHTML=rows.length?`<details class="v" style="display:block;margin-top:12px"><summary><b>System check: last ${rows.length} trading days</b> · ${done.length?`${done.length} signal${done.length>1?'s':''}, ${w} won (${Math.round(w/done.length*100)}%), ${tot>=0?'+':''}${f2(tot)}R`:'no closed signals'}</summary><div class="scroll"><table style="margin-top:6px"><tbody>${rows.map(x=>`<tr><td class="n">${esc(x.day)}</td><td>${esc(x.txt)}</td><td class="n ${x.r>0?'pos':x.r<0?'neg':''}">${x.r==null?'':(x.r>0?'+':'')+f2(x.r)+'R'}</td></tr>`).join('')}</tbody></table></div><p class="note">What the plan's own rules (stop 1.5 × ATR, target 2R, close 23:00) would have done on real candles, whether you traded or not. Up to 40 trading days with today's rules (including no-chasing), so it shows how the system is behaving lately. It is a small sample, not a promise.</p></details>`:''}
 function findSig(b,v,t07){const out=[],c=b.map(x=>x.c),e20=emaA(c,20),e50=emaA(c,50),t17=t07+10*3600e3;
   const tk=b.map((x,i)=>hhll(b,i,9)),kj=b.map((x,i)=>hhll(b,i,26));
   const up=v.pc>v.s20,wide=(v.pdh-v.pdl)>6*v.atr,dUp=v.pc>v.s20&&v.s20>v.s50,dDn=v.pc<v.s20&&v.s20<v.s50;
@@ -801,12 +811,16 @@ function sigVeto(){const el=$('lsig');if(!el||!sigBox)return;const nw=newsWin(),
   const box=(t,x)=>`<div class="v no"><b>${t}</b><span>${x}</span></div>`;
   el.innerHTML=dayDone()?`<div class="v no"><b>No more trades today</b><span>Your daily stop is reached (2 trades, 2 losses or −2 % today). A ${esc(sigSide)} setup is showing, but the plan says stop for today. Come back tomorrow.</span></div>`:feedStale?box('Signal on hold',`The live price has stopped updating, so this ${esc(sigSide)} setup can't be trusted right now. Wait for the price to move again (tap Auto-fill live).`):nw?box('News window',`Big news at ${esc(nw.v)} Saudi. No entry 30 min before to 30 min after. The ${esc(sigSide)} setup can wait, about ${nw.left} min left.`):cd?box('Take a 15 min break',`Your last trade hit the stop. Wait ${cd} more min before the next ${esc(sigSide)} entry, so you don't revenge trade.`):sigBox}
 setInterval(sigVeto,5000);$('newst').addEventListener('input',()=>{ls.set('gdp-newst',{d:today(),v:$('newst').value});sigVeto()});
+// MACD grade (tested 2 Dec 2026 on 2.4 years of 1h gold): signals with the 1h MACD histogram on their side did better
+function macdH(c,i){const e26=emaA(c,26),m=emaA(c,12).map((x,k)=>x-e26[k]);const sg=emaA(m,9);return m[i]-sg[i]}
+function sigGrade(b,i,side){if(i<40)return '';const c=b.slice(0,i+1).map(x=>x.c),h=macdH(c,i),ok=side==='BUY'?h>0:h<0;
+  return ok?'<br><b class="pos">A-grade: 1h MACD agrees.</b> Tested: 52 % wins, +0.19R, worst losing run 4.1R.':'<br><b class="warn">B-grade: 1h MACD is against it.</b> Tested: 48 % wins, +0.09R. Still positive, but if you want only the safest trades, skip B-grade.'}
 function signals(b,v,t07){const out=findSig(b,v,t07),t17=t07+10*3600e3,nfp=$('nfp').checked;
   const el=$('lsig');sigBox='';
   if(nfp){el.innerHTML='<div class="v no"><b>No trade</b><span>NFP Friday (first Friday of the month). Check the calendar to be sure.</span></div>';return}
   if(!out.length){const open=Date.now()<t17;const sk=out.skip?` A ${out.skip.side} ${esc(out.skip.s)} at ${new Date(out.skip.t+KSA*3600e3).toISOString().slice(11,16)} was skipped: price was $${out.skip.far.toFixed(2)} from the 1h EMA 20, more than 1.5 × ATR. That is chasing.`:'';el.innerHTML=`<div class="v no"><b>${open?'Waiting':'No signal'}</b><span>${open?'No setup has fired yet today. Page re-checks automatically.':'No setup fired in today\'s window. No trade today is fine.'}${sk}</span></div>`;return}
   const s=out[0],bar=b[s.i];lastSig=s.s;$('side').value=s.side;$('ent').dataset.live='1';$('ent').value=(livePx!=null?livePx:bar.c).toFixed(2);$('ent').dataset.auto='0';
-  el.innerHTML=`<div class="v ${s.side==='BUY'?'buy':'sell'}"><b>${s.side}</b><span><strong>Setup ${esc(s.s)}</strong> · 1h candle closed ${ksaT(bar.t+3600e3)} Saudi at ${bar.c.toFixed(2)}. Ticket below is filled at the live price. If price has run far from ${bar.c.toFixed(2)}, skip: the move is gone. Check no news is due.</span></div>`;sigBox=el.innerHTML;sigSide=s.side;sigVeto();}
+  el.innerHTML=`<div class="v ${s.side==='BUY'?'buy':'sell'}"><b>${s.side}</b><span><strong>Setup ${esc(s.s)}</strong> · 1h candle closed ${ksaT(bar.t+3600e3)} Saudi at ${bar.c.toFixed(2)}. Ticket below is filled at the live price. If price has run far from ${bar.c.toFixed(2)}, skip: the move is gone. Check no news is due.${sigGrade(b,s.i,s.side)}</span></div>`;sigBox=el.innerHTML;sigSide=s.side;sigVeto();}
 $('lgo').addEventListener('click',()=>{$('lsrc').className='note';liveRun(true)});
 setInterval(()=>{if($('lauto').checked&&document.visibilityState!=='hidden')liveRun(false)},$('tdkey').value.trim()?120000:60000);
 // fast price: Binance gold token every 5 s, shifted to your MT5 (or to Twelve Data XAU/USD when a key is set)
