@@ -20,4 +20,5 @@ async function look(b,practice){const c=await b.newContext();await c.addInitScri
     await push(`${real.side} gold now (${real.grade||'signal'})`,`${real.box.replace(/^(BUY|SELL) /,'').split('.')[0]}. Entry about ${real.ent}, stop ${real.sl}, target ${real.tp} (page price; your MT5 may differ by your offset). Check no big news in 30 min, then open the page and place it yourself in MT5.`,'urgent','rotating_light');st.real=real.key}
   if(fresh(prac)&&st.prac!==prac.key&&prac.key!==st.real){
     await push(`PRACTICE (demo): ${prac.side} gold`,`15m practice setup. Entry about ${prac.ent}, stop ${prac.sl}, target ${prac.tp}. Demo account only. Open the page, check the popup, place it on demo and log it in the journal.`,'high','test_tube');st.prac=prac.key}
+  st.hb={at:new Date().toISOString(),px:real.px,real:real.box.slice(0,160),prac:prac.box.slice(0,160)};
   fs.mkdirSync('state',{recursive:true});fs.writeFileSync('state/last.txt',JSON.stringify(st))})();
