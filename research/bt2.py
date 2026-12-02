@@ -36,6 +36,7 @@ def prep(h):
         if top and c_[i-1]>o_[i-1] and c_[i]<o_[i] and o_[i]>=c_[i-1] and c_[i]<=o_[i-1]: es[i]=True
         if bot and c_[i-1]<o_[i-1] and c_[i]>o_[i] and o_[i]<=c_[i-1] and c_[i]>=o_[i-1]: eb[i]=True
     h["es"]=es; h["eb"]=eb
+    h.attrs["uni"]=unicorn(h)
     # RSI divergence over the last 20 bars: price higher high but RSI lower high (bearish), and the mirror
     ph=h.h.rolling(10).max(); pph=ph.shift(10); rh=h.rsi.rolling(10).max(); prh=rh.shift(10)
     pl=h.l.rolling(10).min(); ppl=pl.shift(10); rl=h.rsi.rolling(10).min(); prl=rl.shift(10)
@@ -43,6 +44,65 @@ def prep(h):
     d=h[["o","h","l","c"]].groupby(h.index.date).agg({"o":"first","h":"max","l":"min","c":"last"})
     d.index=pd.to_datetime(d.index); d["s20"]=d.c.rolling(20).mean(); d["s50"]=d.c.rolling(50).mean()
     return h,d
+
+# ICT Unicorn (reel 2 Dec 2026): liquidity sweep -> market structure shift -> breaker block + FVG overlap -> entry on return
+def unicorn(h):
+    o,c,hh,ll,A=h.o.values,h.c.values,h.h.values,h.l.values,h.atr.values; n=len(h); out={}
+    ph=np.zeros(n,bool); pl=np.zeros(n,bool)
+    for i in range(2,n-2):
+        ph[i]=hh[i]>hh[i-2:i].max() and hh[i]>=hh[i+1:i+3].max(); pl[i]=ll[i]<ll[i-2:i].min() and ll[i]<=ll[i+1:i+3].min()
+    for side in (1,-1):
+        P,Q=(ph,pl) if side==1 else (pl,ph)          # P = swing that gets broken (MSS), Q = swing that gets swept
+        for m in range(62,n-1):
+            a=next((x for x in range(m-3,m-31,-1) if P[x]),None)
+            if a is None: continue
+            lvl=hh[a] if side==1 else ll[a]
+            if not ((c[m]>lvl) if side==1 else (c[m]<lvl)): continue
+            if any(((c[x]>lvl) if side==1 else (c[x]<lvl)) for x in range(a+1,m)): continue
+            seg=range(a+1,m); s=min(seg,key=lambda x:ll[x]) if side==1 else max(seg,key=lambda x:hh[x])
+            ext=ll[s] if side==1 else hh[s]
+            q=next((x for x in range(a-1,m-60,-1) if Q[x]),None)
+            if q is None or not ((ll[q]>ext) if side==1 else (hh[q]<ext)): continue      # liquidity swept
+            for i in range(s+2,m+2):
+                if i>=n: break
+                f=(hh[i-2],ll[i]) if side==1 else (hh[i],ll[i-2])                          # FVG bottom/top
+                if f[0]>=f[1]: continue
+                lo,hi=max(f[0],ll[a]),min(f[1],hh[a])                                     # overlap with breaker candle
+                if lo>=hi: continue
+                r=max(m,i)
+                for j in range(r+1,min(n,r+13)):
+                    if (ll[j]<ext) if side==1 else (hh[j]>ext): break
+                    if (ll[j]<=hi) if side==1 else (hh[j]>=lo):
+                        ent=hi if side==1 else lo; stp=ext-side*0.1*A[j]
+                        if j not in out: out[j]=(side,ent,stp,lo,hi)
+                        break
+                break
+    return out
+
+def run_uni(h,tgt,own=True):
+    U=h.attrs["uni"]; trades=[]; days=set()
+    for j,(side,ent,stp,lo,hi) in sorted(U.items()):
+        ts=h.index[j]; day=ts.date()
+        if day in days or ts.weekday()>=5 or not (7<=ts.hour+1<=17): continue
+        if not own:   # standard page exits: enter at close if it held the zone, stop 1.5 ATR
+            b=h.iloc[j]
+            if not ((b.c>lo) if side==1 else (b.c<hi)): continue
+            ent=b.c; stp=ent-side*1.5*h.atr.iloc[j]
+        risk=abs(ent-stp)
+        if not risk>0: continue
+        tp=ent+side*tgt*risk; R=None; last=ent; days.add(day)
+        rng=range(j if own else j+1,len(h))
+        for k in rng:
+            t2=h.index[k]
+            if t2.date()!=day or t2.hour+1>20: break
+            b2=h.iloc[k]
+            if (b2.l<=stp) if side==1 else (b2.h>=stp): R=-1.0; break
+            if k>j or not own:
+                if (b2.h>=tp) if side==1 else (b2.l<=tp): R=float(tgt); break
+            last=b2.c
+        if R is None: R=(last-ent)*side/risk
+        trades.append({"d":str(day),"R":R-0.40/risk})
+    return trades
 
 def run(h,d,cfg):
     trades=[]; S=cfg["setups"]
@@ -97,6 +157,9 @@ def run(h,d,cfg):
                         neck=hv[i1:i2+1].max()
                         if "X" in S and b.h>neck and b.c<neck and abs(b.c-b.o)<=0.5*(b.h-b.l): c.append(-1)
                         if "N" in S and b.c>neck and p.c<=neck: c.append(1)
+            if "U" in S:
+                u=h.attrs["uni"].get(h.index.get_loc(ts))
+                if u and ((b.c>u[3]) if u[0]==1 else (b.c<u[4])): c.append(u[0])
             if set("GEQ")&set(S):
                 j=h.index.get_loc(ts); C=h.c.values; O=h.o.values; Hh=h.h.values; Ll=h.l.values; ES=h.es.values; EB=h.eb.values
                 if "G" in S:   # plain engulfing at the top/bottom: enter on its close
@@ -146,6 +209,17 @@ if __name__=="__main__":
                           "is2":stats([t for t in tr if t["d"]<"2025-06-01"]),"oos2":stats([t for t in tr if t["d"]>="2025-06-01"])}
     live={"setups":"ABC","ext":1.5}
     go("LIVE (ABC + no-chasing)",live)
+    if mode=="uni":
+        out["unicorn_setups"]=len(h.attrs["uni"])
+        def go2(name,tr):
+            out["res"][name]={"all":stats(tr),"is":stats([t for t in tr if t["d"]<split]),"oos":stats([t for t in tr if t["d"]>=split]),
+                              "is2":stats([t for t in tr if t["d"]<"2025-06-01"]),"oos2":stats([t for t in tr if t["d"]>="2025-06-01"])}
+        go2("ALONE Unicorn as in reel (limit at zone, stop past sweep, 3R)",run_uni(h,3))
+        go2("ALONE Unicorn limit, stop past sweep, 2R",run_uni(h,2))
+        go2("ALONE Unicorn page exits (1.5 ATR, 2R)",run_uni(h,2,own=False))
+        go("ALONE Unicorn via page rules",{"setups":"U"}); go("ALONE Unicorn + MACD",{"setups":"U","macd_f":1})
+        go("LIVE + setup Unicorn",{"setups":"ABCU","ext":1.5})
+        json.dump(out,open("research/result.json","w"),indent=1); sys.exit(0)
     if mode=="eng":
         for s_,n in {"G":"plain engulfing at 20-bar top/bottom","E":"VALID engulfing (close beyond it)","Q":"valid engulfing + retest"}.items():
             go("ALONE "+n,{"setups":s_}); go("ALONE "+n+" + no-chasing",{"setups":s_,"ext":1.5}); go("ALONE "+n+" + MACD",{"setups":s_,"macd_f":1})
