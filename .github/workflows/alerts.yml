@@ -1,0 +1,31 @@
+name: phone-alerts
+on:
+  schedule:
+    - cron: "*/10 6-17 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      mode: {default: ''}
+permissions:
+  contents: write
+concurrency: {group: alerts, cancel-in-progress: false}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: last alert sent (kept on its own branch, not the page)
+        run: git fetch -q origin alert-state && git show origin/alert-state:last.txt > /tmp/last.txt || true
+      - uses: actions/setup-node@v4
+        with: {node-version: "20"}
+      - run: npm i --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
+      - run: python3 -m http.server 8000 >/dev/null 2>&1 &
+      - run: mkdir -p state && cp /tmp/last.txt state/last.txt 2>/dev/null || true; node alerts/notify.js "${{ inputs.mode }}"
+      - name: remember what was sent
+        run: |
+          [ -f state/last.txt ] || exit 0
+          cmp -s state/last.txt /tmp/last.txt && exit 0
+          cp state/last.txt /tmp/new.txt
+          git config user.name alert-bot && git config user.email alert-bot@users.noreply.github.com
+          git checkout -q --orphan alert-state && git rm -rqf . && cp /tmp/new.txt last.txt
+          git add last.txt && git commit -qm "last alert" && git push -qf origin alert-state
