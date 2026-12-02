@@ -87,7 +87,13 @@ td.n{text-align:right;white-space:nowrap}
 [hidden]{display:none!important}
 .chartw{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:10px 10px 4px}
 .lvl{display:grid;gap:8px;margin-top:10px}.lv{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;padding:10px 12px;border-radius:8px;background:var(--zone);font-size:15px}
-#tvbox{height:clamp(380px,62vh,560px)}
+#tvbox{height:clamp(360px,58vh,540px);border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.tvw{padding:12px}.tvhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.tvhead b{font-size:15px}.tvhead .note{display:block;margin-top:2px}
+.tfb{display:flex;gap:4px;background:rgba(127,127,127,.12);border-radius:999px;padding:3px}
+.tfb button{border:0;background:none;color:inherit;font:600 13px/1 system-ui,sans-serif;padding:7px 11px;border-radius:999px;cursor:pointer;min-width:38px}
+.tfb button[aria-pressed=true]{background:linear-gradient(180deg,#f0c75a,#c9971f);color:#1b1406}
+.tvfoot{display:flex;justify-content:flex-end;margin-top:6px}.tvfoot a{font-size:13px}
 #chart{display:block;width:100%;height:clamp(240px,42vw,380px)}
 #chart text{font:12px "Instrument Sans",system-ui,sans-serif;fill:var(--mut)}
 #gone{display:none}html.gone #gone{display:flex;position:fixed;inset:0;z-index:99999;background:#000;color:#777;align-items:center;justify-content:center;text-align:center;font:16px/1.5 system-ui,sans-serif;padding:24px}
@@ -172,7 +178,7 @@ input:focus,select:focus{outline:none;border-color:#c9971f;box-shadow:0 0 0 3px 
       <div id="mtf" class="mtf" aria-live="polite"></div>
       <div id="shist"></div>
       <div id="lsig" class="verdict" style="margin-top:12px"></div>
-      <div class="chartw tvw"><div class="top" style="align-items:center;margin-bottom:6px"><span class="note">Live chart · TradingView OANDA XAU/USD · ticks in real time</span><span class="note">Change timeframe at the top of the chart</span></div><div id="tvbox" class="tradingview-widget-container"><div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div></div></div>
+      <div class="chartw tvw"><div class="tvhead"><div><b>XAU/USD live chart</b><span class="note">TradingView · OANDA · Saudi time</span></div><div class="tfb" id="tfb" role="group" aria-label="Chart timeframe"><button type="button" data-tf="5">5m</button><button type="button" data-tf="15">15m</button><button type="button" data-tf="60">1h</button><button type="button" data-tf="240">4h</button><button type="button" data-tf="D">1D</button></div></div><div id="tvbox" class="tradingview-widget-container"><div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div></div><div class="tvfoot"><a class="note" href="https://www.tradingview.com/chart/?symbol=OANDA%3AXAUUSD" target="_blank" rel="noopener">Open full chart ↗</a></div></div>
       <div id="lvl" class="lvl"></div>
       <div id="mt5row"><div class="row" style="margin-top:12px"><div><label for="mt5px">Match MT5: type the gold price your MT5 shows right now</label><input id="mt5px" type="number" step="any" inputmode="decimal" placeholder="e.g. 3601.25, then tap Match"></div><div style="display:flex;align-items:flex-end;gap:8px"><button class="btn ghost" type="button" id="mt5go">Match</button><button class="btn ghost" type="button" id="mt5off">Reset</button></div></div>
       <p class="note" id="mt5note"></p></div>
@@ -666,9 +672,12 @@ function wsOpen(){if(!('WebSocket' in window)||!$('lauto').checked)return;const 
   ws.onmessage=e=>{try{let m=JSON.parse(e.data);m=m.data||m;if(m.p)paint(+m.p);else if(m.b&&m.a)paint((+m.b + +m.a)/2)}catch(err){}};
   ws.onclose=()=>{ws=null;wsTry++;if(wsTry<20)setTimeout(wsOpen,Math.min(30000,2000*wsTry))};}
 wsOpen();
+const TFK='gdp-tf';let tvTf=ls.get(TFK,'15');if(!['5','15','60','240','D'].includes(tvTf))tvTf='15';
+function tfMark(){document.querySelectorAll('#tfb button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tf===tvTf)))}
+$('tfb').addEventListener('click',e=>{const b=e.target.closest('[data-tf]');if(!b||b.dataset.tf===tvTf)return;tvTf=b.dataset.tf;ls.set(TFK,tvTf);tfMark();tvLoad()});tfMark();
 function tvLoad(){const box=$('tvbox');if(!box)return;box.style.height='';box.innerHTML='<div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div>';const dark=document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);
   const sc=document.createElement('script');sc.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';sc.async=true;
-  sc.text=JSON.stringify({autosize:true,symbol:'OANDA:XAUUSD',interval:'5',timezone:'Asia/Riyadh',theme:dark?'dark':'light',style:'1',locale:'en',allow_symbol_change:true,calendar:false,hide_volume:true,support_host:'https://www.tradingview.com',backgroundColor:dark?'rgba(7,9,13,1)':'rgba(255,255,255,1)'});
+  sc.text=JSON.stringify({autosize:true,symbol:'OANDA:XAUUSD',interval:tvTf,timezone:'Asia/Riyadh',theme:dark?'dark':'light',style:'1',locale:'en',allow_symbol_change:false,hide_top_toolbar:true,hide_side_toolbar:true,save_image:false,withdateranges:false,calendar:false,hide_volume:true,support_host:'https://www.tradingview.com',backgroundColor:dark?'rgba(7,9,13,1)':'rgba(255,255,255,1)'});
   sc.onerror=()=>{box.style.height='auto';box.innerHTML='<p class="note" style="padding:12px">TradingView chart could not load on this network. The live price and your trade line below still work.</p>'};box.appendChild(sc)}
 tvLoad();
 const TK='gdp-theme';function setTheme(t,reload){if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;document.querySelectorAll('.thm button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.th===t)));if(reload)tvLoad()}
