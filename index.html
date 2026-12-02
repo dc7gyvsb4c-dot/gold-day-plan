@@ -127,6 +127,17 @@ html.gone .cptab{display:none}
 .tvtf{display:flex;gap:2px}.tvtf button{border:0;background:none;color:#b2b5be;font:600 13px -apple-system,BlinkMacSystemFont,Roboto,system-ui,sans-serif;padding:6px 9px;border-radius:4px;cursor:pointer}
 .tvtf button:hover{background:#2a2e39}.tvtf button[aria-pressed=true]{background:#2a2e39;color:#2962ff}
 #chart text{font:12px "Instrument Sans",system-ui,sans-serif;fill:var(--mut)}
+.gopop{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.6)}
+.gopop[hidden]{display:none}
+.gocard{width:100%;max-width:380px;border-radius:18px;padding:20px;background:linear-gradient(160deg,rgba(28,24,14,.96),rgba(10,10,12,.97));border:1px solid #e6b740;box-shadow:0 0 0 1px rgba(230,183,64,.25),0 18px 50px rgba(0,0,0,.6);color:#f3ecda;font:15px/1.45 "Instrument Sans",system-ui,sans-serif;animation:gopin .25s ease-out}
+@keyframes gopin{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
+.gocard h3{margin:0 0 4px;font-size:22px;color:#e6b740}
+.gocard .gside{display:inline-block;padding:3px 12px;border-radius:999px;font-weight:700;margin:6px 0 10px}
+.gocard .gside.buy{background:#3fd49a;color:#06140d}.gocard .gside.sell{background:#ff7a7a;color:#1a0606}
+.gocard dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 10px;font-variant-numeric:tabular-nums}
+.gocard dt{color:#b3a98f}.gocard dd{margin:0;font-weight:600;text-align:right}
+.gocard .gnote{font-size:13px;color:#b3a98f;margin:0 0 14px}
+.gocard .gbtn{display:flex;gap:10px}.gocard .gbtn button{flex:1}
 #gone{display:none}html.gone #gone{display:flex;position:fixed;inset:0;z-index:99999;background:#000;color:#777;align-items:center;justify-content:center;text-align:center;font:16px/1.5 system-ui,sans-serif;padding:24px}
 html.gone body>*:not(#gone){display:none!important}html.gone body::before,html.gone body::after{display:none}
 html.guest #jsec,html.guest #viewgo,html.guest .owner-only{display:none!important}
@@ -339,6 +350,13 @@ html #livep .v,html #shist details,html #lsig .v,html .tvq{background:rgba(255,2
       <div id="mtf" class="mtf" aria-live="polite"></div>
       <div id="shist"></div>
       <div id="lsig" class="verdict" style="margin-top:12px"></div>
+      <div id="gopop" class="gopop" hidden role="dialog" aria-modal="true" aria-labelledby="goh"><div class="gocard">
+        <h3 id="goh">Trade is OK now</h3><span id="goside" class="gside"></span>
+        <div id="gotxt" style="margin-bottom:10px"></div>
+        <dl><dt>Entry</dt><dd id="goent"></dd><dt>Stop loss</dt><dd id="gosl"></dd><dt>Take profit (2R)</dt><dd id="gotp"></dd><dt>Volume</dt><dd id="golot"></dd></dl>
+        <p class="gnote">All safety checks pass: not chasing, no news window, no break needed, daily stop not hit, live price fresh. You place the order yourself in MT5. If price has already run far, skip it.</p>
+        <div class="gbtn"><button class="btn" id="gogo" type="button">Show ticket</button><button class="btn ghost" id="gox" type="button">Close</button></div>
+      </div></div>
       <div class="tvq"><div id="tvq" class="tradingview-widget-container"></div><div class="tvqf"><span class="note">TradingView · OANDA XAU/USD · live</span></div></div>
       <div id="lvl" class="lvl"></div>
       <div id="mt5row"><div class="row" style="margin-top:12px"><div><label for="mt5px">Match MT5: type the gold price your MT5 shows right now</label><input id="mt5px" type="number" step="any" inputmode="decimal" placeholder="e.g. 3601.25, then tap Match"></div><div style="display:flex;align-items:flex-end;gap:8px"><button class="btn ghost" type="button" id="mt5go">Match</button><button class="btn ghost" type="button" id="mt5off">Reset</button></div></div>
@@ -803,24 +821,36 @@ function mtfShow(){const d=mtfLast;if(!d){$('mtf').innerHTML='';return}const W={
   if(sig&&both&&sig!==both)msg=`⚠ Today's setup says ${sig}, but the daily and 4h trend both point ${both}. Trades against both big trends lose more often. Consider skipping.`;
   else if(sig&&dec===sig)msg=`Today's ${sig} setup agrees with the bigger timeframes. Good.`;
   $('mtf').innerHTML=`<span class="note"><b>Trend check (D1 · H4 · H1 · M15)</b> · ${esc(msg)}</span><div class="tfs">${Object.entries(d).map(([k,v])=>`<span class="tf ${v==='BUY'?'b':v==='SELL'?'s':''}">${k} ${v==null?'–':v==='WAIT'?'mixed':v==='BUY'?'▲ up':'▼ down'}</span>`).join('')}</div><span class="note">Extra filter. It is not part of the tested backtest, so treat it as a warning light, not a signal.</span>`}
-var sigBox='',sigSide='';
+var sigBox='',sigSide='',sigKey='',sigT=0,sigGr='';
 var feedStale=false;
 function newsWin(){const v=($('newst')||{}).value;if(!v)return null;const [h,m]=v.split(':').map(Number);if(!isFinite(h))return null;const now=ksaNow().h*60,t=h*60+m,d=now-t;return d>=-30&&d<=30?{v,left:Math.ceil(30-d)}:null}
 function coolDown(){const L=trades.filter(t=>t.date===today()&&t.closedAt&&R(t)&&R(t).pl<0).sort((a,b)=>b.closedAt-a.closedAt)[0];if(!L)return 0;const m=15-(Date.now()-L.closedAt)/6e4;return m>0?Math.ceil(m):0}
 function sigVeto(){const el=$('lsig');if(!el||!sigBox)return;const nw=newsWin(),cd=coolDown();
   const box=(t,x)=>`<div class="v no"><b>${t}</b><span>${x}</span></div>`;
-  el.innerHTML=dayDone()?`<div class="v no"><b>No more trades today</b><span>Your daily stop is reached (2 trades, 2 losses or −2 % today). A ${esc(sigSide)} setup is showing, but the plan says stop for today. Come back tomorrow.</span></div>`:feedStale?box('Signal on hold',`The live price has stopped updating, so this ${esc(sigSide)} setup can't be trusted right now. Wait for the price to move again (tap Auto-fill live).`):nw?box('News window',`Big news at ${esc(nw.v)} Saudi. No entry 30 min before to 30 min after. The ${esc(sigSide)} setup can wait, about ${nw.left} min left.`):cd?box('Take a 15 min break',`Your last trade hit the stop. Wait ${cd} more min before the next ${esc(sigSide)} entry, so you don't revenge trade.`):sigBox}
+  el.innerHTML=dayDone()?`<div class="v no"><b>No more trades today</b><span>Your daily stop is reached (2 trades, 2 losses or −2 % today). A ${esc(sigSide)} setup is showing, but the plan says stop for today. Come back tomorrow.</span></div>`:feedStale?box('Signal on hold',`The live price has stopped updating, so this ${esc(sigSide)} setup can't be trusted right now. Wait for the price to move again (tap Auto-fill live).`):nw?box('News window',`Big news at ${esc(nw.v)} Saudi. No entry 30 min before to 30 min after. The ${esc(sigSide)} setup can wait, about ${nw.left} min left.`):cd?box('Take a 15 min break',`Your last trade hit the stop. Wait ${cd} more min before the next ${esc(sigSide)} entry, so you don't revenge trade.`):sigBox;
+  if(!dayDone()&&!feedStale&&!nw&&!cd)goPop();else goHide()}
+// "Trade is OK now" popup: once per signal, only within 60 min of the signal candle closing
+function goHide(){const p=$('gopop');if(p&&!p.hidden)p.hidden=true}
+function goPop(){if(!sigKey||Date.now()-sigT>60*60e3||ls.get('gdp-gopop')===sigKey)return;
+  $('goside').textContent=sigSide;$('goside').className='gside '+(sigSide==='BUY'?'buy':'sell');
+  $('gotxt').innerHTML=`A tested setup fired at ${ksaT(sigT)} Saudi.${sigGr}`;
+  try{ticket()}catch(e){}$('goent').textContent=$('ent').value;$('gosl').textContent=$('tSl').textContent;$('gotp').textContent=$('tTp').textContent;$('golot').textContent=$('tLots').textContent+' lot';
+  $('gopop').hidden=false;ls.set('gdp-gopop',sigKey);
+  try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.value=.08;o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+.35)}catch(e){}
+  try{navigator.vibrate&&navigator.vibrate(300)}catch(e){}}
+document.body.appendChild($('gopop'));$('gox').addEventListener('click',goHide);$('gopop').addEventListener('click',e=>{if(e.target.id==='gopop')goHide()});
+$('gogo').addEventListener('click',()=>{goHide();$('tSide').scrollIntoView({behavior:'smooth',block:'center'})});
 setInterval(sigVeto,5000);$('newst').addEventListener('input',()=>{ls.set('gdp-newst',{d:today(),v:$('newst').value});sigVeto()});
 // MACD grade (tested 2 Dec 2026 on 2.4 years of 1h gold): signals with the 1h MACD histogram on their side did better
 function macdH(c,i){const e26=emaA(c,26),m=emaA(c,12).map((x,k)=>x-e26[k]);const sg=emaA(m,9);return m[i]-sg[i]}
 function sigGrade(b,i,side){if(i<40)return '';const c=b.slice(0,i+1).map(x=>x.c),h=macdH(c,i),ok=side==='BUY'?h>0:h<0;
   return ok?'<br><b class="pos">A-grade: 1h MACD agrees.</b> Tested: 52 % wins, +0.19R, worst losing run 4.1R.':'<br><b class="warn">B-grade: 1h MACD is against it.</b> Tested: 48 % wins, +0.09R. Still positive, but if you want only the safest trades, skip B-grade.'}
 function signals(b,v,t07){const out=findSig(b,v,t07),t17=t07+10*3600e3,nfp=$('nfp').checked;
-  const el=$('lsig');sigBox='';
+  const el=$('lsig');sigBox='';sigKey='';
   if(nfp){el.innerHTML='<div class="v no"><b>No trade</b><span>NFP Friday (first Friday of the month). Check the calendar to be sure.</span></div>';return}
   if(!out.length){const open=Date.now()<t17;const sk=out.skip?` A ${out.skip.side} ${esc(out.skip.s)} at ${new Date(out.skip.t+KSA*3600e3).toISOString().slice(11,16)} was skipped: price was $${out.skip.far.toFixed(2)} from the 1h EMA 20, more than 1.5 × ATR. That is chasing.`:'';el.innerHTML=`<div class="v no"><b>${open?'Waiting':'No signal'}</b><span>${open?'No setup has fired yet today. Page re-checks automatically.':'No setup fired in today\'s window. No trade today is fine.'}${sk}</span></div>`;return}
   const s=out[0],bar=b[s.i];lastSig=s.s;$('side').value=s.side;$('ent').dataset.live='1';$('ent').value=(livePx!=null?livePx:bar.c).toFixed(2);$('ent').dataset.auto='0';
-  el.innerHTML=`<div class="v ${s.side==='BUY'?'buy':'sell'}"><b>${s.side}</b><span><strong>Setup ${esc(s.s)}</strong> · 1h candle closed ${ksaT(bar.t+3600e3)} Saudi at ${bar.c.toFixed(2)}. Ticket below is filled at the live price. If price has run far from ${bar.c.toFixed(2)}, skip: the move is gone. Check no news is due.${sigGrade(b,s.i,s.side)}</span></div>`;sigBox=el.innerHTML;sigSide=s.side;sigVeto();}
+  el.innerHTML=`<div class="v ${s.side==='BUY'?'buy':'sell'}"><b>${s.side}</b><span><strong>Setup ${esc(s.s)}</strong> · 1h candle closed ${ksaT(bar.t+3600e3)} Saudi at ${bar.c.toFixed(2)}. Ticket below is filled at the live price. If price has run far from ${bar.c.toFixed(2)}, skip: the move is gone. Check no news is due.${sigGrade(b,s.i,s.side)}</span></div>`;sigBox=el.innerHTML;sigSide=s.side;sigKey=today()+'|'+s.s+'|'+s.side+'|'+bar.t;sigT=bar.t+3600e3;sigGr=sigGrade(b,s.i,s.side);sigVeto();}
 $('lgo').addEventListener('click',()=>{$('lsrc').className='note';liveRun(true)});
 setInterval(()=>{if($('lauto').checked&&document.visibilityState!=='hidden')liveRun(false)},$('tdkey').value.trim()?120000:60000);
 // fast price: Binance gold token every 5 s, shifted to your MT5 (or to Twelve Data XAU/USD when a key is set)
