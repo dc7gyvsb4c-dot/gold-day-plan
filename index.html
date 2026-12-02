@@ -374,7 +374,7 @@ html #livep .v,html #shist details,html #lsig .v,html .tvq{background:rgba(255,2
           <div><label for="atr">1h ATR 14 ($)</label><input id="atr" type="number" step="any" inputmode="decimal"></div>
         </div>
         <div class="row">
-          <div><label><input type="checkbox" id="news" style="width:auto;min-height:0;margin-right:6px">High-impact news today</label></div>
+          <div><label><input type="checkbox" id="news" style="width:auto;min-height:0;margin-right:6px">High-impact news today</label><input type="time" id="newst" aria-label="News time (Saudi)" title="News time (Saudi)" style="margin-top:6px"><span class="note" style="display:block">News time (Saudi). Signals pause 30 min before to 30 min after.</span></div>
           <div><label><input type="checkbox" id="nfp" style="width:auto;min-height:0;margin-right:6px">NFP Friday</label></div>
         </div>
         <button type="button" class="btn ghost" id="sample">Fill sample numbers</button>
@@ -404,6 +404,7 @@ html #livep .v,html #shist details,html #lsig .v,html .tvq{background:rgba(255,2
       </dl>
       <p class="sum" id="tSum"></p>
       <p class="warn" id="tWarn"></p>
+      <p class="sum" id="tStreak"></p>
     </div>
   </div>
 </section>
@@ -469,7 +470,7 @@ function tick(){const t=ksaNow(),hh=Math.floor(t.h),mm=Math.round((t.h-hh)*60)%6
   st.textContent=txt;st.className='status '+cl;drawSess(t.h);
   staleChk();}
 function staleChk(){const t=ksaNow(),wk=t.dow===0||t.dow===6;const age=lastRT?(Date.now()-lastRT)/1e3:0;const stale=!wk&&$('lauto').checked&&document.visibilityState!=='hidden'&&age>90;
-  $('lstale').textContent=stale?`⚠ No new price for ${age<120?Math.round(age)+' s':Math.round(age/60)+' min'}. Don't enter until it updates (tap Auto-fill live).`:''}
+  if(stale!==feedStale){feedStale=stale;sigVeto()}$('lstale').textContent=stale?`⚠ No new price for ${age<120?Math.round(age)+' s':Math.round(age/60)+' min'}. Don't enter until it updates (tap Auto-fill live).`:''}
 setInterval(staleChk,5000);
 const sv=$('sess');
 function spark(){const sv=$('spark');if(!sv||hBars.length<10)return;const b=hBars.slice(-36).map(x=>x.c),W=sv.clientWidth||200,H=sv.clientHeight||64,lo=Math.min(...b),hi=Math.max(...b),r=hi-lo||1;
@@ -501,7 +502,7 @@ const ro=new ResizeObserver(()=>drawSess(ksaNow().h));ro.observe(sv);
 
 // ---------- plan ----------
 const PK=['pc','s20','s50','pdh','pdl','atr','bal','rk','ent'];
-const saved=ls.get('gdp-plan',{});if(!ls.get('gdp-rkauto',false)){if(saved.rk==='2'||saved.rk===2)saved.rk='';ls.set('gdp-rkauto',true)}PK.forEach(k=>{if(saved[k]!=null&&saved[k]!=='')$(k).value=saved[k]});['news','nfp'].forEach(k=>$(k).checked=!!saved[k]);if(saved.side)$('side').value=saved.side;
+const saved=ls.get('gdp-plan',{});if(!ls.get('gdp-rkauto',false)){if(saved.rk==='2'||saved.rk===2)saved.rk='';ls.set('gdp-rkauto',true)}PK.forEach(k=>{if(saved[k]!=null&&saved[k]!=='')$(k).value=saved[k]});['news','nfp'].forEach(k=>$(k).checked=!!saved[k]);{const nt=ls.get('gdp-newst',null);if(nt&&nt.d===new Date(Date.now()+KSA*3600e3).toISOString().slice(0,10))$('newst').value=nt.v}if(saved.side)$('side').value=saved.side;
 function save(){const o={};PK.forEach(k=>o[k]=$(k).value);o.news=$('news').checked;o.nfp=$('nfp').checked;o.side=$('side').value;ls.set('gdp-plan',o)}
 let lastAuto=null;
 function plan(){const n=k=>$(k).value===''?NaN:+$(k).value;const pc=n('pc'),s20=n('s20'),s50=n('s50'),pdh=n('pdh'),pdl=n('pdl'),atr=n('atr');const out=[];
@@ -521,10 +522,10 @@ function plan(){const n=k=>$(k).value===''?NaN:+$(k).value;const pc=n('pc'),s20=
 function ticket(){const atr=+$('atr').value,ent=+$('ent').value,bal=+$('bal').value,side=$('side').value,dir=side==='BUY'?1:-1;let rk=+$('rk').value;const auto=!(rk>0);
   if(auto&&atr>0&&bal>0){rk=[1,1.5,2].find(r=>Math.floor(bal*r/100/(1.5*atr*100)*100+1e-9)>=1)||2}
   $('tSide').textContent=side;$('tSide').className='side '+(side==='BUY'?'pos':'neg');
-  if(!(atr>0&&ent>0&&bal>0&&rk>0)){['tLots','tSl','tTp','tRisk','tWin'].forEach(k=>$(k).textContent='–');$('tSum').textContent='Needs the 1h ATR, an entry price, balance and risk %.';$('tWarn').textContent='';return}
+  if(!(atr>0&&ent>0&&bal>0&&rk>0)){['tLots','tSl','tTp','tRisk','tWin'].forEach(k=>$(k).textContent='–');$('tStreak').textContent='';$('tSum').textContent='Needs the 1h ATR, an entry price, balance and risk %.';$('tWarn').textContent='';return}
   const stop=1.5*atr,risk=bal*rk/100,raw=risk/(stop*100),lots=Math.floor(raw*100+1e-9)/100;
   $('tSl').textContent=f2(ent-dir*stop);$('tTp').textContent=f2(ent+dir*2*stop);$('tLots').textContent=lots>0?lots.toFixed(2):'0.00';
-  const real=lots*stop*100;$('tRisk').textContent=money(real)+` (${f2(real/bal*100)}%)`;$('tWin').textContent=money(real*2);
+  const real=lots*stop*100;$('tRisk').textContent=money(real)+` (${f2(real/bal*100)}%)`;$('tWin').textContent=money(real*2);$('tStreak').textContent=lots>0?`Bad-run check: if the next 5 trades all hit the stop at this size, you lose ${money(real*5)} (${f2(real*5/bal*100)}% of balance).`+(real*5/bal>.1?' That is more than 10 %. Use a smaller risk.':' Fine.'):'';
   $('tSum').textContent=(auto?`Auto risk ${rk}% (1% normally, up to 2% only if needed for 0.01 lot). `:'')+`${money(risk)} allowed ÷ ($${f2(stop)} stop × $100 per $1 per lot) = ${raw.toFixed(3)} → ${lots.toFixed(2)} lot. 0.01 lot = $1 per $1 move.`;
   $('tWarn').textContent=lots<.01?`Too small for 0.01 lot: 0.01 lot would risk ${money(stop)} (${f2(stop/bal*100)}% of balance). Skip, or wait for a smaller ATR.`:rk>2?'Risk above 2 % per trade is how accounts blow up.':'';$('rk').placeholder=auto?'Auto · '+rk+'%':'Auto';}
 function all(){plan();ticket();save()}
@@ -790,8 +791,13 @@ function mtfShow(){const d=mtfLast;if(!d){$('mtf').innerHTML='';return}const W={
   else if(sig&&dec===sig)msg=`Today's ${sig} setup agrees with the bigger timeframes. Good.`;
   $('mtf').innerHTML=`<span class="note"><b>Trend check (D1 · H4 · H1 · M15)</b> · ${esc(msg)}</span><div class="tfs">${Object.entries(d).map(([k,v])=>`<span class="tf ${v==='BUY'?'b':v==='SELL'?'s':''}">${k} ${v==null?'–':v==='WAIT'?'mixed':v==='BUY'?'▲ up':'▼ down'}</span>`).join('')}</div><span class="note">Extra filter. It is not part of the tested backtest, so treat it as a warning light, not a signal.</span>`}
 var sigBox='',sigSide='';
-function sigVeto(){const el=$('lsig');if(!el||!sigBox)return;
-  el.innerHTML=dayDone()?`<div class="v no"><b>No more trades today</b><span>Your daily stop is reached (2 trades, 2 losses or −2 % today). A ${esc(sigSide)} setup is showing, but the plan says stop for today. Come back tomorrow.</span></div>`:sigBox}
+var feedStale=false;
+function newsWin(){const v=($('newst')||{}).value;if(!v)return null;const [h,m]=v.split(':').map(Number);if(!isFinite(h))return null;const now=ksaNow().h*60,t=h*60+m,d=now-t;return d>=-30&&d<=30?{v,left:Math.ceil(30-d)}:null}
+function coolDown(){const L=trades.filter(t=>t.date===today()&&t.closedAt&&R(t)&&R(t).pl<0).sort((a,b)=>b.closedAt-a.closedAt)[0];if(!L)return 0;const m=15-(Date.now()-L.closedAt)/6e4;return m>0?Math.ceil(m):0}
+function sigVeto(){const el=$('lsig');if(!el||!sigBox)return;const nw=newsWin(),cd=coolDown();
+  const box=(t,x)=>`<div class="v no"><b>${t}</b><span>${x}</span></div>`;
+  el.innerHTML=dayDone()?`<div class="v no"><b>No more trades today</b><span>Your daily stop is reached (2 trades, 2 losses or −2 % today). A ${esc(sigSide)} setup is showing, but the plan says stop for today. Come back tomorrow.</span></div>`:feedStale?box('Signal on hold',`The live price has stopped updating, so this ${esc(sigSide)} setup can't be trusted right now. Wait for the price to move again (tap Auto-fill live).`):nw?box('News window',`Big news at ${esc(nw.v)} Saudi. No entry 30 min before to 30 min after. The ${esc(sigSide)} setup can wait, about ${nw.left} min left.`):cd?box('Take a 15 min break',`Your last trade hit the stop. Wait ${cd} more min before the next ${esc(sigSide)} entry, so you don't revenge trade.`):sigBox}
+setInterval(sigVeto,5000);$('newst').addEventListener('input',()=>{ls.set('gdp-newst',{d:today(),v:$('newst').value});sigVeto()});
 function signals(b,v,t07){const out=findSig(b,v,t07),t17=t07+10*3600e3,nfp=$('nfp').checked;
   const el=$('lsig');sigBox='';
   if(nfp){el.innerHTML='<div class="v no"><b>No trade</b><span>NFP Friday (first Friday of the month). Check the calendar to be sure.</span></div>';return}
