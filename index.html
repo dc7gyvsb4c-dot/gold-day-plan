@@ -87,7 +87,11 @@ td.n{text-align:right;white-space:nowrap}
 [hidden]{display:none!important}
 .chartw{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:10px 10px 4px}
 .lvl{display:grid;gap:8px;margin-top:10px}.lv{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;padding:10px 12px;border-radius:8px;background:var(--zone);font-size:15px}
-#tvbox{height:clamp(360px,58vh,540px);border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.tvq{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:6px 10px 8px;background:rgba(127,127,127,.05)}
+#tvq{min-height:92px}.tvqf{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.linkb{border:0;background:none;color:var(--gold);font:600 14px "Instrument Sans",system-ui,sans-serif;cursor:pointer;padding:6px 0}
+.livedot{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--buy)}.livedot::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--buy);animation:lp 1.6s infinite}
+@keyframes lp{50%{opacity:.25}}@media (prefers-reduced-motion:reduce){.livedot::before{animation:none}}
 .tvw{padding:12px}.tvhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 .tvhead b{font-size:15px}.tvhead .note{display:block;margin-top:2px}
 .tfb{display:flex;gap:4px;background:rgba(127,127,127,.12);border-radius:999px;padding:3px}
@@ -180,7 +184,8 @@ input:focus,select:focus{outline:none;border-color:#c9971f;box-shadow:0 0 0 3px 
   <div class="cpage" id="cpage">
     <div class="cphead"><h2>Gold chart</h2><div class="tfb" id="cpseg" role="group" aria-label="Chart view"><button type="button" data-cv="trade" aria-pressed="true">Trade map</button><button type="button" data-cv="tv" aria-pressed="false">TradingView</button></div><button type="button" class="cpx" id="cpx" aria-label="Close chart page">✕</button></div>
     <div id="cptrade">
-      <div class="cpinfo" id="cpinfo"></div>
+      <span class="livedot" id="cplive">Live · updates every second</span>
+      <div class="cpinfo" id="cpinfo" style="margin-top:6px"></div>
       <svg id="chart" role="img" aria-label="1 hour gold candles with your trade marked"></svg>
       <p class="note" id="clg"></p>
       <div class="cpbtns"><button type="button" class="btn" id="cpsave">Save as photo</button><span class="note" id="cpmsg" aria-live="polite"></span></div>
@@ -188,6 +193,32 @@ input:focus,select:focus{outline:none;border-color:#c9971f;box-shadow:0 0 0 3px 
     <div id="cptv" hidden>
       <div class="tfb" id="tfb2" role="group" aria-label="Chart timeframe" style="margin-bottom:10px;display:inline-flex"><button type="button" data-tf="5">5m</button><button type="button" data-tf="15">15m</button><button type="button" data-tf="60">1h</button><button type="button" data-tf="240">4h</button><button type="button" data-tf="D">1D</button></div>
       <div id="tvbox2" class="tradingview-widget-container"></div>
+    </div>
+    <div class="cprules"><h2 style="margin:26px 0 12px">The rules</h2>
+    <div class="rules">
+      <div class="panel"><h3>Setup A · Yesterday's high/low breakout</h3><ol>
+        <li>Yesterday's close above daily SMA 20 = BUY only; below = SELL only.</li>
+        <li>BUY: first 1h candle that <b>closes</b> above yesterday's high. SELL: first 1h close below yesterday's low.</li>
+        <li>Skip if yesterday's range is more than 6 × 1h ATR.</li></ol></div>
+      <div class="panel"><h3>Setup B · Ichimoku TK cross (1h)</h3><ol>
+        <li>Tenkan 9 crosses Kijun 26.</li>
+        <li>Candle closes above the cloud (BUY) or below it (SELL).</li>
+        <li>Chikou confirms: close above (BUY) or below (SELL) the close 26 bars ago.</li></ol></div>
+      <div class="panel"><h3>Setup C · EMA 20 pullback</h3><ol>
+        <li>Daily: close &gt; SMA 20 &gt; SMA 50 for BUY (reverse for SELL).</li>
+        <li>1h EMA 20 above EMA 50 (below for SELL).</li>
+        <li>Previous 1h candle closed on the wrong side of EMA 20, this one closes back on the trend side.</li></ol></div>
+      <div class="panel fill"><h3>For every trade</h3><ol>
+        <li>Take the <b>earliest</b> signal between 10:00 and 20:00 Saudi.</li>
+        <li>Entry at the signal close. Stop 1.5 × 1h ATR. Target 2R.</li>
+        <li>No entry 30 min before to 30 min after big news. Skip NFP Fridays.</li>
+        <li>Close at 23:00 Saudi if still open. No averaging, never move the stop further away.</li>
+        <li>Daily stop: 2 losses or −2 % = done for the day. Max 2 trades.</li></ol></div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <h3>Honest numbers</h3>
+      <p class="honest">Tested on gold futures 1h bars, Jul 2024 to Nov 2026, one trade a day: about 2.3 trades a week, 52 % wins, +0.23R per trade (+0.27R on the later, unseen part), worst drawdown 8.8R. At 0.01 lot that was about +$40 a month, and 8 of 29 months lost money. Taking a second trade on the same day was not tested. Most days have no trade; that is the system working. This is a tool for discipline, not a promise of daily income. Paper trade first. Not financial advice.</p>
+    </div>
     </div>
   </div>
 </div>
@@ -209,7 +240,7 @@ input:focus,select:focus{outline:none;border-color:#c9971f;box-shadow:0 0 0 3px 
       <div id="mtf" class="mtf" aria-live="polite"></div>
       <div id="shist"></div>
       <div id="lsig" class="verdict" style="margin-top:12px"></div>
-      <div class="chartw tvw"><div class="tvhead"><div><b>XAU/USD live chart</b><span class="note">TradingView · OANDA · Saudi time</span></div><div class="tfb" id="tfb" role="group" aria-label="Chart timeframe"><button type="button" data-tf="5">5m</button><button type="button" data-tf="15">15m</button><button type="button" data-tf="60">1h</button><button type="button" data-tf="240">4h</button><button type="button" data-tf="D">1D</button></div></div><div id="tvbox" class="tradingview-widget-container"><div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div></div><div class="tvfoot"><a class="note" href="https://www.tradingview.com/chart/?symbol=OANDA%3AXAUUSD" target="_blank" rel="noopener">Open full chart ↗</a></div></div>
+      <div class="tvq"><div id="tvq" class="tradingview-widget-container"></div><div class="tvqf"><span class="note">TradingView · OANDA XAU/USD · live</span><button type="button" class="linkb" id="tvqgo">📈 Open chart</button></div></div>
       <div id="lvl" class="lvl"></div>
       <div id="mt5row"><div class="row" style="margin-top:12px"><div><label for="mt5px">Match MT5: type the gold price your MT5 shows right now</label><input id="mt5px" type="number" step="any" inputmode="decimal" placeholder="e.g. 3601.25, then tap Match"></div><div style="display:flex;align-items:flex-end;gap:8px"><button class="btn ghost" type="button" id="mt5go">Match</button><button class="btn ghost" type="button" id="mt5off">Reset</button></div></div>
       <p class="note" id="mt5note"></p></div>
@@ -279,43 +310,13 @@ input:focus,select:focus{outline:none;border-color:#c9971f;box-shadow:0 0 0 3px 
   </div>
 </section>
 
-<section class="band" style="padding-top:0">
-  <div class="wrap">
-    <h2>3 · The rules</h2>
-    <div class="rules">
-      <div class="panel"><h3>Setup A · Yesterday's high/low breakout</h3><ol>
-        <li>Yesterday's close above daily SMA 20 = BUY only; below = SELL only.</li>
-        <li>BUY: first 1h candle that <b>closes</b> above yesterday's high. SELL: first 1h close below yesterday's low.</li>
-        <li>Skip if yesterday's range is more than 6 × 1h ATR.</li></ol></div>
-      <div class="panel"><h3>Setup B · Ichimoku TK cross (1h)</h3><ol>
-        <li>Tenkan 9 crosses Kijun 26.</li>
-        <li>Candle closes above the cloud (BUY) or below it (SELL).</li>
-        <li>Chikou confirms: close above (BUY) or below (SELL) the close 26 bars ago.</li></ol></div>
-      <div class="panel"><h3>Setup C · EMA 20 pullback</h3><ol>
-        <li>Daily: close &gt; SMA 20 &gt; SMA 50 for BUY (reverse for SELL).</li>
-        <li>1h EMA 20 above EMA 50 (below for SELL).</li>
-        <li>Previous 1h candle closed on the wrong side of EMA 20, this one closes back on the trend side.</li></ol></div>
-      <div class="panel fill"><h3>For every trade</h3><ol>
-        <li>Take the <b>earliest</b> signal between 10:00 and 20:00 Saudi.</li>
-        <li>Entry at the signal close. Stop 1.5 × 1h ATR. Target 2R.</li>
-        <li>No entry 30 min before to 30 min after big news. Skip NFP Fridays.</li>
-        <li>Close at 23:00 Saudi if still open. No averaging, never move the stop further away.</li>
-        <li>Daily stop: 2 losses or −2 % = done for the day. Max 2 trades.</li></ol></div>
-    </div>
-    <div class="panel" style="margin-top:16px">
-      <h3>Honest numbers</h3>
-      <p class="honest">Tested on gold futures 1h bars, Jul 2024 to Nov 2026, one trade a day: about 2.3 trades a week, 52 % wins, +0.23R per trade (+0.27R on the later, unseen part), worst drawdown 8.8R. At 0.01 lot that was about +$40 a month, and 8 of 29 months lost money. Taking a second trade on the same day was not tested. Most days have no trade; that is the system working. This is a tool for discipline, not a promise of daily income. Paper trade first. Not financial advice.</p>
-    </div>
-  </div>
-</section>
-
 <section class="band" style="padding-top:0" id="jsec">
   <div class="wrap">
     <div class="panel">
       <div id="cloudbox" hidden class="v" style="flex-direction:column;align-items:stretch;margin-bottom:12px"><b>Auto sync with your GitHub (private, free)</b>
         <p class="note" style="margin:6px 0">1. Open <a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Gold%20Day%20Plan%20sync" target="_blank" rel="noopener">this GitHub page</a> (log in as your account). 2. Expiration: No expiration. 3. Tick only <b>gist</b> (already ticked). 4. Generate token, copy it, paste below. Do the same paste on your tab, or use "Send to my other device" once.</p>
         <div class="row"><div><label for="ghtok">GitHub token (saved on this device only)</label><input id="ghtok" type="password" autocomplete="off" placeholder="ghp_..."></div><div style="display:flex;align-items:flex-end;gap:8px"><button class="btn" type="button" id="ghon">Turn on</button><button class="btn ghost" type="button" id="ghoff">Turn off</button></div></div></div>
-      <div class="top" style="align-items:baseline"><h2>4 · Journal</h2><span class="note" id="jsrc"></span></div>
+      <div class="top" style="align-items:baseline"><h2>3 · Journal</h2><span class="note" id="jsrc"></span></div>
       <div class="actions" style="margin:0 0 12px;align-items:center"><button class="btn" type="button" id="cloudgo">Auto sync phone + tab</button><button class="btn ghost" type="button" id="syncgo">Send to my other device</button><span class="note" id="cloudmsg"></span><span class="note" id="syncmsg">Trades are saved in this browser only. To see them on your tab or phone, tap this, send the link to yourself (WhatsApp, AirDrop, Notes) and open it there.</span></div>
       <div class="stats" id="stats"></div>
       <div id="jalert" aria-live="polite"></div>
@@ -340,6 +341,7 @@ input:focus,select:focus{outline:none;border-color:#c9971f;box-shadow:0 0 0 3px 
     </div>
   </div>
 </section>
+
 
 <script>
 {
@@ -539,7 +541,7 @@ $('fromTicket').addEventListener('click',()=>{const miss=[];
   const ent=+$('ent').value,sl=+$('tSl').textContent,tp=+$('tTp').textContent,l=+$('tLots').textContent;
   $('jsd').value=$('side').value;$('jd').value=today();if(lastSig)$('jsu').value=lastSig;
   if(ent)$('je').value=ent.toFixed(2);else miss.push('No entry: live price not loaded yet. Tap Auto-fill live at the top.');
-  if(!(+$('bal').value>0))miss.push('Type your MT5 balance in the order ticket (section 3) so the lot size can be worked out.');
+  if(!(+$('bal').value>0))miss.push('Type your MT5 balance in the order ticket (section 2) so the lot size can be worked out.');
   if(isFinite(sl)&&sl>0){$('js').value=sl.toFixed(2);$('jt').value=tp.toFixed(2)}else miss.push('No stop yet: the 1h ATR box in Today\'s plan is empty (tap Auto-fill live or type it).');
   if(l>0)$('jl').value=l.toFixed(2);else{$('jl').value='';if(isFinite(sl)&&+$('bal').value>0)miss.push('Lot size is 0.00: with this balance and risk %, even 0.01 lot risks too much for this stop. Type the lot you really used.')}
   $('jerr').textContent=miss.length?miss.join(' '):'Filled from the ticket at the live price. If MT5 shows a different entry or lot, change it here, then Add trade.';});
@@ -711,25 +713,32 @@ function wsOpen(){if(!('WebSocket' in window)||!$('lauto').checked)return;const 
   ws.onclose=()=>{ws=null;wsTry++;if(wsTry<20)setTimeout(wsOpen,Math.min(30000,2000*wsTry))};}
 wsOpen();
 const TFK='gdp-tf';let tvTf=ls.get(TFK,'15');if(!['5','15','60','240','D'].includes(tvTf))tvTf='15';
-function tfMark(){document.querySelectorAll('#tfb button,#tfb2 button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tf===tvTf)))}
-['tfb','tfb2'].forEach(id=>$(id).addEventListener('click',e=>{const b=e.target.closest('[data-tf]');if(!b||b.dataset.tf===tvTf)return;tvTf=b.dataset.tf;ls.set(TFK,tvTf);tfMark();tvLoad();if(!$('cptv').hidden)tvLoad('tvbox2')}));tfMark();
-function tvLoad(id){const box=$(id||'tvbox');if(!box)return;box.style.height='';box.innerHTML='<div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div>';const dark=document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);
+function tfMark(){document.querySelectorAll('#tfb2 button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tf===tvTf)))}
+$('tfb2').addEventListener('click',e=>{const b=e.target.closest('[data-tf]');if(!b||b.dataset.tf===tvTf)return;tvTf=b.dataset.tf;ls.set(TFK,tvTf);tfMark();tvLoad()});tfMark();
+function tvLoad(){const box=$('tvbox2');if(!box)return;box.style.height='';box.innerHTML='<div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div>';const dark=document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);
   const sc=document.createElement('script');sc.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';sc.async=true;
   sc.text=JSON.stringify({autosize:true,symbol:'OANDA:XAUUSD',interval:tvTf,timezone:'Asia/Riyadh',theme:dark?'dark':'light',style:'1',locale:'en',allow_symbol_change:false,hide_top_toolbar:true,hide_side_toolbar:true,save_image:false,withdateranges:false,calendar:false,hide_volume:true,support_host:'https://www.tradingview.com',backgroundColor:dark?'rgba(7,9,13,1)':'rgba(255,255,255,1)'});
   sc.onerror=()=>{box.style.height='auto';box.innerHTML='<p class="note" style="padding:12px">TradingView chart could not load on this network. The live price and your trade line below still work.</p>'};box.appendChild(sc)}
-tvLoad();
+function tvDark(){return document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)}
+function tqLoad(){const box=$('tvq');if(!box)return;box.innerHTML='<div class="tradingview-widget-container__widget"></div>';
+  const sc=document.createElement('script');sc.src='https://s3.tradingview.com/external-embedding/embed-widget-single-quote.js';sc.async=true;
+  sc.text=JSON.stringify({symbol:'OANDA:XAUUSD',width:'100%',isTransparent:true,colorTheme:tvDark()?'dark':'light',locale:'en'});
+  sc.onerror=()=>{box.innerHTML='<p class="note" style="padding:8px 0">TradingView price could not load on this network. The live price above still works.</p>'};box.appendChild(sc)}
+tqLoad();
 // ---------- chart page: slides in like turning a notebook page ----------
 let cpLast=null;
 function cpOpen(){const p=$('cpanel');cpLast=document.activeElement;p.hidden=false;$('cptab').setAttribute('aria-expanded','true');document.body.style.overflow='hidden';
   requestAnimationFrame(()=>requestAnimationFrame(()=>{p.classList.add('open');drawChart();$('cpx').focus()}))}
 function cpClose(){const p=$('cpanel');if(p.hidden)return;p.classList.remove('open');$('cptab').setAttribute('aria-expanded','false');document.body.style.overflow='';
   const done=()=>{if(!p.classList.contains('open'))p.hidden=true};setTimeout(done,matchMedia('(prefers-reduced-motion: reduce)').matches?0:560);if(cpLast&&cpLast.focus)cpLast.focus()}
-$('cptab').addEventListener('click',cpOpen);$('cpx').addEventListener('click',cpClose);
+$('cptab').addEventListener('click',cpOpen);
+setInterval(()=>{if(!$('cpanel').hidden&&!$('cptrade').hidden&&document.visibilityState!=='hidden')drawChart()},1000);$('cpx').addEventListener('click',cpClose);
 $('cpanel').addEventListener('click',e=>{if(e.target===$('cpanel'))cpClose()});
 addEventListener('keydown',e=>{if(e.key==='Escape')cpClose()});
 $('cpseg').addEventListener('click',e=>{const b=e.target.closest('[data-cv]');if(!b)return;const tv=b.dataset.cv==='tv';
   $('cpseg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('cptv').hidden=!tv;$('cptrade').hidden=tv;
-  if(tv){if(!$('tvbox2').firstChild)tvLoad('tvbox2')}else drawChart()});
+  if(tv){if(!$('tvbox2').firstChild)tvLoad()}else drawChart()});
+$('tvqgo').addEventListener('click',cpOpen);
 async function cpPhoto(){const sv=$('chart');if(!sv||!sv.firstChild)throw new Error('Chart not ready yet');
   const pb=document.createElement('i');sv.parentNode.appendChild(pb);const rc=k=>{pb.style.color=`var(${k})`;return getComputedStyle(pb).color},cv=v=>v.replace(/var\((--[a-z]+)\)/g,(m,k)=>rc(k));
   const vb=sv.viewBox.baseVal,W=vb.width,H=vb.height,top=54,cl=sv.cloneNode(true),src=sv.querySelectorAll('*'),dst=cl.querySelectorAll('*');
@@ -746,9 +755,9 @@ $('cpsave').addEventListener('click',async()=>{const m=$('cpmsg');m.textContent=
     if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Gold trade'});m.textContent='Shared.';return}catch(e){if(e&&e.name==='AbortError'){m.textContent='';return}}}
     const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);m.textContent='Photo saved.'}
   catch(e){m.textContent=(e&&e.message)||'Could not make the photo.'}});
-const TK='gdp-theme';function setTheme(t,reload){if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;document.querySelectorAll('.thm button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.th===t)));if(reload)tvLoad()}
+const TK='gdp-theme';function setTheme(t,reload){if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;document.querySelectorAll('.thm button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.th===t)));if(reload)tqLoad()}
 setTheme(ls.get(TK,'auto'),false);
-document.querySelector('.thm').addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(!b)return;ls.set(TK,b.dataset.th);setTheme(b.dataset.th,true);if(!$('cptv').hidden)tvLoad('tvbox2')});
+document.querySelector('.thm').addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(!b)return;ls.set(TK,b.dataset.th);setTheme(b.dataset.th,true);if(!$('cptv').hidden)tvLoad()});
 setInterval(()=>{if(pendRaw!=null&&Date.now()-lastDraw>=250&&ws&&ws.readyState===1){lastDraw=Date.now();if(applyRaw(pendRaw))heavy()}},1000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!ws){wsTry=0;wsOpen()}});
 $('lauto').addEventListener('change',()=>{if($('lauto').checked){if(!ws){wsTry=0;wsOpen()}}else if(ws){wsTry=99;ws.close()}});
