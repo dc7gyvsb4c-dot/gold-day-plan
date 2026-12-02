@@ -345,7 +345,8 @@ html #livep .v,html #shist details,html #lsig .v,html .tvq{background:rgba(255,2
     <div class="panel" id="livep" style="margin-top:18px"><svg id="spark" aria-hidden="true"></svg>
       <div class="top" style="align-items:center">
         <div><span class="note">Live XAU/USD</span><div><b id="lpx" style="font:800 40px/1.1 'Sofia Sans Condensed',sans-serif">–</b> <span id="lchg" style="font-weight:600"></span> <span class="note" id="ltick"></span></div><span class="note" id="lsrc">Connecting…</span><div class="err" id="lstale" aria-live="polite"></div></div>
-        <div class="actions" style="margin:0;align-items:center"><button class="btn" type="button" id="lgo">Auto-fill live</button><label class="note" style="margin:0"><input type="checkbox" id="lauto" checked style="width:auto;min-height:0;margin-right:6px">Auto-refresh</label></div>
+        <div class="actions" style="margin:0;align-items:center"><button class="btn" type="button" id="lgo">Auto-fill live</button><label class="note" style="margin:0"><input type="checkbox" id="lauto" checked style="width:auto;min-height:0;margin-right:6px">Auto-refresh</label><label class="note" style="margin:0"><input type="checkbox" id="lprac" style="width:auto;min-height:0;margin-right:6px;accent-color:#e9b949">Practice mode (demo)</label></div>
+      <p class="note" id="pracnote" hidden style="margin:8px 0 0"><b class="warn">Practice mode is on: for your demo account only.</b> Same A/B/C rules and no-chasing, but on 15-minute candles, up to 2 trades a day, stop 1.5 × 15m ATR, target 2R. Checked on the last 10 weeks only (that is all the 15m history Yahoo keeps): 4.2 trades a week, 57 % wins, +0.57R a trade, worst losing run 4.1R. That is a short, lucky-looking sample, so it is for practice, not proof. Real money stays on the normal 1h plan: switch this off for real trades.</p>
       </div>
       <div id="mtf" class="mtf" aria-live="polite"></div>
       <div id="shist"></div>
@@ -538,7 +539,7 @@ function plan(){const n=k=>$(k).value===''?NaN:+$(k).value;const pc=n('pc'),s20=
   $('verdict').innerHTML=out.map(([a,c,b,t])=>`<div class="v ${c}"><b>${esc(b)}</b><span><strong>${esc(a)}</strong> · ${esc(t)}</span></div>`).join('');
   const auto=blocked||wide?null:(up?'BUY':'SELL');if(auto&&auto!==lastAuto){$('side').value=auto;if(($('ent').value===''||$('ent').dataset.auto==='1')&&!($('ent').dataset.live==='1'&&livePx!=null)){$('ent').value=up?pdh:pdl;$('ent').dataset.auto='1'}}lastAuto=auto;
   return{atr};}
-function ticket(){const atr=+$('atr').value,ent=+$('ent').value,bal=+$('bal').value,side=$('side').value,dir=side==='BUY'?1:-1;let rk=+$('rk').value;const auto=!(rk>0);
+function ticket(){const atr=(pracOn()&&pAtr>0)?pAtr:+$('atr').value,ent=+$('ent').value,bal=+$('bal').value,side=$('side').value,dir=side==='BUY'?1:-1;let rk=+$('rk').value;const auto=!(rk>0);
   if(auto&&atr>0&&bal>0){rk=[1,1.5,2].find(r=>Math.floor(bal*r/100/(1.5*atr*100)*100+1e-9)>=1)||2}
   $('tSide').textContent=side;$('tSide').className='side '+(side==='BUY'?'pos':'neg');
   if(!(atr>0&&ent>0&&bal>0&&rk>0)){['tLots','tSl','tTp','tRisk','tWin'].forEach(k=>$(k).textContent='–');$('tStreak').textContent='';$('tSum').textContent='Needs the 1h ATR, an entry price, balance and risk %.';$('tWarn').textContent='';return}
@@ -572,7 +573,7 @@ const today=()=>new Date(Date.now()+KSA*3600e3).toISOString().slice(0,10);
 function dayDone(){const td=trades.filter(t=>t.date===today()),res=td.map(t=>R(t)).filter(Boolean),losses=res.filter(x=>x.pl<0).length,pl=res.reduce((a,x)=>a+x.pl,0),bal=+$('bal').value||0;return losses>=2||td.length>=2||(bal>0&&pl<=-0.02*bal)}
 function renderJ(){const rows=[...trades].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0));
   $('je0').hidden=rows.length>0;$('jb').parentElement.hidden=!rows.length;const cls=v=>v>0?'pos':v<0?'neg':'';
-  $('jb').innerHTML=rows.map(t=>{const r=R(t),fl=r?null:R(t,livePx);return`<tr><td data-l="Date" class="n">${esc(t.date)}</td><td data-l="Setup">${esc(t.setup)}</td><td data-l="Side" class="${t.side==='BUY'?'pos':'neg'}">${esc(t.side)}</td><td data-l="Lots" class="n">${f2(t.lots)}</td><td data-l="Entry" class="n">${f2(t.entry)}</td><td data-l="Stop" class="n">${f2(t.sl)}</td><td data-l="Target" class="n">${f2(tpOf(t))}${t.tp>0?'':' (2R)'}</td><td data-l="Exit" class="n">${r?f2(t.exit)+(t.how?' · '+esc(t.how):''):fl?'open · now '+f2(livePx):'open'}</td><td data-l="R" class="n ${cls((r||fl||{}).r)}">${r?f2(r.r):fl?f2(fl.r)+' live':'–'}</td><td data-l="P/L $" class="n ${cls((r||fl||{}).pl)}">${r?money(r.pl):fl?money(fl.pl)+' live':'needs live price'}</td><td data-l="Note">${esc(t.note)}</td><td>${!r&&livePx?`<button class="x" data-close="${esc(t.id)}">${armOn('c',t.id)?'Tap again to record':'Closed in MT5? Record at '+f2(livePx)}</button>`:''}<button class="x" data-del="${esc(t.id)}">${armOn('d',t.id)?'Sure? Tap again':'Delete'}</button></td></tr>`}).join('');
+  $('jb').innerHTML=rows.map(t=>{const r=R(t),fl=r?null:R(t,livePx);return`<tr><td data-l="Date" class="n">${esc(t.date)}</td><td data-l="Setup">${esc(t.setup)}${t.practice?' <span class="warn" title="Practice (demo)">· demo</span>':''}</td><td data-l="Side" class="${t.side==='BUY'?'pos':'neg'}">${esc(t.side)}</td><td data-l="Lots" class="n">${f2(t.lots)}</td><td data-l="Entry" class="n">${f2(t.entry)}</td><td data-l="Stop" class="n">${f2(t.sl)}</td><td data-l="Target" class="n">${f2(tpOf(t))}${t.tp>0?'':' (2R)'}</td><td data-l="Exit" class="n">${r?f2(t.exit)+(t.how?' · '+esc(t.how):''):fl?'open · now '+f2(livePx):'open'}</td><td data-l="R" class="n ${cls((r||fl||{}).r)}">${r?f2(r.r):fl?f2(fl.r)+' live':'–'}</td><td data-l="P/L $" class="n ${cls((r||fl||{}).pl)}">${r?money(r.pl):fl?money(fl.pl)+' live':'needs live price'}</td><td data-l="Note">${esc(t.note)}</td><td>${!r&&livePx?`<button class="x" data-close="${esc(t.id)}">${armOn('c',t.id)?'Tap again to record':'Closed in MT5? Record at '+f2(livePx)}</button>`:''}<button class="x" data-del="${esc(t.id)}">${armOn('d',t.id)?'Sure? Tap again':'Delete'}</button></td></tr>`}).join('');
   const tim=x=>ksaT(x)+' Saudi';
   rows.forEach(t=>{const h=hitOf(t);if(h&&(h.k==='sl'||h.k==='tp')&&!autoDone.has(t.id)){autoDone.add(t.id);setTimeout(()=>setExit(t.id,+h.px.toFixed(2),h.k==='sl'?'stop hit (auto)':'target hit (auto)',h.at),0)}});
   const done=rows.filter(t=>R(t)&&/\(auto\)/.test(t.how||'')&&Date.now()-(t.closedAt||0)<12*3600e3).map(t=>{const r=R(t),win=/target/.test(t.how);
@@ -589,7 +590,8 @@ function renderJ(){const rows=[...trades].sort((a,b)=>(b.date||'').localeCompare
   const res=rows.map(t=>R(t)).filter(Boolean),w=res.filter(x=>x.r>0).length,tr=res.reduce((a,x)=>a+(isFinite(x.r)?x.r:0),0),pl=res.reduce((a,x)=>a+x.pl,0);
   const op=rows.filter(t=>!R(t)).map(t=>R(t,livePx)).filter(Boolean),opl=op.reduce((a,x)=>a+x.pl,0);
   const td=rows.filter(t=>t.date===today()).length;
-  $('stats').innerHTML=[['Closed trades',res.length,''],['Win rate',res.length?Math.round(w/res.length*100)+'%':'–',''],['Average R',res.length?f2(tr/res.length):'–',cls(tr)],['Total P/L',res.length?money(pl):'–',cls(pl)],['Open P/L (live)',op.length?money(opl):(rows.some(t=>!R(t))?'no price':'–'),cls(opl)],['Today',`${td} / 2`,dayDone()?'neg':'']].map(([a,b,c])=>`<div class="st"><span>${a}</span><b class="${c}">${esc(b)}</b></div>`).join('');
+  $('stats').innerHTML=[['Closed trades',res.length,''],['Win rate',res.length?Math.round(w/res.length*100)+'%':'–',''],['Average R',res.length?f2(tr/res.length):'–',cls(tr)],['Total P/L',res.length?money(pl):'–',cls(pl)],['Open P/L (live)',op.length?money(opl):(rows.some(t=>!R(t))?'no price':'–'),cls(opl)],['Today',`${td} / 2`,dayDone()?'neg':'']].map(([a,b,c])=>`<div class="st"><span>${a}</span><b class="${c}">${esc(b)}</b></div>`).join('')+(()=>{const g=f=>{const q=rows.filter(f).map(t=>R(t)).filter(Boolean),w=q.filter(x=>x.r>0).length,r=q.reduce((a,x)=>a+(isFinite(x.r)?x.r:0),0);return q.length?`${q.length} closed, ${Math.round(w/q.length*100)}% wins, ${r/q.length>=0?'+':''}${f2(r/q.length)}R a trade`:'none yet'};
+    return rows.some(t=>t.practice)?`<p class="note" id="jsplit" style="grid-column:1/-1;margin:4px 0 0">Practice (demo): ${g(t=>t.practice)}. Real: ${g(t=>!t.practice)}.</p>`:''})();
   sigVeto();renderWhy();renderPerf();tick();}
 // win streak: wins in a row among the latest closed trades (before time 'upto' if given)
 function winRun(all,upto){const c=all.filter(x=>{const q=R(x);return q&&isFinite(q.pl)&&x.exit!=null&&x.exit!==''&&(upto==null||(x.created||0)<upto)}).sort((a,b)=>(b.closedAt||b.created||0)-(a.closedAt||a.created||0));
@@ -681,7 +683,7 @@ $('fromTicket').addEventListener('click',()=>{const miss=[];
   if(l>0)$('jl').value=l.toFixed(2);else{$('jl').value='';if(isFinite(sl)&&+$('bal').value>0)miss.push('Lot size is 0.00: with this balance and risk %, even 0.01 lot risks too much for this stop. Type the lot you really used.')}
   $('jerr').textContent=miss.length?miss.join(' '):'Filled from the ticket at the live price. If MT5 shows a different entry or lot, change it here, then Add trade.';});
 $('jf').addEventListener('submit',async e=>{e.preventDefault();$('jerr').textContent='';const n=k=>$(k).value===''?null:+$(k).value;
-  const t={date:$('jd').value,setup:$('jsu').value,side:$('jsd').value,lots:n('jl'),entry:n('je'),sl:n('js'),tp:n('jt'),exit:n('jx'),note:$('jn').value.slice(0,200),created:Date.now()};
+  const t={date:$('jd').value,setup:$('jsu').value,side:$('jsd').value,lots:n('jl'),entry:n('je'),sl:n('js'),tp:n('jt'),exit:n('jx'),note:$('jn').value.slice(0,200),created:Date.now(),practice:pracOn()};
   const need=[!t.lots&&'lots (the size you traded, e.g. 0.01)',!t.entry&&'entry price',!t.sl&&'stop loss price'].filter(Boolean);if(need.length){$('jerr').textContent='Please fill: '+need.join(', ')+'. The journal is for trades you already took.';return}
   if(t.tp!=null&&t.sl!=null&&t.entry!=null&&((t.side==='SELL')?!(t.tp<t.entry&&t.sl>t.entry):!(t.tp>t.entry&&t.sl<t.entry))){$('jerr').textContent=t.side+': stop and target are on the wrong side of the entry. Check Side.';return}
   if(!t.exit&&livePx&&(t.side==='SELL'?livePx>=t.sl:livePx<=t.sl)){$('jerr').textContent=`Price now (${f2(livePx)}) is already past this stop (${f2(t.sl)}). Check Side, Entry and Stop against MT5.`;return}
@@ -730,10 +732,10 @@ const LK='gdp-tdkey';$('tdkey').value=ls.get(LK,'');
 $('tdkey').addEventListener('change',()=>{ls.set(LK,$('tdkey').value.trim());liveRun(true)});
 async function getJSON(url){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),12000);try{const r=await fetch(url,{signal:ac.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(tm)}}
 async function bars(iv,n){const key=$('tdkey').value.trim();
-  if(key){const j=await getJSON(`https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=${iv==='1h'?'1h':'1day'}&outputsize=${n}&timezone=UTC&apikey=${encodeURIComponent(key)}`);
+  if(key){const j=await getJSON(`https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=${iv==='1h'?'1h':iv==='15m'?'15min':'1day'}&outputsize=${n}&timezone=UTC&apikey=${encodeURIComponent(key)}`);
     if(j.status!=='ok'||!Array.isArray(j.values))throw new Error(String(j.message||'Twelve Data error').slice(0,120));
     return{src:'Twelve Data XAU/USD',b:j.values.map(v=>({t:Date.parse(v.datetime.replace(' ','T')+(v.datetime.length>10?'Z':'T00:00:00Z')),o:+v.open,h:+v.high,l:+v.low,c:+v.close})).reverse()}}
-  const j=await getJSON(`https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=${iv==='1h'?'1h':'1d'}&limit=${n}`);
+  const j=await getJSON(`https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=${iv==='1h'?'1h':iv==='15m'?'15m':'1d'}&limit=${n}`);
   if(!Array.isArray(j))throw new Error('Binance error');const o=offNow();
   return{src:o?`PAXG/USDT matched to your MT5 (${o>0?'+':''}${o.toFixed(2)})`:'PAXG/USDT (gold token, Binance)',b:j.map(k=>({t:+k[0],o:+k[1]+o,h:+k[2]+o,l:+k[3]+o,c:+k[4]+o}))}}
 // MT5 match: shift the Binance gold-token price by the gap to your broker. Kept 24 h, then asks again.
@@ -762,7 +764,7 @@ async function liveRun(force){if(busy)return;busy=true;$('lgo').disabled=true;$(
     if(key){try{autoOff=last.c-await rawTick()}catch(e){autoOff=null}}else autoOff=null;yC=y.c;
     livePx=last.c;hBars=hb;renderJ();chartLv={pdh:y.h,pdl:y.l};drawChart();offNote();$('lpx').textContent=last.c.toFixed(2);const ch=last.c-y.c;$('lchg').textContent=`${ch>=0?'+':''}${ch.toFixed(2)} (${(ch/y.c*100).toFixed(2)}%) vs yesterday`;$('lchg').className=ch>=0?'pos':'neg';
     $('lsrc').textContent=`${H.src} · updated ${ksaT(now)} Saudi · yesterday = candle of ${new Date(y.t).toISOString().slice(0,10)}`;
-    signals(done,vals,t07);lastAuto=null;plan();liveEnt();ticket();save();mtfRun(daily.b,hb);sigHist(daily.b,hb,now);longHist(daily.b,now);
+    if(pracOn())await pracRun(vals,t07,now);else{pAtr=0;signals(done,vals,t07)}lastAuto=null;plan();liveEnt();ticket();save();mtfRun(daily.b,hb);sigHist(daily.b,hb,now);longHist(daily.b,now);
   }catch(e){$('lsrc').textContent=`Live data failed (${e&&e.name==='AbortError'?'timeout':(e&&e.message)||'blocked'}). Type the numbers by hand below, or open this page in Chrome/Safari.`;$('lsrc').className='note warn'}
   finally{busy=false;$('lgo').disabled=false}}
 // the system's own recent signals and what happened: same rules, real candles, no hindsight
@@ -794,10 +796,10 @@ function sigHist(dB,hB,now){const H=3600e3,D=864e5,rows=[];const t0=Math.floor(h
     rows.push({day,txt:`${g.s} ${g.side} at ${f2(en)} · ${how}`,r:res})}
   const done=rows.filter(x=>x.r!=null),tot=done.reduce((a,x)=>a+x.r,0),w=done.filter(x=>x.r>0).length;
   $('shist').innerHTML=rows.length?`<details class="v" style="display:block;margin-top:12px"><summary><b>System check: last ${rows.length} trading days</b> · ${done.length?`${done.length} signal${done.length>1?'s':''}, ${w} won (${Math.round(w/done.length*100)}%), ${tot>=0?'+':''}${f2(tot)}R`:'no closed signals'}</summary><div class="scroll"><table style="margin-top:6px"><tbody>${rows.map(x=>`<tr><td class="n">${esc(x.day)}</td><td>${esc(x.txt)}</td><td class="n ${x.r>0?'pos':x.r<0?'neg':''}">${x.r==null?'':(x.r>0?'+':'')+f2(x.r)+'R'}</td></tr>`).join('')}</tbody></table></div><p class="note">What the plan's own rules (stop 1.5 × ATR, target 2R, close 23:00) would have done on real candles, whether you traded or not. Up to 40 trading days with today's rules (including no-chasing), so it shows how the system is behaving lately. It is a small sample, not a promise.</p></details>`:''}
-function findSig(b,v,t07){const out=[],c=b.map(x=>x.c),e20=emaA(c,20),e50=emaA(c,50),t17=t07+10*3600e3;
+function findSig(b,v,t07,dur=3600e3,from=0){const out=[],c=b.map(x=>x.c),e20=emaA(c,20),e50=emaA(c,50),t17=t07+10*3600e3;
   const tk=b.map((x,i)=>hhll(b,i,9)),kj=b.map((x,i)=>hhll(b,i,26));
   const up=v.pc>v.s20,wide=(v.pdh-v.pdl)>6*v.atr,dUp=v.pc>v.s20&&v.s20>v.s50,dDn=v.pc<v.s20&&v.s20<v.s50;
-  for(let i=27;i<b.length;i++){const ct=b[i].t+3600e3;if(ct<=t07||ct>t17)continue;const n0=out.length;
+  for(let i=27;i<b.length;i++){const ct=b[i].t+dur;if(ct<=t07||ct>t17||ct<=from)continue;const n0=out.length;
     if(!wide&&(up?c[i]>v.pdh:c[i]<v.pdl))out.push({s:'A breakout',side:up?'BUY':'SELL',i});
     if(e20[i]>e50[i]&&dUp&&c[i-1]<e20[i-1]&&c[i]>e20[i])out.push({s:'C pullback',side:'BUY',i});
     if(e20[i]<e50[i]&&dDn&&c[i-1]>e20[i-1]&&c[i]<e20[i])out.push({s:'C pullback',side:'SELL',i});
@@ -805,9 +807,20 @@ function findSig(b,v,t07){const out=[],c=b.map(x=>x.c),e20=emaA(c,20),e50=emaA(c
       if(tk[i-1]<=kj[i-1]&&tk[i]>kj[i]&&c[i]>top&&c[i]>c[i-26])out.push({s:'B Ichimoku',side:'BUY',i});
       if(tk[i-1]>=kj[i-1]&&tk[i]<kj[i]&&c[i]<bot&&c[i]<c[i-26])out.push({s:'B Ichimoku',side:'SELL',i});}
     // no chasing (tested): skip a setup when the close is more than 1.5 x ATR away from the 1h EMA 20
-    if(out.length>n0&&v.atr>0&&Math.abs(c[i]-e20[i])>1.5*v.atr){out.skip={...out[n0],far:Math.abs(c[i]-e20[i]),t:b[i].t+3600e3};out.length=n0}
+    if(out.length>n0&&v.atr>0&&Math.abs(c[i]-e20[i])>1.5*v.atr){out.skip={...out[n0],far:Math.abs(c[i]-e20[i]),t:b[i].t+dur};out.length=n0}
     if(out.length)break;}
   return out}
+// Practice mode (demo): same rules on 15m candles, 2 trades a day max
+var pAtr=0;function pracOn(){const e=document.getElementById('lprac');return !!(e&&e.checked)}
+async function pracRun(vals,t07,now){const Q=await bars('15m',400),d=Q.b.filter(x=>x.t+900e3<=now),pre=d.filter(x=>x.t+900e3<=t07);
+  pAtr=atrW(pre.length>20?pre:d);if(!(pAtr>0)||d.length<100){pAtr=0;signals(d,vals,t07,{out:[]});return}
+  const v={...vals,atr:pAtr};let o=findSig(d,v,t07,900e3),note='';
+  if(o.length){const s=o[0],e=d[s.i].c,dir=s.side==='BUY'?1:-1,st=1.5*pAtr;let k=-1,won=false;
+    for(let j=s.i+1;j<d.length;j++){if(dir>0?d[j].l<=e-st:d[j].h>=e+st){k=j;break}if(dir>0?d[j].h>=e+2*st:d[j].l<=e-2*st){k=j;won=true;break}}
+    if(k>=0){note=`1st practice trade today (${s.side} ${esc(s.s)} at ${ksaT(d[s.i].t+900e3)}) is done: ${won?'target hit, +2R':'stop hit, −1R'}.`;
+      const o2=findSig(d,v,t07,900e3,d[k].t+900e3);o=o2.length?o2:Object.assign([],{skip:o2.skip})}}
+  signals(d,v,t07,{out:o,note})}
+window.pracRun=pracRun;
 // one direction per timeframe: EMA 20 vs EMA 50 and the last close vs EMA 50 (closed candles only)
 function tfDir(b){if(!b||b.length<60)return null;const c=b.map(x=>x.c),f=emaA(c,20),sl=emaA(c,50),i=c.length-1;
   return f[i]>sl[i]&&c[i]>sl[i]?'BUY':f[i]<sl[i]&&c[i]<sl[i]?'SELL':'WAIT'}
@@ -838,24 +851,26 @@ function sigVeto(){const el=$('lsig');if(!el||!sigBox)return;const nw=newsWin(),
 function goHide(){const p=$('gopop');if(p&&!p.hidden)p.hidden=true}
 function goPop(){if(!sigKey||Date.now()-sigT>60*60e3||ls.get('gdp-gopop')===sigKey)return;
   $('goside').textContent=sigSide;$('goside').className='gside '+(sigSide==='BUY'?'buy':'sell');
-  $('gotxt').innerHTML=`A tested setup fired at ${ksaT(sigT)} Saudi.${sigGr}`;
+  $('goh').textContent=/^P\|/.test(sigKey)?'Practice trade (demo)':'Trade is OK now';$('gotxt').innerHTML=/^P\|/.test(sigKey)?`A practice setup fired on the 15m chart at ${ksaT(sigT)} Saudi. Take it on your demo account, then log it in the journal.`:`A tested setup fired at ${ksaT(sigT)} Saudi.${sigGr}`;
   try{ticket()}catch(e){}$('goent').textContent=$('ent').value;$('gosl').textContent=$('tSl').textContent;$('gotp').textContent=$('tTp').textContent;$('golot').textContent=$('tLots').textContent+' lot';
   $('gopop').hidden=false;ls.set('gdp-gopop',sigKey);
   try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.value=.08;o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+.35)}catch(e){}
   try{navigator.vibrate&&navigator.vibrate(300)}catch(e){}}
-document.body.appendChild($('gopop'));$('gox').addEventListener('click',goHide);$('gopop').addEventListener('click',e=>{if(e.target.id==='gopop')goHide()});
+document.body.appendChild($('gopop'));$('lprac').checked=!!ls.get('gdp-practice',false);$('pracnote').hidden=!pracOn();
+$('lprac').addEventListener('change',()=>{ls.set('gdp-practice',pracOn());$('pracnote').hidden=!pracOn();liveRun(true)});
+$('gox').addEventListener('click',goHide);$('gopop').addEventListener('click',e=>{if(e.target.id==='gopop')goHide()});
 $('gogo').addEventListener('click',()=>{goHide();$('tSide').scrollIntoView({behavior:'smooth',block:'center'})});
 setInterval(sigVeto,5000);$('newst').addEventListener('input',()=>{ls.set('gdp-newst',{d:today(),v:$('newst').value});sigVeto()});
 // MACD grade (tested 2 Dec 2026 on 2.4 years of 1h gold): signals with the 1h MACD histogram on their side did better
 function macdH(c,i){const e26=emaA(c,26),m=emaA(c,12).map((x,k)=>x-e26[k]);const sg=emaA(m,9);return m[i]-sg[i]}
 function sigGrade(b,i,side){if(i<40)return '';const c=b.slice(0,i+1).map(x=>x.c),h=macdH(c,i),ok=side==='BUY'?h>0:h<0;
   return ok?'<br><b class="pos">A-grade: 1h MACD agrees.</b> Tested: 52 % wins, +0.19R, worst losing run 4.1R.':'<br><b class="warn">B-grade: 1h MACD is against it.</b> Tested: 48 % wins, +0.09R. Still positive, but if you want only the safest trades, skip B-grade.'}
-function signals(b,v,t07){const out=findSig(b,v,t07),t17=t07+10*3600e3,nfp=$('nfp').checked;
+function signals(b,v,t07,P){const out=P?P.out:findSig(b,v,t07),dur=P?900e3:3600e3,tf=P?'15m':'1h',pt=P?'<b class="warn">PRACTICE (demo) · 15m</b><br>':'',t17=t07+10*3600e3,nfp=$('nfp').checked;
   const el=$('lsig');sigBox='';sigKey='';
   if(nfp){el.innerHTML='<div class="v no"><b>No trade</b><span>NFP Friday (first Friday of the month). Check the calendar to be sure.</span></div>';return}
-  if(!out.length){const open=Date.now()<t17;const sk=out.skip?` A ${out.skip.side} ${esc(out.skip.s)} at ${new Date(out.skip.t+KSA*3600e3).toISOString().slice(11,16)} was skipped: price was $${out.skip.far.toFixed(2)} from the 1h EMA 20, more than 1.5 × ATR. That is chasing.`:'';el.innerHTML=`<div class="v no"><b>${open?'Waiting':'No signal'}</b><span>${open?'No setup has fired yet today. Page re-checks automatically.':'No setup fired in today\'s window. No trade today is fine.'}${sk}</span></div>`;return}
+  if(!out.length){const open=Date.now()<t17;const sk=out.skip?` A ${out.skip.side} ${esc(out.skip.s)} at ${new Date(out.skip.t+KSA*3600e3).toISOString().slice(11,16)} was skipped: price was $${out.skip.far.toFixed(2)} from the ${tf} EMA 20, more than 1.5 × ATR. That is chasing.`:'';el.innerHTML=`<div class="v no"><b>${open?'Waiting':'No signal'}</b><span>${pt}${P&&P.note?P.note+' ':''}${open?'No setup has fired yet today. Page re-checks automatically.':'No setup fired in today\'s window. No trade today is fine.'}${sk}</span></div>`;return}
   const s=out[0],bar=b[s.i];lastSig=s.s;$('side').value=s.side;$('ent').dataset.live='1';$('ent').value=(livePx!=null?livePx:bar.c).toFixed(2);$('ent').dataset.auto='0';
-  el.innerHTML=`<div class="v ${s.side==='BUY'?'buy':'sell'}"><b>${s.side}</b><span><strong>Setup ${esc(s.s)}</strong> · 1h candle closed ${ksaT(bar.t+3600e3)} Saudi at ${bar.c.toFixed(2)}. Ticket below is filled at the live price. If price has run far from ${bar.c.toFixed(2)}, skip: the move is gone. Check no news is due.${sigGrade(b,s.i,s.side)}</span></div>`;sigBox=el.innerHTML;sigSide=s.side;sigKey=today()+'|'+s.s+'|'+s.side+'|'+bar.t;sigT=bar.t+3600e3;sigGr=sigGrade(b,s.i,s.side);sigVeto();}
+  el.innerHTML=`<div class="v ${s.side==='BUY'?'buy':'sell'}"><b>${s.side}</b><span>${pt}${P&&P.note?P.note+' ':''}<strong>Setup ${esc(s.s)}</strong> · ${tf} candle closed ${ksaT(bar.t+dur)} Saudi at ${bar.c.toFixed(2)}. Ticket below is filled at the live price. If price has run far from ${bar.c.toFixed(2)}, skip: the move is gone. Check no news is due.${P?'':sigGrade(b,s.i,s.side)}</span></div>`;sigBox=el.innerHTML;sigSide=s.side;sigKey=(P?'P|':'')+today()+'|'+s.s+'|'+s.side+'|'+bar.t;sigT=bar.t+dur;sigGr=P?'':sigGrade(b,s.i,s.side);sigVeto();}
 $('lgo').addEventListener('click',()=>{$('lsrc').className='note';liveRun(true)});
 setInterval(()=>{if($('lauto').checked&&document.visibilityState!=='hidden')liveRun(false)},$('tdkey').value.trim()?120000:60000);
 // fast price: Binance gold token every 5 s, shifted to your MT5 (or to Twelve Data XAU/USD when a key is set)
