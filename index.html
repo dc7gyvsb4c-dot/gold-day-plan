@@ -421,7 +421,7 @@ function renderJ(){const rows=[...trades].sort((a,b)=>(b.date||'').localeCompare
   const op=rows.filter(t=>!R(t)).map(t=>R(t,livePx)).filter(Boolean),opl=op.reduce((a,x)=>a+x.pl,0);
   const td=rows.filter(t=>t.date===today()).length;
   $('stats').innerHTML=[['Closed trades',res.length,''],['Win rate',res.length?Math.round(w/res.length*100)+'%':'–',''],['Average R',res.length?f2(tr/res.length):'–',cls(tr)],['Total P/L',res.length?money(pl):'–',cls(pl)],['Open P/L (live)',op.length?money(opl):(rows.some(t=>!R(t))?'no price':'–'),cls(opl)],['Today',`${td} / 2`,dayDone()?'neg':'']].map(([a,b,c])=>`<div class="st"><span>${a}</span><b class="${c}">${esc(b)}</b></div>`).join('');
-  renderWhy();renderPerf();tick();}
+  sigVeto();renderWhy();renderPerf();tick();}
 // ---------- why did it lose: checks each losing trade against the plan's rules ----------
 function whyLost(t,all,deepOk){const why=[],r=R(t);if(!r||!(r.pl<0))return why;
   const at=t.created?new Date(t.created+KSA*3600e3):null,hm=at?at.getUTCHours()+at.getUTCMinutes()/60:null;
@@ -633,12 +633,15 @@ function mtfShow(){const d=mtfLast;if(!d){$('mtf').innerHTML='';return}const W={
   if(sig&&both&&sig!==both)msg=`⚠ Today's setup says ${sig}, but the daily and 4h trend both point ${both}. Trades against both big trends lose more often. Consider skipping.`;
   else if(sig&&dec===sig)msg=`Today's ${sig} setup agrees with the bigger timeframes. Good.`;
   $('mtf').innerHTML=`<span class="note"><b>Trend check (D1 · H4 · H1 · M15)</b> · ${esc(msg)}</span><div class="tfs">${Object.entries(d).map(([k,v])=>`<span class="tf ${v==='BUY'?'b':v==='SELL'?'s':''}">${k} ${v==null?'–':v==='WAIT'?'mixed':v==='BUY'?'▲ up':'▼ down'}</span>`).join('')}</div><span class="note">Extra filter. It is not part of the tested backtest, so treat it as a warning light, not a signal.</span>`}
+var sigBox='',sigSide='';
+function sigVeto(){const el=$('lsig');if(!el||!sigBox)return;
+  el.innerHTML=dayDone()?`<div class="v no"><b>No more trades today</b><span>Your daily stop is reached (2 trades, 2 losses or −2 % today). A ${esc(sigSide)} setup is showing, but the plan says stop for today. Come back tomorrow.</span></div>`:sigBox}
 function signals(b,v,t07){const out=findSig(b,v,t07),t17=t07+10*3600e3,nfp=$('nfp').checked;
-  const el=$('lsig');
+  const el=$('lsig');sigBox='';
   if(nfp){el.innerHTML='<div class="v no"><b>No trade</b><span>NFP Friday (first Friday of the month). Check the calendar to be sure.</span></div>';return}
   if(!out.length){const open=Date.now()<t17;el.innerHTML=`<div class="v no"><b>${open?'Waiting':'No signal'}</b><span>${open?'No setup has fired yet today. Page re-checks automatically.':'No setup fired in today\'s window. No trade today is fine.'}</span></div>`;return}
   const s=out[0],bar=b[s.i];lastSig=s.s;$('side').value=s.side;$('ent').dataset.live='1';$('ent').value=(livePx!=null?livePx:bar.c).toFixed(2);$('ent').dataset.auto='0';
-  el.innerHTML=`<div class="v ${s.side==='BUY'?'buy':'sell'}"><b>${s.side}</b><span><strong>Setup ${esc(s.s)}</strong> · 1h candle closed ${ksaT(bar.t+3600e3)} Saudi at ${bar.c.toFixed(2)}. Ticket below is filled at the live price. If price has run far from ${bar.c.toFixed(2)}, skip: the move is gone. Check no news is due.</span></div>`;}
+  el.innerHTML=`<div class="v ${s.side==='BUY'?'buy':'sell'}"><b>${s.side}</b><span><strong>Setup ${esc(s.s)}</strong> · 1h candle closed ${ksaT(bar.t+3600e3)} Saudi at ${bar.c.toFixed(2)}. Ticket below is filled at the live price. If price has run far from ${bar.c.toFixed(2)}, skip: the move is gone. Check no news is due.</span></div>`;sigBox=el.innerHTML;sigSide=s.side;sigVeto();}
 $('lgo').addEventListener('click',()=>{$('lsrc').className='note';liveRun(true)});
 setInterval(()=>{if($('lauto').checked&&document.visibilityState!=='hidden')liveRun(false)},$('tdkey').value.trim()?120000:60000);
 // fast price: Binance gold token every 5 s, shifted to your MT5 (or to Twelve Data XAU/USD when a key is set)
