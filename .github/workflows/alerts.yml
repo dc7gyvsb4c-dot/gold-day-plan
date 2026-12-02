@@ -1,7 +1,7 @@
 name: phone-alerts
 on:
   schedule:
-    - cron: "*/10 6-17 * * 1-5"
+    - cron: "4,14,24,34,44,54 6-17 * * 1-5"
   workflow_dispatch:
     inputs:
       mode: {default: ''}
