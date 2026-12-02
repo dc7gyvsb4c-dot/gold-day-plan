@@ -29,6 +29,13 @@ def prep(h):
         if vv.sum()<=0: continue
         b=np.round(cc/2)*2; s=pd.Series(vv).groupby(b).sum(); poc[i]=s.idxmax()
     h["poc"]=poc
+    # engulfing at the top/bottom of the last 20 bars (supply/demand), for the "valid engulfing" reel
+    o_,c_,hh,ll=h.o.values,h.c.values,h.h.values,h.l.values; n=len(h); es=np.zeros(n,bool); eb=np.zeros(n,bool)
+    for i in range(22,n):
+        top=max(hh[i],hh[i-1])>=hh[i-21:i-1].max(); bot=min(ll[i],ll[i-1])<=ll[i-21:i-1].min()
+        if top and c_[i-1]>o_[i-1] and c_[i]<o_[i] and o_[i]>=c_[i-1] and c_[i]<=o_[i-1]: es[i]=True
+        if bot and c_[i-1]<o_[i-1] and c_[i]>o_[i] and o_[i]<=c_[i-1] and c_[i]>=o_[i-1]: eb[i]=True
+    h["es"]=es; h["eb"]=eb
     # RSI divergence over the last 20 bars: price higher high but RSI lower high (bearish), and the mirror
     ph=h.h.rolling(10).max(); pph=ph.shift(10); rh=h.rsi.rolling(10).max(); prh=rh.shift(10)
     pl=h.l.rolling(10).min(); ppl=pl.shift(10); rl=h.rsi.rolling(10).min(); prl=rl.shift(10)
@@ -90,6 +97,23 @@ def run(h,d,cfg):
                         neck=hv[i1:i2+1].max()
                         if "X" in S and b.h>neck and b.c<neck and abs(b.c-b.o)<=0.5*(b.h-b.l): c.append(-1)
                         if "N" in S and b.c>neck and p.c<=neck: c.append(1)
+            if set("GEQ")&set(S):
+                j=h.index.get_loc(ts); C=h.c.values; O=h.o.values; Hh=h.h.values; Ll=h.l.values; ES=h.es.values; EB=h.eb.values
+                if "G" in S:   # plain engulfing at the top/bottom: enter on its close
+                    if ES[j]: c.append(-1)
+                    if EB[j]: c.append(1)
+                for k in range(max(0,j-12),j):
+                    for side,F in ((-1,ES),(1,EB)):
+                        if not F[k]: continue
+                        lvl=Ll[k] if side==-1 else Hh[k]; inv=Hh[k] if side==-1 else Ll[k]
+                        brk=[m for m in range(k+1,min(j+1,k+7)) if (C[m]<lvl if side==-1 else C[m]>lvl)]
+                        if not brk: continue
+                        m=brk[0]
+                        if any((C[x]>inv if side==-1 else C[x]<inv) for x in range(k+1,j+1)): continue
+                        if "E" in S and m==j: c.append(side)          # valid: a later candle CLOSES beyond the engulfing candle
+                        if "Q" in S and m<j<=m+6:                       # retest of the broken level, rejected
+                            touch=[x for x in range(m+1,j+1) if (Hh[x]>=lvl if side==-1 else Ll[x]<=lvl)]
+                            if touch and touch[0]==j and (C[j]<lvl and C[j]<O[j] if side==-1 else C[j]>lvl and C[j]>O[j]): c.append(side)
             ok=[]
             for dr in c:
                 if cfg.get("ext") and abs(b.c-b.e20)>cfg["ext"]*A: continue
@@ -113,6 +137,7 @@ def run(h,d,cfg):
     return trades
 
 if __name__=="__main__":
+    import sys; mode=sys.argv[1] if len(sys.argv)>1 else ""
     h,d=prep(load()); split="2025-12-01"
     out={"bars":len(h),"vol_zero_share":round(float((h.v<=0).mean()),3),"from":str(h.index[0]),"to":str(h.index[-1]),"split":split,"res":{}}
     def go(name,cfg):
@@ -121,6 +146,12 @@ if __name__=="__main__":
                           "is2":stats([t for t in tr if t["d"]<"2025-06-01"]),"oos2":stats([t for t in tr if t["d"]>="2025-06-01"])}
     live={"setups":"ABC","ext":1.5}
     go("LIVE (ABC + no-chasing)",live)
+    if mode=="eng":
+        for s_,n in {"G":"plain engulfing at 20-bar top/bottom","E":"VALID engulfing (close beyond it)","Q":"valid engulfing + retest"}.items():
+            go("ALONE "+n,{"setups":s_}); go("ALONE "+n+" + no-chasing",{"setups":s_,"ext":1.5}); go("ALONE "+n+" + MACD",{"setups":s_,"macd_f":1})
+            go("LIVE + setup "+n,{"setups":"ABC"+s_,"ext":1.5})
+        go("LIVE + MACD side filter",{**live,"macd_f":1})
+        json.dump(out,open("research/result.json","w"),indent=1); sys.exit(0)
     for k,f in {"VWAP side filter":{"vwap_f":1},"MACD side filter":{"macd_f":1},"Volume POC side filter":{"poc_f":1},
                 "RSI divergence veto":{"div_f":1},"RSI 70/30 veto":{"rsi_f":1},"Volume above 20-bar avg":{"vol_f":1}}.items():
         go("LIVE + "+k,{**live,**f})
