@@ -252,7 +252,7 @@ def run(h,d,cfg):
                 if cfg.get("vol_f") and b.v < h.v.iloc[max(0,h.index.get_loc(ts)-20):h.index.get_loc(ts)].mean(): continue
                 ok.append(dr)
             if not ok: continue
-            dr=ok[0]; e=b.c; st=1.5*A; sl=e-dr*st; tp=e+dr*cfg.get("tgt",2)*st; R=None; last=e; busy=bars.index[-1]
+            dr=ok[0]; e=b.c; st=cfg.get("stopm",1.5)*A; sl=e-dr*st; tp=e+dr*cfg.get("tgt",2)*st; R=None; last=e; busy=bars.index[-1]
             for t2,b2 in bars[bars.index>ts].iterrows():
                 if t2.hour+1>20: busy=t2; break
                 busy=t2
@@ -301,6 +301,31 @@ if __name__=="__main__":
         go2("ALONE Unicorn page exits (1.5 ATR, 2R)",run_uni(h,2,own=False))
         go("ALONE Unicorn via page rules",{"setups":"U"}); go("ALONE Unicorn + MACD",{"setups":"U","macd_f":1})
         go("LIVE + setup Unicorn",{"setups":"ABCU","ext":1.5})
+        json.dump(out,open("research/result.json","w"),indent=1); sys.exit(0)
+    if mode in ("four15","four5"):   # Anju (2 Dec): demo wants ~4 trades a day, small target is fine
+        iv="15m" if mode=="four15" else "5m"
+        hx=yf.download("GC=F",period="60d",interval=iv,auto_adjust=False,progress=False)
+        if isinstance(hx.columns,pd.MultiIndex): hx.columns=hx.columns.get_level_values(0)
+        hx=hx[["Open","High","Low","Close","Volume"]].dropna(); hx.columns=["o","h","l","c","v"]; hx.index=pd.to_datetime(hx.index,utc=True)
+        h,_=prep(hx); out["bars"]=len(h); out["from"]=str(h.index[0]); out["to"]=str(h.index[-1]); out["res"]={}
+        days=sorted({x for x in h.index.date if pd.Timestamp(x).weekday()<5}); nd=len(days); out["days"]=nd
+        ALL="ABCTKOZFJWSVMGU"
+        C={"NOW practice (ABC, no-chase, 2/day, 2R)":{"setups":"ABC","ext":1.5,"maxday":2}}
+        for st_ in ("ABC","ABCT","ABCTKF","ABCTKFOZJ","ABCTKFOZJWSVM",ALL):
+            for md in (4,):
+                for tg in (1.0,1.5,2.0):
+                    for sm in (1.0,1.5):
+                        for ex in (1.5,None):
+                            for en in (17,19):
+                                cf={"setups":st_,"maxday":md,"tgt":tg,"stopm":sm,"end":en}
+                                if ex: cf["ext"]=ex
+                                C[f"{st_} max{md} tgt{tg} stop{sm} {'nochase' if ex else 'chase-ok'} to{en}"]=cf
+        for k,cf in C.items():
+            tr=run(h,d,cf); n=len(tr); dd={}
+            for t in tr: dd[t["d"]]=dd.get(t["d"],0)+1
+            mid=days[len(days)//2].isoformat()
+            out["res"][k]={"all":stats(tr),"h1":stats([t for t in tr if t["d"]<mid]),"h2":stats([t for t in tr if t["d"]>=mid]),
+                           "per_day":round(n/nd,2),"zero_days":round(1-len(dd)/nd,2)}
         json.dump(out,open("research/result.json","w"),indent=1); sys.exit(0)
     if mode in ("reels","reels15"):
         if mode=="reels15":
