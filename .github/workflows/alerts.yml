@@ -38,5 +38,6 @@ jobs:
           done
       - name: start the next run
         if: always() && inputs.mode != 'test'
-        run: gh workflow run alerts.yml --ref main -R ${{ github.repository }} || curl -s -X POST -H "Authorization: Bearer ${{ github.token }}" -H "Accept: application/vnd.github+json" https://api.github.com/repos/${{ github.repository }}/actions/workflows/alerts.yml/dispatches -d '{"ref":"main"}'
+        run: |
+          gh workflow run alerts.yml --ref main -R ${{ github.repository }} || curl -s -X POST -H "Authorization: Bearer ${{ github.token }}" -H "Accept: application/vnd.github+json" https://api.github.com/repos/${{ github.repository }}/actions/workflows/alerts.yml/dispatches -d '{"ref":"main"}'
         env: {GH_TOKEN: "${{ github.token }}"}
