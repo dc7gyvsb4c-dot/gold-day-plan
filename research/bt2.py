@@ -113,11 +113,12 @@ def run(h,d,cfg):
         if len(prev)<55: continue
         y=prev.iloc[-1]; bars=h[h.index.date==day]; pre=bars[bars.index.hour<7]
         if len(pre)==0 or not pre.atr.iloc[-1]>0: continue
-        A=pre.atr.iloc[-1]; sig=None; low_so_far=np.inf; high_so_far=-np.inf
+        A=pre.atr.iloc[-1]; sig=None; low_so_far=np.inf; high_so_far=-np.inf; busy=None; nday=0
         for ts,b in bars.iterrows():
             low_so_far=min(low_so_far,b.l); high_so_far=max(high_so_far,b.h)
             ch=ts.hour+1
-            if ch<7 or ch>17: continue
+            if ch<7 or ch>cfg.get("end",17): continue
+            if busy is not None and ts<=busy: continue
             p=h.iloc[h.index.get_loc(ts)-1]; c=[]
             if "A" in S and (y.h-y.l)<=6*A:
                 if y.c>y.s20 and b.c>y.h and p.c<=y.h: c.append(1)
@@ -187,16 +188,17 @@ def run(h,d,cfg):
                 if cfg.get("rsi_f") and ((dr==1 and b.rsi>70) or (dr==-1 and b.rsi<30)): continue
                 if cfg.get("vol_f") and b.v < h.v.iloc[max(0,h.index.get_loc(ts)-20):h.index.get_loc(ts)].mean(): continue
                 ok.append(dr)
-            if ok: sig=(ts,ok[0],b.c); break
-        if not sig: continue
-        ts,dr,e=sig; st=1.5*A; sl=e-dr*st; tp=e+dr*2*st; R=None; last=e
-        for t2,b2 in bars[bars.index>ts].iterrows():
-            if t2.hour+1>20: break
-            if (b2.l<=sl) if dr==1 else (b2.h>=sl): R=-1.0; break
-            if (b2.h>=tp) if dr==1 else (b2.l<=tp): R=2.0; break
-            last=b2.c
-        if R is None: R=(last-e)*dr/st
-        trades.append({"d":str(day),"R":R-0.40/st})
+            if not ok: continue
+            dr=ok[0]; e=b.c; st=1.5*A; sl=e-dr*st; tp=e+dr*cfg.get("tgt",2)*st; R=None; last=e; busy=bars.index[-1]
+            for t2,b2 in bars[bars.index>ts].iterrows():
+                if t2.hour+1>20: busy=t2; break
+                busy=t2
+                if (b2.l<=sl) if dr==1 else (b2.h>=sl): R=-1.0; break
+                if (b2.h>=tp) if dr==1 else (b2.l<=tp): R=float(cfg.get("tgt",2)); break
+                last=b2.c
+            if R is None: R=(last-e)*dr/st
+            trades.append({"d":str(day),"R":R-0.40/st}); nday+=1
+            if nday>=cfg.get("maxday",1) or (R<0 and nday>=1 and cfg.get("stop_after_loss")): break
     return trades
 
 if __name__=="__main__":
@@ -209,6 +211,23 @@ if __name__=="__main__":
                           "is2":stats([t for t in tr if t["d"]<"2025-06-01"]),"oos2":stats([t for t in tr if t["d"]>="2025-06-01"])}
     live={"setups":"ABC","ext":1.5}
     go("LIVE (ABC + no-chasing)",live)
+    if mode in ("freq","freq15"):
+        if mode=="freq15":
+            h15=yf.download("GC=F",period="60d",interval="15m",auto_adjust=False,progress=False)
+            if isinstance(h15.columns,pd.MultiIndex): h15.columns=h15.columns.get_level_values(0)
+            h15=h15[["Open","High","Low","Close","Volume"]].dropna(); h15.columns=["o","h","l","c","v"]; h15.index=pd.to_datetime(h15.index,utc=True)
+            h,_=prep(h15); out["bars"]=len(h); out["from"]=str(h.index[0]); out["to"]=str(h.index[-1])
+        wk=max(1,(h.index[-1]-h.index[0]).days/7); out["weeks"]=round(wk,1)
+        C={"LIVE 1/day":live,"LIVE 2/day":{**live,"maxday":2},"ABC no-chase-off 2/day":{"setups":"ABC","maxday":2},
+           "ABC+Unicorn 2/day":{"setups":"ABCU","ext":1.5,"maxday":2},"ABC+Unicorn no-chase-off 2/day":{"setups":"ABCU","maxday":2},
+           "ABC+Unicorn 2/day window to 19":{"setups":"ABCU","ext":1.5,"maxday":2,"end":19},
+           "ABC+Unicorn+VWAP reclaim 2/day":{"setups":"ABCUV","ext":1.5,"maxday":2},
+           "ABC+Unicorn+MACD cross 2/day":{"setups":"ABCUM","ext":1.5,"maxday":2},
+           "ABC+Unicorn+SMC 2/day":{"setups":"ABCUS","ext":1.5,"maxday":2},
+           "ABC+Unicorn 2/day target 1.5R":{"setups":"ABCU","ext":1.5,"maxday":2,"tgt":1.5}}
+        for k,v in C.items():
+            go(k,v); out["res"][k]["per_week"]=round(out["res"][k]["all"].get("n",0)/wk,2)
+        json.dump(out,open("research/result.json","w"),indent=1); sys.exit(0)
     if mode=="uni":
         out["unicorn_setups"]=len(h.attrs["uni"])
         def go2(name,tr):
