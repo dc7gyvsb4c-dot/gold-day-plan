@@ -1,0 +1,132 @@
+# Research only (not part of the page): turns popular strategies into fixed rules and tests them on GC=F 1h
+# against the live Gold Day Plan combo (A breakout / B Ichimoku / C EMA pullback + no-chasing 1.5 ATR).
+# Exits are the same for everything: stop 1.5 x 1h ATR (measured before 07:00 UTC), target 2R, flat 20:00 UTC, $0.40 cost.
+import json
+import pandas as pd, numpy as np, yfinance as yf
+from bt import ema, atr, rsi, stats
+
+def load():
+    h = yf.download("GC=F", period="730d", interval="1h", auto_adjust=False, progress=False)
+    if isinstance(h.columns, pd.MultiIndex): h.columns = h.columns.get_level_values(0)
+    h = h[["Open","High","Low","Close","Volume"]].dropna(); h.columns = ["o","h","l","c","v"]
+    h.index = pd.to_datetime(h.index, utc=True)
+    return h
+
+def prep(h):
+    h=h.copy(); h["atr"]=atr(h); h["e20"]=ema(h.c,20); h["e50"]=ema(h.c,50); h["rsi"]=rsi(h.c)
+    mac=ema(h.c,12)-ema(h.c,26); h["mh"]=mac-ema(mac,9)
+    r=lambda n,f: h.h.rolling(n).max() if f else h.l.rolling(n).min()
+    h["tk"]=(r(9,1)+r(9,0))/2; h["kj"]=(r(26,1)+r(26,0))/2
+    sa=((h.tk+h.kj)/2).shift(26); sb=((r(52,1)+r(52,0))/2).shift(26)
+    h["ctop"]=np.maximum(sa,sb); h["cbot"]=np.minimum(sa,sb); h["c26"]=h.c.shift(26)
+    day=h.index.date; tp=(h.h+h.l+h.c)/3
+    h["vwap"]=(tp*h.v).groupby(day).cumsum()/h.v.groupby(day).cumsum().replace(0,np.nan)
+    h["hh5"]=h.h.rolling(5).max().shift(1); h["ll5"]=h.l.rolling(5).min().shift(1)
+    # 24h volume point of control ($2 bins), known at the bar close
+    poc=[np.nan]*len(h); c=h.c.values; v=h.v.values
+    for i in range(24,len(h)):
+        cc=c[i-23:i+1]; vv=v[i-23:i+1]
+        if vv.sum()<=0: continue
+        b=np.round(cc/2)*2; s=pd.Series(vv).groupby(b).sum(); poc[i]=s.idxmax()
+    h["poc"]=poc
+    # RSI divergence over the last 20 bars: price higher high but RSI lower high (bearish), and the mirror
+    ph=h.h.rolling(10).max(); pph=ph.shift(10); rh=h.rsi.rolling(10).max(); prh=rh.shift(10)
+    pl=h.l.rolling(10).min(); ppl=pl.shift(10); rl=h.rsi.rolling(10).min(); prl=rl.shift(10)
+    h["bear_div"]=(ph>pph)&(rh<prh); h["bull_div"]=(pl<ppl)&(rl>prl)
+    d=h[["o","h","l","c"]].groupby(h.index.date).agg({"o":"first","h":"max","l":"min","c":"last"})
+    d.index=pd.to_datetime(d.index); d["s20"]=d.c.rolling(20).mean(); d["s50"]=d.c.rolling(50).mean()
+    return h,d
+
+def run(h,d,cfg):
+    trades=[]; S=cfg["setups"]
+    for day in sorted(set(h.index.date)):
+        D=pd.Timestamp(day)
+        if D.weekday()>=5 or (D.weekday()==4 and day.day<=7): continue
+        prev=d.loc[:D-pd.Timedelta(days=1)]
+        if len(prev)<55: continue
+        y=prev.iloc[-1]; bars=h[h.index.date==day]; pre=bars[bars.index.hour<7]
+        if len(pre)==0 or not pre.atr.iloc[-1]>0: continue
+        A=pre.atr.iloc[-1]; sig=None; low_so_far=np.inf; high_so_far=-np.inf
+        for ts,b in bars.iterrows():
+            low_so_far=min(low_so_far,b.l); high_so_far=max(high_so_far,b.h)
+            ch=ts.hour+1
+            if ch<7 or ch>17: continue
+            p=h.iloc[h.index.get_loc(ts)-1]; c=[]
+            if "A" in S and (y.h-y.l)<=6*A:
+                if y.c>y.s20 and b.c>y.h and p.c<=y.h: c.append(1)
+                if y.c<y.s20 and b.c<y.l and p.c>=y.l: c.append(-1)
+            if "B" in S and not np.isnan(b.ctop):
+                if p.tk<=p.kj and b.tk>b.kj and b.c>b.ctop and b.c>b.c26: c.append(1)
+                if p.tk>=p.kj and b.tk<b.kj and b.c<b.cbot and b.c<b.c26: c.append(-1)
+            if "C" in S:
+                if y.c>y.s20>y.s50 and b.e20>b.e50 and p.c<p.e20 and b.c>b.e20: c.append(1)
+                if y.c<y.s20<y.s50 and b.e20<b.e50 and p.c>p.e20 and b.c<b.e20: c.append(-1)
+            if "S" in S:   # SMC: liquidity sweep of yesterday's low/high today, then break of structure (close beyond last 5-bar high/low)
+                if low_so_far<y.l and b.c>y.l and b.c>b.hh5 and p.c<=p.hh5: c.append(1)
+                if high_so_far>y.h and b.c<y.h and b.c<b.ll5 and p.c>=p.ll5: c.append(-1)
+            if "V" in S and not np.isnan(b.vwap) and not np.isnan(p.vwap):   # VWAP reclaim with the daily trend
+                if y.c>y.s20 and p.c<p.vwap and b.c>b.vwap: c.append(1)
+                if y.c<y.s20 and p.c>p.vwap and b.c<b.vwap: c.append(-1)
+            if "R" in S:   # RSI 30/70 reversal
+                if p.rsi<30<=b.rsi: c.append(1)
+                if p.rsi>70>=b.rsi: c.append(-1)
+            if "M" in S:   # MACD histogram crosses zero with the daily trend
+                if y.c>y.s20 and p.mh<=0<b.mh: c.append(1)
+                if y.c<y.s20 and p.mh>=0>b.mh: c.append(-1)
+            if "W" in S:   # Wyckoff-style spring/upthrust: sweep of the 20-bar range then close back inside
+                lo=h.l.iloc[max(0,h.index.get_loc(ts)-21):h.index.get_loc(ts)-1].min(); hi=h.h.iloc[max(0,h.index.get_loc(ts)-21):h.index.get_loc(ts)-1].max()
+                if b.l<lo and b.c>lo and b.c>b.o: c.append(1)
+                if b.h>hi and b.c<hi and b.c<b.o: c.append(-1)
+            if "X" in S or "N" in S:   # M / W pattern: two equal highs (lows) within 0.5 ATR, 5+ bars apart, in the last 40 bars; neckline = low (high) between
+                j=h.index.get_loc(ts); w=h.iloc[max(0,j-40):j]
+                if len(w)>=20:
+                    hv=w.h.values; lv=w.l.values; i1=int(np.argmax(hv[:-5])); i2=i1+5+int(np.argmax(hv[i1+5:])) if i1+5<len(hv) else None
+                    if i2 is not None and abs(hv[i1]-hv[i2])<=0.5*A:
+                        neck=lv[i1:i2+1].min()
+                        if "X" in S and b.l<neck and b.c>neck and abs(b.c-b.o)<=0.5*(b.h-b.l): c.append(1)      # trap: sweep under neckline, rejection -> BUY
+                        if "N" in S and b.c<neck and p.c>=neck: c.append(-1)                                     # textbook: sell neckline break
+                    i1=int(np.argmin(lv[:-5])) if len(lv)>5 else 0; i2=i1+5+int(np.argmin(lv[i1+5:])) if i1+5<len(lv) else None
+                    if len(w)>=20 and i2 is not None and abs(lv[i1]-lv[i2])<=0.5*A:
+                        neck=hv[i1:i2+1].max()
+                        if "X" in S and b.h>neck and b.c<neck and abs(b.c-b.o)<=0.5*(b.h-b.l): c.append(-1)
+                        if "N" in S and b.c>neck and p.c<=neck: c.append(1)
+            ok=[]
+            for dr in c:
+                if cfg.get("ext") and abs(b.c-b.e20)>cfg["ext"]*A: continue
+                if cfg.get("vwap_f") and not np.isnan(b.vwap) and (b.c-b.vwap)*dr<0: continue
+                if cfg.get("macd_f") and b.mh*dr<=0: continue
+                if cfg.get("poc_f") and not np.isnan(b.poc) and (b.c-b.poc)*dr<0: continue
+                if cfg.get("div_f") and ((dr==1 and b.bear_div) or (dr==-1 and b.bull_div)): continue
+                if cfg.get("rsi_f") and ((dr==1 and b.rsi>70) or (dr==-1 and b.rsi<30)): continue
+                if cfg.get("vol_f") and b.v < h.v.iloc[max(0,h.index.get_loc(ts)-20):h.index.get_loc(ts)].mean(): continue
+                ok.append(dr)
+            if ok: sig=(ts,ok[0],b.c); break
+        if not sig: continue
+        ts,dr,e=sig; st=1.5*A; sl=e-dr*st; tp=e+dr*2*st; R=None; last=e
+        for t2,b2 in bars[bars.index>ts].iterrows():
+            if t2.hour+1>20: break
+            if (b2.l<=sl) if dr==1 else (b2.h>=sl): R=-1.0; break
+            if (b2.h>=tp) if dr==1 else (b2.l<=tp): R=2.0; break
+            last=b2.c
+        if R is None: R=(last-e)*dr/st
+        trades.append({"d":str(day),"R":R-0.40/st})
+    return trades
+
+if __name__=="__main__":
+    h,d=prep(load()); split="2025-12-01"
+    out={"bars":len(h),"vol_zero_share":round(float((h.v<=0).mean()),3),"from":str(h.index[0]),"to":str(h.index[-1]),"split":split,"res":{}}
+    def go(name,cfg):
+        tr=run(h,d,cfg)
+        out["res"][name]={"all":stats(tr),"is":stats([t for t in tr if t["d"]<split]),"oos":stats([t for t in tr if t["d"]>=split]),
+                          "is2":stats([t for t in tr if t["d"]<"2025-06-01"]),"oos2":stats([t for t in tr if t["d"]>="2025-06-01"])}
+    live={"setups":"ABC","ext":1.5}
+    go("LIVE (ABC + no-chasing)",live)
+    for k,f in {"VWAP side filter":{"vwap_f":1},"MACD side filter":{"macd_f":1},"Volume POC side filter":{"poc_f":1},
+                "RSI divergence veto":{"div_f":1},"RSI 70/30 veto":{"rsi_f":1},"Volume above 20-bar avg":{"vol_f":1}}.items():
+        go("LIVE + "+k,{**live,**f})
+    names={"S":"SMC sweep + BOS","V":"VWAP reclaim","R":"RSI 30/70 reversal","M":"MACD zero cross","W":"Wyckoff spring/upthrust","X":"M/W trap (sweep neckline, reject)","N":"M/W textbook neckline break"}
+    for s,n in names.items():
+        go("ALONE "+n,{"setups":s}); go("ALONE "+n+" + no-chasing",{"setups":s,"ext":1.5})
+        go("LIVE + setup "+n,{"setups":"ABC"+s,"ext":1.5})
+    json.dump(out,open("research/result.json","w"),indent=1)
+    for k,v in out["res"].items(): print(k,v)
