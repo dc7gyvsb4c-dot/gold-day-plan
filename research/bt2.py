@@ -36,7 +36,7 @@ def prep(h):
         if top and c_[i-1]>o_[i-1] and c_[i]<o_[i] and o_[i]>=c_[i-1] and c_[i]<=o_[i-1]: es[i]=True
         if bot and c_[i-1]<o_[i-1] and c_[i]>o_[i] and o_[i]<=c_[i-1] and c_[i]>=o_[i-1]: eb[i]=True
     h["es"]=es; h["eb"]=eb
-    h.attrs["uni"]=unicorn(h)
+    h.attrs["uni"]=unicorn(h); extra(h)
     # RSI divergence over the last 20 bars: price higher high but RSI lower high (bearish), and the mirror
     ph=h.h.rolling(10).max(); pph=ph.shift(10); rh=h.rsi.rolling(10).max(); prh=rh.shift(10)
     pl=h.l.rolling(10).min(); ppl=pl.shift(10); rl=h.rsi.rolling(10).min(); prl=rl.shift(10)
@@ -104,6 +104,64 @@ def run_uni(h,tgt,own=True):
         trades.append({"d":str(day),"R":R-0.40/risk})
     return trades
 
+
+# Reels of 2 Dec 2026 (capital circle): fixed-rule versions, signal +1/-1 known at the bar close
+def extra(h):
+    n=len(h); o,c,hh,ll=h.o.values,h.c.values,h.h.values,h.l.values; e20,e50,A=h.e20.values,h.e50.values,h.atr.values
+    T=np.zeros(n,int); J=np.zeros(n,int); O=np.zeros(n,int); OF=np.zeros(n,int); K=np.zeros(n,int); F=np.zeros(n,int)
+    # T: trend pullback to the 50 EMA + engulfing on the EMA
+    for i in range(60,n):
+        up=e20[i]>e50[i] and e50[i]>e50[i-10]; dn=e20[i]<e50[i] and e50[i]<e50[i-10]
+        bull=c[i-1]<o[i-1] and c[i]>o[i] and c[i]>=o[i-1] and o[i]<=c[i-1]; bear=c[i-1]>o[i-1] and c[i]<o[i] and c[i]<=o[i-1] and o[i]>=c[i-1]
+        if up and bull and min(ll[i],ll[i-1])<=e50[i] and c[i]>e50[i]: T[i]=1
+        if dn and bear and max(hh[i],hh[i-1])>=e50[i] and c[i]<e50[i]: T[i]=-1
+    # K: NR7 on 1h, first close outside the NR7 bar within 6 bars
+    rg=hh-ll
+    for i in range(8,n):
+        if rg[i]<=rg[i-6:i].min():
+            for j in range(i+1,min(n,i+7)):
+                if c[j]>hh[i]: K[j]=K[j] or 1; break
+                if c[j]<ll[i]: K[j]=K[j] or -1; break
+    # F: fair value gap with the trend, entry when price returns to its middle and closes back out of the gap
+    for i in range(60,n):
+        big=abs(c[i-1]-o[i-1])>=1.0*A[i-1]
+        if big and ll[i]>hh[i-2] and e20[i]>e50[i]:
+            lo,hi=hh[i-2],ll[i]; mid=(lo+hi)/2
+            for j in range(i+1,min(n,i+13)):
+                if c[j]<lo: break
+                if ll[j]<=mid:
+                    if c[j]>mid: F[j]=F[j] or 1
+                    break
+        if big and hh[i]<ll[i-2] and e20[i]<e50[i]:
+            lo,hi=hh[i],ll[i-2]; mid=(lo+hi)/2
+            for j in range(i+1,min(n,i+13)):
+                if c[j]>hi: break
+                if hh[j]>=mid:
+                    if c[j]<mid: F[j]=F[j] or -1
+                    break
+    # J: Asia range (00-07 UTC), London fakes it (sweep of Asia low/high), buy/sell when a bar closes back over the daily open
+    # O / OF: New York opening range = the 1h bar that holds 9:30 New York time; O = close outside, OF = failed breakout faded
+    idx=h.index; et=idx.tz_convert("America/New_York"); day=np.array(idx.date)
+    starts=np.r_[0,np.flatnonzero(day[1:]!=day[:-1])+1,n]
+    for a,b in zip(starts[:-1],starts[1:]):
+        hrs=idx.hour[a:b]; asia=[k for k in range(a,b) if idx[k].hour<7]
+        if asia:
+            dop=o[a]; al=ll[asia].min(); ah=hh[asia].max(); swl=swh=False
+            for k in range(a,b):
+                if not (7<=idx[k].hour<=12): continue
+                swl=swl or ll[k]<al; swh=swh or hh[k]>ah
+                if swl and c[k]>dop and c[k-1]<=dop: J[k]=1
+                if swh and c[k]<dop and c[k-1]>=dop: J[k]=-1
+        r=[k for k in range(a,b) if et[k].hour==9]
+        if r:
+            r=r[0]; rh,rl=hh[r],ll[r]; done=False; brk=0
+            for k in range(r+1,min(b,r+4)):
+                if not done and c[k]>rh: O[k]=1; done=True; brk=1; continue
+                if not done and c[k]<rl: O[k]=-1; done=True; brk=-1; continue
+                if brk==1 and c[k]<rh: OF[k]=-1; break
+                if brk==-1 and c[k]>rl: OF[k]=1; break
+    h["sT"]=T; h["sJ"]=J; h["sO"]=O; h["sOF"]=OF; h["sK"]=K; h["sF"]=F
+
 def run(h,d,cfg):
     trades=[]; S=cfg["setups"]
     for day in sorted(set(h.index.date)):
@@ -158,6 +216,11 @@ def run(h,d,cfg):
                         neck=hv[i1:i2+1].max()
                         if "X" in S and b.h>neck and b.c<neck and abs(b.c-b.o)<=0.5*(b.h-b.l): c.append(-1)
                         if "N" in S and b.c>neck and p.c<=neck: c.append(1)
+            for key,col in (("T","sT"),("J","sJ"),("O","sO"),("Z","sOF"),("K","sK"),("F","sF")):
+                if key in S and b[col]!=0: c.append(int(b[col]))
+            if "Y" in S and (y.h-y.l)<=d.loc[:D-pd.Timedelta(days=1)].assign(r=lambda x:x.h-x.l).r.iloc[-7:].min()+1e-9:   # daily NR7: break of yesterday's NR7 range
+                if b.c>y.h and p.c<=y.h: c.append(1)
+                if b.c<y.l and p.c>=y.l: c.append(-1)
             if "U" in S:
                 u=h.attrs["uni"].get(h.index.get_loc(ts))
                 if u and ((b.c>u[3]) if u[0]==1 else (b.c<u[4])): c.append(u[0])
@@ -238,6 +301,22 @@ if __name__=="__main__":
         go2("ALONE Unicorn page exits (1.5 ATR, 2R)",run_uni(h,2,own=False))
         go("ALONE Unicorn via page rules",{"setups":"U"}); go("ALONE Unicorn + MACD",{"setups":"U","macd_f":1})
         go("LIVE + setup Unicorn",{"setups":"ABCU","ext":1.5})
+        json.dump(out,open("research/result.json","w"),indent=1); sys.exit(0)
+    if mode in ("reels","reels15"):
+        if mode=="reels15":
+            h15=yf.download("GC=F",period="60d",interval="15m",auto_adjust=False,progress=False)
+            if isinstance(h15.columns,pd.MultiIndex): h15.columns=h15.columns.get_level_values(0)
+            h15=h15[["Open","High","Low","Close","Volume"]].dropna(); h15.columns=["o","h","l","c","v"]; h15.index=pd.to_datetime(h15.index,utc=True)
+            h,_=prep(h15); out["bars"]=len(h); out["from"]=str(h.index[0]); out["to"]=str(h.index[-1]); go("LIVE (ABC + no-chasing)",live)
+        wk=max(1,(h.index[-1]-h.index[0]).days/7); out["weeks"]=round(wk,1)
+        names={"T":"Trend pullback to 50 EMA + engulfing","J":"Asia range + London Judas swing, close back over daily open","O":"NY opening range breakout",
+               "Z":"NY opening range failed breakout (fade)","K":"NR7 (1h) breakout","Y":"NR7 (daily) breakout","F":"FVG return to middle, with trend"}
+        for s_,nm in names.items():
+            go("ALONE "+nm,{"setups":s_}); go("ALONE "+nm+" + no-chasing",{"setups":s_,"ext":1.5})
+            go("LIVE + setup "+nm,{"setups":"ABC"+s_,"ext":1.5})
+        go("ALONE NY ORB + VWAP side",{"setups":"O","vwap_f":1})
+        go("LIVE 2/day",{**live,"maxday":2})
+        for k in out["res"]: out["res"][k]["per_week"]=round(out["res"][k]["all"].get("n",0)/wk,2)
         json.dump(out,open("research/result.json","w"),indent=1); sys.exit(0)
     if mode=="eng":
         for s_,n in {"G":"plain engulfing at 20-bar top/bottom","E":"VALID engulfing (close beyond it)","Q":"valid engulfing + retest"}.items():
