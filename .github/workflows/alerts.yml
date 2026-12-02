@@ -1,31 +1,42 @@
 name: phone-alerts
+# GitHub's scheduler never started this job, so it keeps itself alive instead:
+# one run checks the page every 5 minutes for about 5.5 hours, then starts the next run.
 on:
-  schedule:
-    - cron: "4,14,24,34,44,54 6-17 * * 1-5"
   workflow_dispatch:
     inputs:
       mode: {default: ''}
 permissions:
   contents: write
+  actions: write
 concurrency: {group: alerts, cancel-in-progress: false}
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
-      - name: last alert sent (kept on its own branch, not the page)
-        run: git fetch -q origin alert-state && git show origin/alert-state:last.txt > /tmp/last.txt || true
       - uses: actions/setup-node@v4
         with: {node-version: "20"}
       - run: npm i --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
       - run: python3 -m http.server 8000 >/dev/null 2>&1 &
-      - run: mkdir -p state && cp /tmp/last.txt state/last.txt 2>/dev/null || true; node alerts/notify.js "${{ inputs.mode }}"
-      - name: remember what was sent
+      - name: watch the page and send alerts
         run: |
-          [ -f state/last.txt ] || exit 0
-          cmp -s state/last.txt /tmp/last.txt && exit 0
-          cp state/last.txt /tmp/new.txt
           git config user.name alert-bot && git config user.email alert-bot@users.noreply.github.com
-          git checkout -q --orphan alert-state && git rm -rqf . && cp /tmp/new.txt last.txt
-          git add last.txt && git commit -qm "last alert" && git push -qf origin alert-state
+          mkdir -p state; git fetch -q origin alert-state 2>/dev/null && git show origin/alert-state:last.txt > state/last.txt 2>/dev/null || true
+          if [ "${{ inputs.mode }}" = "test" ]; then node alerts/notify.js test; exit 0; fi
+          end=$(( $(date +%s) + 330*60 ))
+          while [ $(date +%s) -lt $end ]; do
+            dow=$(date -u +%u); hr=$(date -u +%H)
+            if [ $dow -le 5 ] && [ $hr -ge 6 ] && [ $hr -le 17 ]; then
+              cp state/last.txt /tmp/before.txt 2>/dev/null || : > /tmp/before.txt
+              timeout 170 node alerts/notify.js || echo "check failed, retry next round"
+              if ! cmp -s state/last.txt /tmp/before.txt; then
+                ( cd /tmp && rm -rf st && mkdir st && cd st && git init -q && cp $GITHUB_WORKSPACE/state/last.txt last.txt && git add last.txt && git -c user.name=alert-bot -c user.email=alert-bot@users.noreply.github.com commit -qm "last alert" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:alert-state ) || true
+              fi
+            fi
+            sleep 300
+          done
+      - name: start the next run
+        if: always() && inputs.mode != 'test'
+        run: gh workflow run alerts.yml --ref main -R ${{ github.repository }} || curl -s -X POST -H "Authorization: Bearer ${{ github.token }}" -H "Accept: application/vnd.github+json" https://api.github.com/repos/${{ github.repository }}/actions/workflows/alerts.yml/dispatches -d '{"ref":"main"}'
+        env: {GH_TOKEN: "${{ github.token }}"}
