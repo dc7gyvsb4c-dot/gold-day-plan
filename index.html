@@ -94,7 +94,22 @@ td.n{text-align:right;white-space:nowrap}
 .tfb button{border:0;background:none;color:inherit;font:600 13px/1 system-ui,sans-serif;padding:7px 11px;border-radius:999px;cursor:pointer;min-width:38px}
 .tfb button[aria-pressed=true]{background:linear-gradient(180deg,#f0c75a,#c9971f);color:#1b1406}
 .tvfoot{display:flex;justify-content:flex-end;margin-top:6px}.tvfoot a{font-size:13px}
-#chart{display:block;width:100%;height:clamp(240px,42vw,380px)}
+#chart{display:block;width:100%;height:clamp(300px,58vh,560px)}
+.cptab{position:fixed;right:0;top:46%;z-index:900;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 7px;border:0;border-radius:12px 0 0 12px;background:linear-gradient(180deg,#f0c75a,#c9971f);color:#1b1406;font:700 12px "Instrument Sans",system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.35);cursor:pointer}
+.cptab span{writing-mode:vertical-rl;transform:rotate(180deg);letter-spacing:.06em}
+html.gone .cptab{display:none}
+.cpanel{position:fixed;inset:0;z-index:1000;perspective:1600px;background:rgba(0,0,0,.45)}
+.cpanel[hidden]{display:none}
+.cpage{position:absolute;inset:0;overflow:auto;background:var(--bg);color:var(--ink);padding:14px 14px 24px;transform-origin:0 50%;transform:rotateY(-92deg);transition:transform .55s cubic-bezier(.2,.8,.2,1),box-shadow .55s;box-shadow:-30px 0 60px rgba(0,0,0,.5)}
+.cpanel.open .cpage{transform:none;box-shadow:0 0 0 rgba(0,0,0,0)}
+@media (prefers-reduced-motion:reduce){.cpage{transition:none}}
+@media (min-width:900px){.cpage{left:auto;width:min(860px,92vw);border-left:1px solid var(--line)}}
+.cphead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.cphead h2{margin:0;font-size:19px}
+.cpx{border:1px solid var(--line);background:none;color:var(--ink);border-radius:999px;width:40px;height:40px;font-size:18px;cursor:pointer}
+.cpinfo{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 8px;font-size:14px}
+.cpbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+#tvbox2{height:calc(100vh - 150px);min-height:360px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
 #chart text{font:12px "Instrument Sans",system-ui,sans-serif;fill:var(--mut)}
 #gone{display:none}html.gone #gone{display:flex;position:fixed;inset:0;z-index:99999;background:#000;color:#777;align-items:center;justify-content:center;text-align:center;font:16px/1.5 system-ui,sans-serif;padding:24px}
 html.gone body>*:not(#gone){display:none!important}html.gone body::before,html.gone body::after{display:none}
@@ -160,6 +175,22 @@ input:focus,select:focus{outline:none;border-color:#c9971f;box-shadow:0 0 0 3px 
 })();
 </script>
 
+<button type="button" class="cptab" id="cptab" aria-controls="cpanel" aria-expanded="false">📈<span>CHART</span></button>
+<div class="cpanel" id="cpanel" hidden role="dialog" aria-modal="true" aria-label="Chart page">
+  <div class="cpage" id="cpage">
+    <div class="cphead"><h2>Gold chart</h2><div class="tfb" id="cpseg" role="group" aria-label="Chart view"><button type="button" data-cv="trade" aria-pressed="true">Trade map</button><button type="button" data-cv="tv" aria-pressed="false">TradingView</button></div><button type="button" class="cpx" id="cpx" aria-label="Close chart page">✕</button></div>
+    <div id="cptrade">
+      <div class="cpinfo" id="cpinfo"></div>
+      <svg id="chart" role="img" aria-label="1 hour gold candles with your trade marked"></svg>
+      <p class="note" id="clg"></p>
+      <div class="cpbtns"><button type="button" class="btn" id="cpsave">Save as photo</button><span class="note" id="cpmsg" aria-live="polite"></span></div>
+    </div>
+    <div id="cptv" hidden>
+      <div class="tfb" id="tfb2" role="group" aria-label="Chart timeframe" style="margin-bottom:10px;display:inline-flex"><button type="button" data-tf="5">5m</button><button type="button" data-tf="15">15m</button><button type="button" data-tf="60">1h</button><button type="button" data-tf="240">4h</button><button type="button" data-tf="D">1D</button></div>
+      <div id="tvbox2" class="tradingview-widget-container"></div>
+    </div>
+  </div>
+</div>
 <section class="band">
   <div class="wrap">
     <div class="top">
@@ -529,14 +560,21 @@ $('jb').addEventListener('click',async e=>{const c=e.target.closest('[data-close
   const id=b.dataset.del;if(col&&!id.startsWith('t')){try{await col.doc(id).delete()}catch(err){$('jerr').textContent='Could not delete.'}}else{trades=trades.filter(t=>t.id!==id);ls.set('gdp-trades',trades);const tb=ls.get('gdp-del',{});tb[id]=Date.now();ls.set('gdp-del',tb);cloudPush();renderJ()}});
 
 // ---------- chart ----------
-function drawChart(){drawLvl();const sv=$('chart');if(!sv||hBars.length<20)return;const W=sv.clientWidth||600,Hh=sv.clientHeight||300,pr=58,pt=8,pb=22;
+function cpTrades(){const op=trades.filter(t=>!R(t)&&t.entry>0&&t.sl>0).map(t=>({side:t.side,entry:t.entry,sl:t.sl,tp:tpOf(t),lots:t.lots,k:'Your trade'}));
+  if(op.length)return op;const e=+$('ent').value,sl=parseFloat($('tSl').textContent),tp=parseFloat($('tTp').textContent),l=parseFloat($('tLots').textContent);
+  return e>0&&sl>0&&tp>0?[{side:$('side').value,entry:e,sl,tp,lots:l||0,k:'Ticket plan'}]:[]}
+function drawChart(){drawLvl();const sv=$('chart');if(!sv||$('cpanel').hidden)return;
+  const tz=cpTrades();$('cpinfo').innerHTML=tz.length?tz.map(t=>`<span><b class="${t.side==='SELL'?'neg':'pos'}">${esc(t.k)}: ${esc(t.side)} ${f2(t.lots)} lot</b></span><span>Entry <b>${f2(t.entry)}</b></span><span class="neg">Stop ${f2(t.sl)}</span><span class="pos">Target ${f2(t.tp)} (2R)</span>`).join(''):'<span class="note">No trade yet. Fill the ticket (or wait for a signal) and it is marked here.</span>';
+  if(hBars.length<20){sv.innerHTML='';$('clg').textContent='Chart shows once live candles load.';return}const W=sv.clientWidth||600,Hh=sv.clientHeight||300,pr=58,pt=8,pb=22;
   const b=hBars.slice(-48),e20=emaA(hBars.map(x=>x.c),20).slice(-48);
   const lv=[];if(chartLv.pdh)lv.push({v:chartLv.pdh,c:'var(--gold)',l:'Y high',d:'2 4'},{v:chartLv.pdl,c:'var(--gold)',l:'Y low',d:'2 4'});
-  trades.filter(t=>!R(t)&&t.entry>0&&t.sl>0).forEach(t=>lv.push({v:t.entry,c:'var(--ink)',l:'Entry'},{v:t.sl,c:'var(--sell)',l:'Stop',d:'6 4'},{v:tpOf(t),c:'var(--buy)',l:'Target',d:'6 4'}));
+  tz.forEach(t=>lv.push({v:t.entry,c:'var(--ink)',l:'Entry'},{v:t.sl,c:'var(--sell)',l:'Stop',d:'6 4'},{v:t.tp,c:'var(--buy)',l:'Target',d:'6 4'}));
   let lo=Math.min(...b.map(x=>x.l)),hi=Math.max(...b.map(x=>x.h));lv.forEach(x=>{lo=Math.min(lo,x.v);hi=Math.max(hi,x.v)});const pad=(hi-lo)*.06||1;lo-=pad;hi+=pad;
   const Y=v=>pt+(hi-v)/(hi-lo)*(Hh-pt-pb),cw=(W-pr)/b.length,X=i=>i*cw+cw/2;let g='';
   const step=Math.pow(10,Math.floor(Math.log10((hi-lo)/4))),st=[1,2,5,10].map(m=>m*step).find(s=>(hi-lo)/s<=6);
   for(let v=Math.ceil(lo/st)*st;v<hi;v+=st)g+=`<line x1="0" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/>`+(livePx!=null&&Math.abs(Y(v)-Y(livePx))<16?'':`<text x="${W-pr+6}" y="${Y(v)+4}">${v.toFixed(st<1?1:0)}</text>`);
+  tz.forEach(t=>{const x0=X(Math.max(0,b.length-8))-cw/2,w=W-pr-x0,ye=Y(t.entry);
+    g+=`<rect x="${x0}" y="${Math.min(ye,Y(t.tp))}" width="${w}" height="${Math.abs(Y(t.tp)-ye)}" fill="var(--buy)" opacity=".16"/><rect x="${x0}" y="${Math.min(ye,Y(t.sl))}" width="${w}" height="${Math.abs(Y(t.sl)-ye)}" fill="var(--sell)" opacity=".16"/>`});
   b.forEach((x,i)=>{const h=new Date(x.t+KSA*3600e3).getUTCHours();if(h%(W<600?12:6)===0&&X(i)>18)g+=`<text x="${X(i)}" y="${Hh-6}" text-anchor="middle">${String(h).padStart(2,'0')}:00</text>`;
     const up=x.c>=x.o,col=up?'var(--buy)':'var(--sell)',y1=Y(Math.max(x.o,x.c)),y2=Y(Math.min(x.o,x.c));
     g+=`<line x1="${X(i)}" x2="${X(i)}" y1="${Y(x.h)}" y2="${Y(x.l)}" stroke="${col}"/><rect x="${X(i)-cw*.35}" y="${y1}" width="${Math.max(1,cw*.7)}" height="${Math.max(1,y2-y1)}" fill="${col}"/>`});
@@ -544,7 +582,7 @@ function drawChart(){drawLvl();const sv=$('chart');if(!sv||hBars.length<20)retur
   const used=[];lv.sort((a,b)=>b.v-a.v).forEach(x=>{const y=Y(x.v);let ty=y-4;if(used.some(u=>Math.abs(u-ty)<14))ty=y+14;if(used.some(u=>Math.abs(u-ty)<14))ty=null;
     g+=`<line x1="0" x2="${W-pr}" y1="${y}" y2="${y}" stroke="${x.c}" stroke-width="1.5" ${x.d?`stroke-dasharray="${x.d}"`:''}/>`+(ty!=null?`<text x="4" y="${ty}" style="fill:${x.c}">${x.l} ${x.v.toFixed(2)}</text>`:'');if(ty!=null)used.push(ty)});
   if(livePx!=null){const y=Y(livePx);g+=`<line x1="0" x2="${W-pr}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-dasharray="1 3"/><rect x="${W-pr+1}" y="${y-10}" width="${pr-2}" height="20" rx="4" fill="var(--ink)"/><text x="${W-pr+6}" y="${y+4}" style="fill:var(--bg);stroke:none;font-weight:600">${livePx.toFixed(2)}</text>`}
-  sv.setAttribute('viewBox',`0 0 ${W} ${Hh}`);sv.innerHTML=g;$('clg').textContent='Gold line = EMA20';}
+  sv.setAttribute('viewBox',`0 0 ${W} ${Hh}`);sv.innerHTML=g;$('clg').textContent='1h candles, Saudi time. Gold line = EMA 20. Green box = target zone, red box = stop zone. Dotted = live price.';}
 function drawLvl(){const el=$('lvl');if(!el)return;$('mt5row').hidden=!!$('tdkey').value.trim();
   const op=trades.filter(t=>!R(t)&&t.entry>0&&t.sl>0);if(!op.length||livePx==null){el.innerHTML='';return}
   el.innerHTML=op.map(t=>{const sell=t.side==='SELL',tp=tpOf(t),toSl=Math.abs(t.sl-livePx),toTp=Math.abs(tp-livePx),f=R(t,livePx);
@@ -673,16 +711,44 @@ function wsOpen(){if(!('WebSocket' in window)||!$('lauto').checked)return;const 
   ws.onclose=()=>{ws=null;wsTry++;if(wsTry<20)setTimeout(wsOpen,Math.min(30000,2000*wsTry))};}
 wsOpen();
 const TFK='gdp-tf';let tvTf=ls.get(TFK,'15');if(!['5','15','60','240','D'].includes(tvTf))tvTf='15';
-function tfMark(){document.querySelectorAll('#tfb button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tf===tvTf)))}
-$('tfb').addEventListener('click',e=>{const b=e.target.closest('[data-tf]');if(!b||b.dataset.tf===tvTf)return;tvTf=b.dataset.tf;ls.set(TFK,tvTf);tfMark();tvLoad()});tfMark();
-function tvLoad(){const box=$('tvbox');if(!box)return;box.style.height='';box.innerHTML='<div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div>';const dark=document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);
+function tfMark(){document.querySelectorAll('#tfb button,#tfb2 button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tf===tvTf)))}
+['tfb','tfb2'].forEach(id=>$(id).addEventListener('click',e=>{const b=e.target.closest('[data-tf]');if(!b||b.dataset.tf===tvTf)return;tvTf=b.dataset.tf;ls.set(TFK,tvTf);tfMark();tvLoad();if(!$('cptv').hidden)tvLoad('tvbox2')}));tfMark();
+function tvLoad(id){const box=$(id||'tvbox');if(!box)return;box.style.height='';box.innerHTML='<div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div>';const dark=document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);
   const sc=document.createElement('script');sc.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';sc.async=true;
   sc.text=JSON.stringify({autosize:true,symbol:'OANDA:XAUUSD',interval:tvTf,timezone:'Asia/Riyadh',theme:dark?'dark':'light',style:'1',locale:'en',allow_symbol_change:false,hide_top_toolbar:true,hide_side_toolbar:true,save_image:false,withdateranges:false,calendar:false,hide_volume:true,support_host:'https://www.tradingview.com',backgroundColor:dark?'rgba(7,9,13,1)':'rgba(255,255,255,1)'});
   sc.onerror=()=>{box.style.height='auto';box.innerHTML='<p class="note" style="padding:12px">TradingView chart could not load on this network. The live price and your trade line below still work.</p>'};box.appendChild(sc)}
 tvLoad();
+// ---------- chart page: slides in like turning a notebook page ----------
+let cpLast=null;
+function cpOpen(){const p=$('cpanel');cpLast=document.activeElement;p.hidden=false;$('cptab').setAttribute('aria-expanded','true');document.body.style.overflow='hidden';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{p.classList.add('open');drawChart();$('cpx').focus()}))}
+function cpClose(){const p=$('cpanel');if(p.hidden)return;p.classList.remove('open');$('cptab').setAttribute('aria-expanded','false');document.body.style.overflow='';
+  const done=()=>{if(!p.classList.contains('open'))p.hidden=true};setTimeout(done,matchMedia('(prefers-reduced-motion: reduce)').matches?0:560);if(cpLast&&cpLast.focus)cpLast.focus()}
+$('cptab').addEventListener('click',cpOpen);$('cpx').addEventListener('click',cpClose);
+$('cpanel').addEventListener('click',e=>{if(e.target===$('cpanel'))cpClose()});
+addEventListener('keydown',e=>{if(e.key==='Escape')cpClose()});
+$('cpseg').addEventListener('click',e=>{const b=e.target.closest('[data-cv]');if(!b)return;const tv=b.dataset.cv==='tv';
+  $('cpseg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('cptv').hidden=!tv;$('cptrade').hidden=tv;
+  if(tv){if(!$('tvbox2').firstChild)tvLoad('tvbox2')}else drawChart()});
+async function cpPhoto(){const sv=$('chart');if(!sv||!sv.firstChild)throw new Error('Chart not ready yet');
+  const pb=document.createElement('i');sv.parentNode.appendChild(pb);const rc=k=>{pb.style.color=`var(${k})`;return getComputedStyle(pb).color},cv=v=>v.replace(/var\((--[a-z]+)\)/g,(m,k)=>rc(k));
+  const vb=sv.viewBox.baseVal,W=vb.width,H=vb.height,top=54,cl=sv.cloneNode(true),src=sv.querySelectorAll('*'),dst=cl.querySelectorAll('*');
+  dst.forEach((n,i)=>{const c=getComputedStyle(src[i]);['fill','stroke'].forEach(a=>{const v=n.getAttribute(a);if(v)n.setAttribute(a,cv(v))});
+    if(n.tagName==='text'){n.setAttribute('style',`fill:${c.fill};font:${c.fontWeight} ${c.fontSize} system-ui,sans-serif`)}});
+  const bg=rc('--bg'),ink=rc('--ink'),mut=rc('--mut');pb.remove();
+  const info=$('cpinfo').innerText.replace(/\s+/g,' ').replace(/ Entry/,' · Entry').replace(/ Stop/,' · Stop').replace(/ Target/,' · Target').trim(),when=new Date(Date.now()+KSA*3600e3).toISOString().slice(0,16).replace('T',' ');
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H+top}" viewBox="0 0 ${W} ${H+top}"><rect width="100%" height="100%" fill="${bg}"/><text x="8" y="20" style="fill:${ink};font:700 15px system-ui,sans-serif">XAU/USD 1h · ${esc(when)} Saudi</text><text x="8" y="42" style="fill:${mut};font:12px system-ui,sans-serif" textLength="${Math.min(W-16,info.length*6.4)}" lengthAdjust="spacingAndGlyphs">${esc(info.slice(0,140))}</text><g transform="translate(0 ${top})">${cl.innerHTML}</g></svg>`;
+  const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await img.decode();
+  const k=2,c=document.createElement('canvas');c.width=W*k;c.height=(H+top)*k;const x=c.getContext('2d');x.scale(k,k);x.drawImage(img,0,0);
+  return await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('Could not make the photo')),'image/png'))}
+$('cpsave').addEventListener('click',async()=>{const m=$('cpmsg');m.textContent='Making photo…';
+  try{const b=await cpPhoto(),name='gold-trade-'+today()+'.png',f=new File([b],name,{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Gold trade'});m.textContent='Shared.';return}catch(e){if(e&&e.name==='AbortError'){m.textContent='';return}}}
+    const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);m.textContent='Photo saved.'}
+  catch(e){m.textContent=(e&&e.message)||'Could not make the photo.'}});
 const TK='gdp-theme';function setTheme(t,reload){if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;document.querySelectorAll('.thm button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.th===t)));if(reload)tvLoad()}
 setTheme(ls.get(TK,'auto'),false);
-document.querySelector('.thm').addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(!b)return;ls.set(TK,b.dataset.th);setTheme(b.dataset.th,true)});
+document.querySelector('.thm').addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(!b)return;ls.set(TK,b.dataset.th);setTheme(b.dataset.th,true);if(!$('cptv').hidden)tvLoad('tvbox2')});
 setInterval(()=>{if(pendRaw!=null&&Date.now()-lastDraw>=250&&ws&&ws.readyState===1){lastDraw=Date.now();if(applyRaw(pendRaw))heavy()}},1000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!ws){wsTry=0;wsOpen()}});
 $('lauto').addEventListener('change',()=>{if($('lauto').checked){if(!ws){wsTry=0;wsOpen()}}else if(ws){wsTry=99;ws.close()}});
