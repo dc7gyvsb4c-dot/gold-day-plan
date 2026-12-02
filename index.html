@@ -544,7 +544,7 @@ function ticket(){const atr=+$('atr').value,ent=+$('ent').value,bal=+$('bal').va
   if(!(atr>0&&ent>0&&bal>0&&rk>0)){['tLots','tSl','tTp','tRisk','tWin'].forEach(k=>$(k).textContent='–');$('tStreak').textContent='';$('tSum').textContent='Needs the 1h ATR, an entry price, balance and risk %.';$('tWarn').textContent='';return}
   const stop=1.5*atr,risk=bal*rk/100,raw=risk/(stop*100),lots=Math.floor(raw*100+1e-9)/100;
   $('tSl').textContent=f2(ent-dir*stop);$('tTp').textContent=f2(ent+dir*2*stop);$('tLots').textContent=lots>0?lots.toFixed(2):'0.00';
-  const real=lots*stop*100;$('tRisk').textContent=money(real)+` (${f2(real/bal*100)}%)`;$('tWin').textContent=money(real*2);$('tStreak').textContent=lots>0?`Bad-run check: if the next 5 trades all hit the stop at this size, you lose ${money(real*5)} (${f2(real*5/bal*100)}% of balance).`+(real*5/bal>.1?' That is more than 10 %. Use a smaller risk.':' Fine.'):'';
+  const real=lots*stop*100;$('tRisk').textContent=money(real)+` (${f2(real/bal*100)}%)`;$('tWin').textContent=money(real*2);$('tStreak').textContent=lots>0?`Bad-run check: if the next 5 trades all hit the stop at this size, you lose ${money(real*5)} (${f2(real*5/bal*100)}% of balance).`+(real*5/bal>.1?' That is more than 10 %. Use a smaller risk.':' Fine.')+(()=>{try{const w=winRun(trades);return w.n>=3?` You won your last ${w.n} trades. Keep this same size and the stop in MT5. Raising size after a win streak is how accounts blow up.`:''}catch(e){return ''}})():'';
   $('tSum').textContent=(auto?`Auto risk ${rk}% (1% normally, up to 2% only if needed for 0.01 lot). `:'')+`${money(risk)} allowed ÷ ($${f2(stop)} stop × $100 per $1 per lot) = ${raw.toFixed(3)} → ${lots.toFixed(2)} lot. 0.01 lot = $1 per $1 move.`;
   $('tWarn').textContent=lots<.01?`Too small for 0.01 lot: 0.01 lot would risk ${money(stop)} (${f2(stop/bal*100)}% of balance). Skip, or wait for a smaller ATR.`:rk>2?'Risk above 2 % per trade is how accounts blow up.':'';$('rk').placeholder=auto?'Auto · '+rk+'%':'Auto';}
 function all(){plan();ticket();save()}
@@ -591,6 +591,9 @@ function renderJ(){const rows=[...trades].sort((a,b)=>(b.date||'').localeCompare
   const td=rows.filter(t=>t.date===today()).length;
   $('stats').innerHTML=[['Closed trades',res.length,''],['Win rate',res.length?Math.round(w/res.length*100)+'%':'–',''],['Average R',res.length?f2(tr/res.length):'–',cls(tr)],['Total P/L',res.length?money(pl):'–',cls(pl)],['Open P/L (live)',op.length?money(opl):(rows.some(t=>!R(t))?'no price':'–'),cls(opl)],['Today',`${td} / 2`,dayDone()?'neg':'']].map(([a,b,c])=>`<div class="st"><span>${a}</span><b class="${c}">${esc(b)}</b></div>`).join('');
   sigVeto();renderWhy();renderPerf();tick();}
+// win streak: wins in a row among the latest closed trades (before time 'upto' if given)
+function winRun(all,upto){const c=all.filter(x=>{const q=R(x);return q&&isFinite(q.pl)&&x.exit!=null&&x.exit!==''&&(upto==null||(x.created||0)<upto)}).sort((a,b)=>(b.closedAt||b.created||0)-(a.closedAt||a.created||0));
+  let n=0;for(const x of c){if(R(x).pl>0)n++;else break}return {n,lots:c.slice(0,n).map(x=>+x.lots||0)}}
 // ---------- why did it lose: checks each losing trade against the plan's rules ----------
 function whyLost(t,all,deepOk){const why=[],r=R(t);if(!r||!(r.pl<0))return why;
   const at=t.created?new Date(t.created+KSA*3600e3):null,hm=at?at.getUTCHours()+at.getUTCMinutes()/60:null;
@@ -599,6 +602,8 @@ function whyLost(t,all,deepOk){const why=[],r=R(t);if(!r||!(r.pl<0))return why;
   const same=all.filter(x=>x.date===t.date&&x.id!==t.id&&(x.created||0)<(t.created||0));
   if(same.some(x=>{const q=R(x);return q&&q.pl<0}))why.push('It came after a loss the same day. Second trades after a loss are often revenge trades. The plan says: a loss and a clean setup only.');
   if(same.length>=2)why.push(`It was trade number ${same.length+1} that day. The plan allows 2 at most.`);
+  {const w=winRun(all.filter(x=>x.id!==t.id),t.created||Date.now()),avg=w.lots.reduce((a,b)=>a+b,0)/(w.lots.length||1);
+   if(w.n>=3&&avg>0&&(+t.lots||0)>1.3*avg)why.push(`It came after ${w.n} wins in a row, and the lot (${t.lots}) was ${f2(t.lots/avg)}× your size in those wins. Sizing up after a win streak is the classic account killer. Keep the same size.`)}
   const bal=+$('bal').value||0,risk=Math.abs(t.entry-t.sl)*t.lots*100;
   if(bal>0&&risk/bal>0.021)why.push(`Money at risk was ${money(risk)}, about ${(risk/bal*100).toFixed(1)}% of your ${money(bal)} balance. The plan caps it at 2%. Use a smaller lot.`);
   const atr=+$('atr').value;if(!deepOk&&atr>0&&Math.abs(t.entry-t.sl)<atr*0.9)why.push(`Stop was only ${f2(Math.abs(t.entry-t.sl))} away, under 1 × ATR (${f2(atr)} now). Normal noise can hit a stop that tight. The plan uses 1.5 × ATR.`);
