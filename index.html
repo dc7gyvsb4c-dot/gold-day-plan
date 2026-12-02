@@ -346,7 +346,7 @@ html #livep .v,html #shist details,html #lsig .v,html .tvq{background:rgba(255,2
       <div class="top" style="align-items:center">
         <div><span class="note">Live XAU/USD</span><div><b id="lpx" style="font:800 40px/1.1 'Sofia Sans Condensed',sans-serif">–</b> <span id="lchg" style="font-weight:600"></span> <span class="note" id="ltick"></span></div><span class="note" id="lsrc">Connecting…</span><div class="err" id="lstale" aria-live="polite"></div></div>
         <div class="actions" style="margin:0;align-items:center"><button class="btn" type="button" id="lgo">Auto-fill live</button><label class="note" style="margin:0"><input type="checkbox" id="lauto" checked style="width:auto;min-height:0;margin-right:6px">Auto-refresh</label><label class="note" style="margin:0"><input type="checkbox" id="lprac" style="width:auto;min-height:0;margin-right:6px;accent-color:#e9b949">Practice mode (demo)</label></div>
-      <p class="note" id="pracnote" hidden style="margin:8px 0 0"><b class="warn">Practice mode is on: for your demo account only.</b> Same A/B/C rules and no-chasing, but on 15-minute candles, up to 2 trades a day, stop 1.5 × 15m ATR, target 2R. Checked on the last 10 weeks only (that is all the 15m history Yahoo keeps): 4.2 trades a week, 57 % wins, +0.57R a trade, worst losing run 4.1R. That is a short, lucky-looking sample, so it is for practice, not proof. Real money stays on the normal 1h plan: switch this off for real trades.</p>
+      <p class="note" id="pracnote" hidden style="margin:8px 0 0"><b class="warn">Practice mode is on: for your demo account only.</b> 15-minute candles, A/B/C plus 3 extra setups (50 EMA pullback + engulfing, NR7 breakout, FVG return), no-chasing kept. Up to 4 trades a day, the next one only after the last one closed. Small and quick: stop 1 × 15m ATR, target 1R (same size as the stop). Checked on the last 10 weeks of real 15m gold (all the 15m history Yahoo keeps): about 3 trades a day, 59 % wins, +0.14R a trade, worst losing run 8R. A short sample, so it is for practice and finding mistakes, not proof. Real money stays on the normal 1h plan: switch this off for real trades.</p>
       </div>
       <div id="mtf" class="mtf" aria-live="polite"></div>
       <div id="shist"></div>
@@ -354,7 +354,7 @@ html #livep .v,html #shist details,html #lsig .v,html .tvq{background:rgba(255,2
       <div id="gopop" class="gopop" hidden role="dialog" aria-modal="true" aria-labelledby="goh"><div class="gocard">
         <h3 id="goh">Trade is OK now</h3><span id="goside" class="gside"></span>
         <div id="gotxt" style="margin-bottom:10px"></div>
-        <dl><dt>Entry</dt><dd id="goent"></dd><dt>Stop loss</dt><dd id="gosl"></dd><dt>Take profit (2R)</dt><dd id="gotp"></dd><dt>Volume</dt><dd id="golot"></dd></dl>
+        <dl><dt>Entry</dt><dd id="goent"></dd><dt>Stop loss</dt><dd id="gosl"></dd><dt id="gotpl">Take profit (2R)</dt><dd id="gotp"></dd><dt>Volume</dt><dd id="golot"></dd></dl>
         <p class="gnote">All safety checks pass: not chasing, no news window, no break needed, daily stop not hit, live price fresh. You place the order yourself in MT5. If price has already run far, skip it.</p>
         <div class="gbtn"><button class="btn" id="gogo" type="button">Show ticket</button><button class="btn ghost" id="gox" type="button">Close</button></div>
       </div></div>
@@ -417,7 +417,7 @@ html #livep .v,html #shist details,html #lsig .v,html .tvq{background:rgba(255,2
         <dt>Symbol</dt><dd>XAUUSD · market</dd>
         <dt>Volume</dt><dd><span class="lots" id="tLots">–</span> lot</dd>
         <dt>Stop loss</dt><dd id="tSl">–</dd>
-        <dt>Take profit (2R)</dt><dd id="tTp">–</dd>
+        <dt id="tTpl">Take profit (2R)</dt><dd id="tTp">–</dd>
         <dt>Money at risk</dt><dd id="tRisk">–</dd>
         <dt>If target hits</dt><dd id="tWin">–</dd>
         <dt>Close by</dt><dd>23:00 Saudi if neither hits</dd>
@@ -540,12 +540,13 @@ function plan(){const n=k=>$(k).value===''?NaN:+$(k).value;const pc=n('pc'),s20=
   const auto=blocked||wide?null:(up?'BUY':'SELL');if(auto&&auto!==lastAuto){$('side').value=auto;if(($('ent').value===''||$('ent').dataset.auto==='1')&&!($('ent').dataset.live==='1'&&livePx!=null)){$('ent').value=up?pdh:pdl;$('ent').dataset.auto='1'}}lastAuto=auto;
   return{atr};}
 function ticket(){const atr=(pracOn()&&pAtr>0)?pAtr:+$('atr').value,ent=+$('ent').value,bal=+$('bal').value,side=$('side').value,dir=side==='BUY'?1:-1;let rk=+$('rk').value;const auto=!(rk>0);
-  if(auto&&atr>0&&bal>0){rk=[1,1.5,2].find(r=>Math.floor(bal*r/100/(1.5*atr*100)*100+1e-9)>=1)||2}
+  const pm=pracOn()&&pAtr>0,sm=pm?pCfg().stop:1.5,tg=pm?pCfg().tgt:2;$('tTpl').textContent=`Take profit (${tg}R)`;
+  if(auto&&atr>0&&bal>0){rk=[1,1.5,2].find(r=>Math.floor(bal*r/100/(sm*atr*100)*100+1e-9)>=1)||2}
   $('tSide').textContent=side;$('tSide').className='side '+(side==='BUY'?'pos':'neg');
   if(!(atr>0&&ent>0&&bal>0&&rk>0)){['tLots','tSl','tTp','tRisk','tWin'].forEach(k=>$(k).textContent='–');$('tStreak').textContent='';$('tSum').textContent='Needs the 1h ATR, an entry price, balance and risk %.';$('tWarn').textContent='';return}
-  const stop=1.5*atr,risk=bal*rk/100,raw=risk/(stop*100),lots=Math.floor(raw*100+1e-9)/100;
-  $('tSl').textContent=f2(ent-dir*stop);$('tTp').textContent=f2(ent+dir*2*stop);$('tLots').textContent=lots>0?lots.toFixed(2):'0.00';
-  const real=lots*stop*100;$('tRisk').textContent=money(real)+` (${f2(real/bal*100)}%)`;$('tWin').textContent=money(real*2);$('tStreak').textContent=lots>0?`Bad-run check: if the next 5 trades all hit the stop at this size, you lose ${money(real*5)} (${f2(real*5/bal*100)}% of balance).`+(real*5/bal>.1?' That is more than 10 %. Use a smaller risk.':' Fine.')+(()=>{try{const w=winRun(trades);return w.n>=3?` You won your last ${w.n} trades. Keep this same size and the stop in MT5. Raising size after a win streak is how accounts blow up.`:''}catch(e){return ''}})():'';
+  const stop=sm*atr,risk=bal*rk/100,raw=risk/(stop*100),lots=Math.floor(raw*100+1e-9)/100;
+  $('tSl').textContent=f2(ent-dir*stop);$('tTp').textContent=f2(ent+dir*tg*stop);$('tLots').textContent=lots>0?lots.toFixed(2):'0.00';
+  const real=lots*stop*100;$('tRisk').textContent=money(real)+` (${f2(real/bal*100)}%)`;$('tWin').textContent=money(real*tg);$('tStreak').textContent=lots>0?`Bad-run check: if the next 5 trades all hit the stop at this size, you lose ${money(real*5)} (${f2(real*5/bal*100)}% of balance).`+(real*5/bal>.1?' That is more than 10 %. Use a smaller risk.':' Fine.')+(()=>{try{const w=winRun(trades);return w.n>=3?` You won your last ${w.n} trades. Keep this same size and the stop in MT5. Raising size after a win streak is how accounts blow up.`:''}catch(e){return ''}})():'';
   $('tSum').textContent=(auto?`Auto risk ${rk}% (1% normally, up to 2% only if needed for 0.01 lot). `:'')+`${money(risk)} allowed ÷ ($${f2(stop)} stop × $100 per $1 per lot) = ${raw.toFixed(3)} → ${lots.toFixed(2)} lot. 0.01 lot = $1 per $1 move.`;
   $('tWarn').textContent=lots<.01?`Too small for 0.01 lot: 0.01 lot would risk ${money(stop)} (${f2(stop/bal*100)}% of balance). Skip, or wait for a smaller ATR.`:rk>2?'Risk above 2 % per trade is how accounts blow up.':'';$('rk').placeholder=auto?'Auto · '+rk+'%':'Auto';}
 function all(){plan();ticket();save()}
@@ -796,7 +797,7 @@ function sigHist(dB,hB,now){const H=3600e3,D=864e5,rows=[];const t0=Math.floor(h
     rows.push({day,txt:`${g.s} ${g.side} at ${f2(en)} · ${how}`,r:res})}
   const done=rows.filter(x=>x.r!=null),tot=done.reduce((a,x)=>a+x.r,0),w=done.filter(x=>x.r>0).length;
   $('shist').innerHTML=rows.length?`<details class="v" style="display:block;margin-top:12px"><summary><b>System check: last ${rows.length} trading days</b> · ${done.length?`${done.length} signal${done.length>1?'s':''}, ${w} won (${Math.round(w/done.length*100)}%), ${tot>=0?'+':''}${f2(tot)}R`:'no closed signals'}</summary><div class="scroll"><table style="margin-top:6px"><tbody>${rows.map(x=>`<tr><td class="n">${esc(x.day)}</td><td>${esc(x.txt)}</td><td class="n ${x.r>0?'pos':x.r<0?'neg':''}">${x.r==null?'':(x.r>0?'+':'')+f2(x.r)+'R'}</td></tr>`).join('')}</tbody></table></div><p class="note">What the plan's own rules (stop 1.5 × ATR, target 2R, close 23:00) would have done on real candles, whether you traded or not. Up to 40 trading days with today's rules (including no-chasing), so it shows how the system is behaving lately. It is a small sample, not a promise.</p></details>`:''}
-function findSig(b,v,t07,dur=3600e3,from=0){const out=[],c=b.map(x=>x.c),e20=emaA(c,20),e50=emaA(c,50),t17=t07+10*3600e3;
+function findSig(b,v,t07,dur=3600e3,from=0,X=null){const out=[],c=b.map(x=>x.c),e20=emaA(c,20),e50=emaA(c,50),t17=t07+10*3600e3;
   const tk=b.map((x,i)=>hhll(b,i,9)),kj=b.map((x,i)=>hhll(b,i,26));
   const up=v.pc>v.s20,wide=(v.pdh-v.pdl)>6*v.atr,dUp=v.pc>v.s20&&v.s20>v.s50,dDn=v.pc<v.s20&&v.s20<v.s50;
   for(let i=27;i<b.length;i++){const ct=b[i].t+dur;if(ct<=t07||ct>t17||ct<=from)continue;const n0=out.length;
@@ -806,19 +807,36 @@ function findSig(b,v,t07,dur=3600e3,from=0){const out=[],c=b.map(x=>x.c),e20=ema
     if(i>=78){const sa=(tk[i-26]+kj[i-26])/2,sb=hhll(b,i-26,52),top=Math.max(sa,sb),bot=Math.min(sa,sb);
       if(tk[i-1]<=kj[i-1]&&tk[i]>kj[i]&&c[i]>top&&c[i]>c[i-26])out.push({s:'B Ichimoku',side:'BUY',i});
       if(tk[i-1]>=kj[i-1]&&tk[i]<kj[i]&&c[i]<bot&&c[i]<c[i-26])out.push({s:'B Ichimoku',side:'SELL',i});}
+    if(X)[['T','T 50 EMA pullback'],['K','K NR7 breakout'],['F','F FVG return']].forEach(([k,n])=>{if(X[k][i])out.push({s:n,side:X[k][i]>0?'BUY':'SELL',i})});
     // no chasing (tested): skip a setup when the close is more than 1.5 x ATR away from the 1h EMA 20
     if(out.length>n0&&v.atr>0&&Math.abs(c[i]-e20[i])>1.5*v.atr){out.skip={...out[n0],far:Math.abs(c[i]-e20[i]),t:b[i].t+dur};out.length=n0}
     if(out.length)break;}
   return out}
-// Practice mode (demo): same rules on 15m candles, 2 trades a day max
+// Practice mode (demo): 15m candles, A/B/C + T/K/F, up to 4 trades a day, stop 1 x 15m ATR, target 1R (tested on 10 weeks of 15m gold)
+function pCfg(){return{stop:1,tgt:1,max:4}}
 var pAtr=0;function pracOn(){const e=document.getElementById('lprac');return !!(e&&e.checked)}
-async function pracRun(vals,t07,now){const Q=await bars('15m',400),d=Q.b.filter(x=>x.t+900e3<=now),pre=d.filter(x=>x.t+900e3<=t07);
+// extra practice setups, same rules as research/bt2.py extra(): T 50 EMA pullback + engulfing, K NR7 breakout, F fair value gap return
+function pExtra(b){const n=b.length,o=b.map(x=>x.o),c=b.map(x=>x.c),h=b.map(x=>x.h),l=b.map(x=>x.l),e20=emaA(c,20),e50=emaA(c,50),A=new Array(n).fill(0),T=new Array(n).fill(0),K=new Array(n).fill(0),F=new Array(n).fill(0);
+  for(let i=0;i<n;i++){const tr=i?Math.max(h[i]-l[i],Math.abs(h[i]-c[i-1]),Math.abs(l[i]-c[i-1])):h[i]-l[i];A[i]=i?A[i-1]+(tr-A[i-1])/14:tr}
+  for(let i=60;i<n;i++){const up=e20[i]>e50[i]&&e50[i]>e50[i-10],dn=e20[i]<e50[i]&&e50[i]<e50[i-10];
+    const bull=c[i-1]<o[i-1]&&c[i]>o[i]&&c[i]>=o[i-1]&&o[i]<=c[i-1],bear=c[i-1]>o[i-1]&&c[i]<o[i]&&c[i]<=o[i-1]&&o[i]>=c[i-1];
+    if(up&&bull&&Math.min(l[i],l[i-1])<=e50[i]&&c[i]>e50[i])T[i]=1;if(dn&&bear&&Math.max(h[i],h[i-1])>=e50[i]&&c[i]<e50[i])T[i]=-1}
+  for(let i=8;i<n;i++){const r=h[i]-l[i];let m=Infinity;for(let k=i-6;k<i;k++)m=Math.min(m,h[k]-l[k]);if(r>m)continue;
+    for(let j=i+1;j<Math.min(n,i+7);j++){if(c[j]>h[i]){K[j]=K[j]||1;break}if(c[j]<l[i]){K[j]=K[j]||-1;break}}}
+  for(let i=60;i<n;i++){const big=Math.abs(c[i-1]-o[i-1])>=A[i-1];if(!big)continue;
+    if(l[i]>h[i-2]&&e20[i]>e50[i]){const lo=h[i-2],mid=(lo+l[i])/2;for(let j=i+1;j<Math.min(n,i+13);j++){if(c[j]<lo)break;if(l[j]<=mid){if(c[j]>mid)F[j]=F[j]||1;break}}}
+    if(h[i]<l[i-2]&&e20[i]<e50[i]){const hi=l[i-2],mid=(h[i]+hi)/2;for(let j=i+1;j<Math.min(n,i+13);j++){if(c[j]>hi)break;if(h[j]>=mid){if(c[j]<mid)F[j]=F[j]||-1;break}}}}
+  return{T,K,F}}
+async function pracRun(vals,t07,now){const Q=await bars('15m',400),d=Q.b.filter(x=>x.t+900e3<=now),pre=d.filter(x=>x.t+900e3<=t07),P=pCfg();
   pAtr=atrW(pre.length>20?pre:d);if(!(pAtr>0)||d.length<100){pAtr=0;signals(d,vals,t07,{out:[]});return}
-  const v={...vals,atr:pAtr};let o=findSig(d,v,t07,900e3),note='';
-  if(o.length){const s=o[0],e=d[s.i].c,dir=s.side==='BUY'?1:-1,st=1.5*pAtr;let k=-1,won=false;
-    for(let j=s.i+1;j<d.length;j++){if(dir>0?d[j].l<=e-st:d[j].h>=e+st){k=j;break}if(dir>0?d[j].h>=e+2*st:d[j].l<=e-2*st){k=j;won=true;break}}
-    if(k>=0){note=`1st practice trade today (${s.side} ${esc(s.s)} at ${ksaT(d[s.i].t+900e3)}) is done: ${won?'target hit, +2R':'stop hit, −1R'}.`;
-      const o2=findSig(d,v,t07,900e3,d[k].t+900e3);o=o2.length?o2:Object.assign([],{skip:o2.skip})}}
+  const v={...vals,atr:pAtr},X=pExtra(d);let from=0,o=[],done=[],sum=0;
+  while(true){o=findSig(d,v,t07,900e3,from,X);if(!o.length)break;
+    if(done.length>=P.max){o=[];break}
+    const s=o[0],e=d[s.i].c,dir=s.side==='BUY'?1:-1,st=P.stop*pAtr;let k=-1,won=false;
+    for(let j=s.i+1;j<d.length;j++){if(dir>0?d[j].l<=e-st:d[j].h>=e+st){k=j;break}if(dir>0?d[j].h>=e+P.tgt*st:d[j].l<=e-P.tgt*st){k=j;won=true;break}}
+    if(k<0)break;
+    done.push(`${s.side} ${esc(s.s)} ${ksaT(d[s.i].t+900e3)} ${won?'+'+P.tgt+'R':'−1R'}`);sum+=won?P.tgt:-1;from=d[k].t+900e3}
+  const note=done.length?`Practice trades done today: ${done.length} (${done.join(' · ')}), total ${sum>=0?'+':''}${sum}R.${done.length>=P.max?' Daily limit of '+P.max+' reached: stop for today.':''}`:'';
   signals(d,v,t07,{out:o,note})}
 window.pracRun=pracRun;
 // one direction per timeframe: EMA 20 vs EMA 50 and the last close vs EMA 50 (closed candles only)
@@ -852,7 +870,7 @@ function goHide(){const p=$('gopop');if(p&&!p.hidden)p.hidden=true}
 function goPop(){if(!sigKey||Date.now()-sigT>60*60e3||ls.get('gdp-gopop')===sigKey)return;
   $('goside').textContent=sigSide;$('goside').className='gside '+(sigSide==='BUY'?'buy':'sell');
   $('goh').textContent=/^P\|/.test(sigKey)?'Practice trade (demo)':'Trade is OK now';$('gotxt').innerHTML=/^P\|/.test(sigKey)?`A practice setup fired on the 15m chart at ${ksaT(sigT)} Saudi. Take it on your demo account, then log it in the journal.`:`A tested setup fired at ${ksaT(sigT)} Saudi.${sigGr}`;
-  try{ticket()}catch(e){}$('goent').textContent=$('ent').value;$('gosl').textContent=$('tSl').textContent;$('gotp').textContent=$('tTp').textContent;$('golot').textContent=$('tLots').textContent+' lot';
+  try{ticket()}catch(e){}$('gotpl').textContent=$('tTpl').textContent;$('goent').textContent=$('ent').value;$('gosl').textContent=$('tSl').textContent;$('gotp').textContent=$('tTp').textContent;$('golot').textContent=$('tLots').textContent+' lot';
   $('gopop').hidden=false;ls.set('gdp-gopop',sigKey);
   try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.value=.08;o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+.35)}catch(e){}
   try{navigator.vibrate&&navigator.vibrate(300)}catch(e){}}
