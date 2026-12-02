@@ -113,7 +113,19 @@ html.gone .cptab{display:none}
 .cpx{border:1px solid var(--line);background:none;color:var(--ink);border-radius:999px;width:40px;height:40px;font-size:18px;cursor:pointer}
 .cpinfo{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 8px;font-size:14px}
 .cpbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
-#tvbox2{height:calc(100vh - 150px);min-height:360px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+#tvbox2{flex:1;min-height:0;height:auto}
+.cpanel.tvmode .cpage{background:#131722;color:#d1d4dc;padding:0;display:flex;flex-direction:column;overflow:hidden;height:100%;height:100dvh}
+.cpanel.tvmode .cphead{padding:8px 12px;margin:0;border-bottom:1px solid #2a2e39;background:#131722}
+.cpanel.tvmode .cphead h2{font:600 15px -apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,system-ui,sans-serif;color:#d1d4dc}
+.cpanel.tvmode #cpseg{background:#1e222d}.cpanel.tvmode #cpseg button{color:#b2b5be;font-family:-apple-system,BlinkMacSystemFont,Roboto,system-ui,sans-serif}
+.cpanel.tvmode #cpseg button[aria-pressed=true]{background:#2962ff;color:#fff}
+.cpanel.tvmode .cpx{border-color:#2a2e39;color:#d1d4dc;width:36px;height:36px}
+.cpanel.tvmode #cptv{flex:1;display:flex;flex-direction:column;min-height:0}
+#cptv[hidden]{display:none!important}
+.tvbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 12px;border-bottom:1px solid #2a2e39;background:#131722;flex-wrap:wrap}
+.tvsym{font:700 14px -apple-system,BlinkMacSystemFont,Roboto,system-ui,sans-serif;color:#d1d4dc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.tvsym span{color:#787b86;font-weight:400}
+.tvtf{display:flex;gap:2px}.tvtf button{border:0;background:none;color:#b2b5be;font:600 13px -apple-system,BlinkMacSystemFont,Roboto,system-ui,sans-serif;padding:6px 9px;border-radius:4px;cursor:pointer}
+.tvtf button:hover{background:#2a2e39}.tvtf button[aria-pressed=true]{background:#2a2e39;color:#2962ff}
 #chart text{font:12px "Instrument Sans",system-ui,sans-serif;fill:var(--mut)}
 #gone{display:none}html.gone #gone{display:flex;position:fixed;inset:0;z-index:99999;background:#000;color:#777;align-items:center;justify-content:center;text-align:center;font:16px/1.5 system-ui,sans-serif;padding:24px}
 html.gone body>*:not(#gone){display:none!important}html.gone body::before,html.gone body::after{display:none}
@@ -189,11 +201,6 @@ input:focus,select:focus{outline:none;border-color:#c9971f;box-shadow:0 0 0 3px 
       <svg id="chart" role="img" aria-label="1 hour gold candles with your trade marked"></svg>
       <p class="note" id="clg"></p>
       <div class="cpbtns"><button type="button" class="btn" id="cpsave">Save as photo</button><span class="note" id="cpmsg" aria-live="polite"></span></div>
-    </div>
-    <div id="cptv" hidden>
-      <div class="tfb" id="tfb2" role="group" aria-label="Chart timeframe" style="margin-bottom:10px;display:inline-flex"><button type="button" data-tf="5">5m</button><button type="button" data-tf="15">15m</button><button type="button" data-tf="60">1h</button><button type="button" data-tf="240">4h</button><button type="button" data-tf="D">1D</button></div>
-      <div id="tvbox2" class="tradingview-widget-container"></div>
-    </div>
     <div class="cprules"><h2 style="margin:26px 0 12px">The rules</h2>
     <div class="rules">
       <div class="panel"><h3>Setup A · Yesterday's high/low breakout</h3><ol>
@@ -220,6 +227,11 @@ input:focus,select:focus{outline:none;border-color:#c9971f;box-shadow:0 0 0 3px 
       <p class="honest">Tested on gold futures 1h bars, Jul 2024 to Nov 2026, one trade a day: about 2.3 trades a week, 52 % wins, +0.23R per trade (+0.27R on the later, unseen part), worst drawdown 8.8R. At 0.01 lot that was about +$40 a month, and 8 of 29 months lost money. Taking a second trade on the same day was not tested. Most days have no trade; that is the system working. This is a tool for discipline, not a promise of daily income. Paper trade first. Not financial advice.</p>
     </div>
     </div>
+    </div>
+    <div id="cptv" hidden>
+      <div class="tvbar"><span class="tvsym">XAUUSD <span>· OANDA · Gold Spot / U.S. Dollar</span></span><div id="tfb2" class="tvtf" role="group" aria-label="Chart timeframe"><button type="button" data-tf="5">5m</button><button type="button" data-tf="15">15m</button><button type="button" data-tf="60">1h</button><button type="button" data-tf="240">4h</button><button type="button" data-tf="D">1D</button></div></div>
+      <div id="tvbox2" class="tradingview-widget-container"></div>
+    </div>
   </div>
 </div>
 <section class="band">
@@ -240,7 +252,7 @@ input:focus,select:focus{outline:none;border-color:#c9971f;box-shadow:0 0 0 3px 
       <div id="mtf" class="mtf" aria-live="polite"></div>
       <div id="shist"></div>
       <div id="lsig" class="verdict" style="margin-top:12px"></div>
-      <div class="tvq"><div id="tvq" class="tradingview-widget-container"></div><div class="tvqf"><span class="note">TradingView · OANDA XAU/USD · live</span><button type="button" class="linkb" id="tvqgo">📈 Open chart</button></div></div>
+      <div class="tvq"><div id="tvq" class="tradingview-widget-container"></div><div class="tvqf"><span class="note">TradingView · OANDA XAU/USD · live</span></div></div>
       <div id="lvl" class="lvl"></div>
       <div id="mt5row"><div class="row" style="margin-top:12px"><div><label for="mt5px">Match MT5: type the gold price your MT5 shows right now</label><input id="mt5px" type="number" step="any" inputmode="decimal" placeholder="e.g. 3601.25, then tap Match"></div><div style="display:flex;align-items:flex-end;gap:8px"><button class="btn ghost" type="button" id="mt5go">Match</button><button class="btn ghost" type="button" id="mt5off">Reset</button></div></div>
       <p class="note" id="mt5note"></p></div>
@@ -717,7 +729,7 @@ function tfMark(){document.querySelectorAll('#tfb2 button').forEach(b=>b.setAttr
 $('tfb2').addEventListener('click',e=>{const b=e.target.closest('[data-tf]');if(!b||b.dataset.tf===tvTf)return;tvTf=b.dataset.tf;ls.set(TFK,tvTf);tfMark();tvLoad()});tfMark();
 function tvLoad(){const box=$('tvbox2');if(!box)return;box.style.height='';box.innerHTML='<div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div>';const dark=document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);
   const sc=document.createElement('script');sc.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';sc.async=true;
-  sc.text=JSON.stringify({autosize:true,symbol:'OANDA:XAUUSD',interval:tvTf,timezone:'Asia/Riyadh',theme:dark?'dark':'light',style:'1',locale:'en',allow_symbol_change:false,hide_top_toolbar:true,hide_side_toolbar:true,save_image:false,withdateranges:false,calendar:false,hide_volume:true,support_host:'https://www.tradingview.com',backgroundColor:dark?'rgba(7,9,13,1)':'rgba(255,255,255,1)'});
+  sc.text=JSON.stringify({autosize:true,symbol:'OANDA:XAUUSD',interval:tvTf,timezone:'Asia/Riyadh',theme:'dark',style:'1',locale:'en',allow_symbol_change:false,hide_top_toolbar:true,hide_side_toolbar:true,save_image:false,withdateranges:false,calendar:false,hide_volume:true,support_host:'https://www.tradingview.com',backgroundColor:'#131722',gridColor:'rgba(42,46,57,0.6)'});
   sc.onerror=()=>{box.style.height='auto';box.innerHTML='<p class="note" style="padding:12px">TradingView chart could not load on this network. The live price and your trade line below still work.</p>'};box.appendChild(sc)}
 function tvDark(){return document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)}
 function tqLoad(){const box=$('tvq');if(!box)return;box.innerHTML='<div class="tradingview-widget-container__widget"></div>';
@@ -736,9 +748,8 @@ setInterval(()=>{if(!$('cpanel').hidden&&!$('cptrade').hidden&&document.visibili
 $('cpanel').addEventListener('click',e=>{if(e.target===$('cpanel'))cpClose()});
 addEventListener('keydown',e=>{if(e.key==='Escape')cpClose()});
 $('cpseg').addEventListener('click',e=>{const b=e.target.closest('[data-cv]');if(!b)return;const tv=b.dataset.cv==='tv';
-  $('cpseg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('cptv').hidden=!tv;$('cptrade').hidden=tv;
+  $('cpseg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('cptv').hidden=!tv;$('cptrade').hidden=tv;$('cpanel').classList.toggle('tvmode',tv);$('cpage').scrollTop=0;
   if(tv){if(!$('tvbox2').firstChild)tvLoad()}else drawChart()});
-$('tvqgo').addEventListener('click',cpOpen);
 async function cpPhoto(){const sv=$('chart');if(!sv||!sv.firstChild)throw new Error('Chart not ready yet');
   const pb=document.createElement('i');sv.parentNode.appendChild(pb);const rc=k=>{pb.style.color=`var(${k})`;return getComputedStyle(pb).color},cv=v=>v.replace(/var\((--[a-z]+)\)/g,(m,k)=>rc(k));
   const vb=sv.viewBox.baseVal,W=vb.width,H=vb.height,top=54,cl=sv.cloneNode(true),src=sv.querySelectorAll('*'),dst=cl.querySelectorAll('*');
