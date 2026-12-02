@@ -1,5 +1,7 @@
 name: research-backtest
 on: workflow_dispatch
+permissions:
+  contents: write
 jobs:
   bt:
     runs-on: ubuntu-latest
@@ -9,5 +11,9 @@ jobs:
         with: {python-version: "3.11"}
       - run: pip install yfinance pandas numpy
       - run: python research/bt.py
-      - uses: actions/upload-artifact@v4
-        with: {name: result, path: research/result.json}
+      - name: save result on a separate branch (not the page)
+        run: |
+          cp research/result.json /tmp/result.json
+          git config user.name research-bot && git config user.email research-bot@users.noreply.github.com
+          git checkout --orphan research-results && git rm -rqf . && cp /tmp/result.json result.json
+          git add result.json && git commit -qm "backtest result" && git push -f origin research-results
