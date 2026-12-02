@@ -82,6 +82,7 @@ def stats(tr):
 
 if __name__=="__main__":
     h,d=prep(load()); split="2025-12-01"
+    global_split=split
     ideas={"base":{},"target 1.5R":{"tgt":1.5},"target 2.5R":{"tgt":2.5},"breakeven at +1R":{"be":1.0},
      "4h trend agrees":{"t4":True},"daily trend agrees":{"daily_agree":True},"RSI not stretched":{"rsi_cap":True},
      "near EMA20 (<1.5 ATR)":{"ext":1.5},"no entry after 18:00 Saudi":{"last_hour":15},"skip Mondays":{"skip_mon":True},
@@ -91,6 +92,15 @@ if __name__=="__main__":
         tr=run(h,d,{"setups":"ABC",**cfg})
         out["res"][name]={"all":stats(tr),"is":stats([t for t in tr if t["d"]<split]),"oos":stats([t for t in tr if t["d"]>=split])}
     for k,v in ideas.items(): go(k,v)
+    if len(sys.argv)>1 and sys.argv[1]=="sweep":
+        out["res"]={}
+        for x in [0.75,1.0,1.25,1.5,1.75,2.0,2.5,3.0]:
+            go(f"ext {x}",{"ext":x})
+            for setups in ["A","B","C"]: go(f"ext {x} only {setups}",{"ext":x,"setups":setups})
+        for setups in ["A","B","C"]: go(f"base only {setups}",{"setups":setups})
+        for sp in ["2025-06-01","2026-03-01"]:
+            split=sp; go(f"base split {sp}",{}); go(f"ext 1.5 split {sp}",{"ext":1.5})
+        json.dump(out,open("research/result.json","w"),indent=1); sys.exit(0)
     ks=[k for k in ideas if k!="base"]
     for a,b in itertools.combinations(ks,2):
         if a.startswith("target") and b.startswith("target"): continue

@@ -1,5 +1,8 @@
 name: research-backtest
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      mode: {default: ''}
 permissions:
   contents: write
 jobs:
@@ -10,7 +13,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.11"}
       - run: pip install yfinance pandas numpy
-      - run: python research/bt.py
+      - run: python research/bt.py ${{ inputs.mode }}
       - name: save result on a separate branch (not the page)
         run: |
           cp research/result.json /tmp/result.json
