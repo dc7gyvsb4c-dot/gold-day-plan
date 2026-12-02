@@ -415,7 +415,7 @@ function renderJ(){const rows=[...trades].sort((a,b)=>(b.date||'').localeCompare
     if(h.k==='nearsl')return`<div class="al mid"><b>⚠️ Near your stop: ${lab}</b>Now ${f2(livePx)}, stop ${f2(t.sl)}. Don't move or remove the stop. Let MT5 do its job.</div>`;
     return`<div class="al ok"><b>Near your target: ${lab}</b>Now ${f2(livePx)}, target ${f2(tpOf(t))}. Keep the take profit in MT5 as it is.</div>`}).join('');
   const cl2=rows.filter(t=>R(t)).sort((a,b)=>(b.closedAt||b.created||0)-(a.closedAt||a.created||0));let streak=0;for(const t of cl2){if(R(t).pl<0)streak++;else break}
-  const sk=streak>=3?`<div class="al mid"><b>⚠ ${streak} losses in a row</b>Take tomorrow off, or trade the smallest lot (0.01) until you get a win. A losing streak is when people break rules. (Risk guard idea from your GOLD EDGE V5.)</div>`:'';
+  const sk=streak>=3?`<div class="al mid"><b>⚠ ${streak} losses in a row</b>Take tomorrow off, or trade the smallest lot (0.01) until you get a win. A losing streak is when people break rules.</div>`:'';
   $('jalert').innerHTML=sk+al;if(typeof drawChart==='function'&&hBars.length)drawChart();const urgent=/🔴|🟢|⏰/.test(al);document.title=(urgent?'⚠ ':'')+document.title.replace(/^⚠ /,'');
   const res=rows.map(t=>R(t)).filter(Boolean),w=res.filter(x=>x.r>0).length,tr=res.reduce((a,x)=>a+(isFinite(x.r)?x.r:0),0),pl=res.reduce((a,x)=>a+x.pl,0);
   const op=rows.filter(t=>!R(t)).map(t=>R(t,livePx)).filter(Boolean),opl=op.reduce((a,x)=>a+x.pl,0);
@@ -471,14 +471,14 @@ async function deepCheck(t){const key=t.id+'|'+t.exit+'|'+t.sl;if(deepC[t.id]&&d
       const tp=tpOf(t),dayEnd=dDay+24*H;if(after.some(x=>x.t>hitAt&&x.t<dayEnd&&(sell?x.l<=tp:x.h>=tp)))out.push(`After stopping you out, price went on to reach your target (${f2(tp)}) the same day. The stop was too tight for that day's swings.`)}
     deepC[t.id]={key,out,at:Date.now()};ls.set('gdp-deep',deepC)}
   catch(e){deepC[t.id]={key,err:(e&&e.message)||'blocked',at:Date.now(),tmp:1}}finally{deepBusy.delete(t.id);renderWhy()}}
-// what works for you (GOLD EDGE V17 idea): your own closed trades grouped by setup, session and side
+// what works for you : your own closed trades grouped by setup, session and side
 const wil=(w,n)=>{const z=1.96,p=w/n,d=1+z*z/n,c=(p+z*z/(2*n))/d,h=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/d;return Math.round(Math.max(0,c-h)*100)+'–'+Math.round(Math.min(1,c+h)*100)+'%'};
 function renderPerf(){const cl=trades.filter(t=>R(t)&&isFinite(R(t).r));if(cl.length<3){$('perf').innerHTML='';return}
   const ses=t=>{if(!t.created)return'Unknown';const h=new Date(t.created+KSA*3600e3).getUTCHours();return h<10?'Before 10:00':h<16?'London 10–16':h<20?'New York 16–20':'After 20:00'};
   const grp=(name,f)=>{const m=new Map();cl.forEach(t=>{const k=f(t);if(!m.has(k))m.set(k,[]);m.get(k).push(R(t).r)});
     return`<tr><th colspan="5" style="text-align:left;padding-top:8px">${name}</th></tr>`+[...m.entries()].sort().map(([k,v])=>{const w=v.filter(x=>x>0).length,tot=v.reduce((a,x)=>a+x,0);
       return`<tr><td>${esc(k)}</td><td class="n">${v.length}${v.length<10?' <span class="note">(few)</span>':''}</td><td class="n">${Math.round(w/v.length*100)}% <span class="note">(${wil(w,v.length)})</span></td><td class="n ${tot/v.length>0?'pos':'neg'}">${f2(tot/v.length)}</td><td class="n ${tot>0?'pos':'neg'}">${f2(tot)}</td></tr>`}).join('')};
-  $('perf').innerHTML=`<details class="v" style="display:block;margin:12px 0"><summary><b>What works for you (${cl.length} closed trades)</b></summary><div class="scroll"><table style="margin-top:6px"><thead><tr><th></th><th>Trades</th><th>Win %</th><th>Avg R</th><th>Total R</th></tr></thead><tbody>`+grp('By setup',t=>t.setup||'–')+grp('By entry time (Saudi)',ses)+grp('By side',t=>t.side||'–')+`</tbody></table></div><p class="note">From your own journal only. The range after Win % is where the true win rate probably sits (95% range, your GOLD EDGE V34 idea): with few trades it is very wide. "(few)" means under 10 trades. Don't drop a setup until it has 20+ trades.</p></details>`}
+  $('perf').innerHTML=`<details class="v" style="display:block;margin:12px 0"><summary><b>What works for you (${cl.length} closed trades)</b></summary><div class="scroll"><table style="margin-top:6px"><thead><tr><th></th><th>Trades</th><th>Win %</th><th>Avg R</th><th>Total R</th></tr></thead><tbody>`+grp('By setup',t=>t.setup||'–')+grp('By entry time (Saudi)',ses)+grp('By side',t=>t.side||'–')+`</tbody></table></div><p class="note">From your own journal only. The range after Win % is where the true win rate probably sits (95% range): with few trades it is very wide. "(few)" means under 10 trades. Don't drop a setup until it has 20+ trades.</p></details>`}
 function renderWhy(){const all=[...trades],L=all.filter(t=>{const r=R(t);return r&&r.pl<0}).sort((a,b)=>(b.closedAt||b.created||0)-(a.closedAt||a.created||0)).slice(0,3);
   if(!L.length){$('lrev').innerHTML='';return}
   $('lrev').innerHTML=`<details class="v" style="display:block;margin:12px 0"${L[0]&&Date.now()-(L[0].closedAt||L[0].created||0)<24*3600e3?' open':''}><summary><b>Why did it lose? (last ${L.length} losing trade${L.length>1?'s':''})</b></summary>`+L.map(t=>{const r=R(t);
@@ -584,7 +584,7 @@ async function liveRun(force){if(busy)return;busy=true;$('lgo').disabled=true;$(
     signals(done,vals,t07);lastAuto=null;plan();liveEnt();ticket();save();mtfRun(daily.b,hb);sigHist(daily.b,hb,now);
   }catch(e){$('lsrc').textContent=`Live data failed (${e&&e.name==='AbortError'?'timeout':(e&&e.message)||'blocked'}). Type the numbers by hand below, or open this page in Chrome/Safari.`;$('lsrc').className='note warn'}
   finally{busy=false;$('lgo').disabled=false}}
-// the system's own recent signals and what happened (GOLD EDGE V28-V30 idea): same rules, real candles, no hindsight
+// the system's own recent signals and what happened: same rules, real candles, no hindsight
 function sigHist(dB,hB,now){const H=3600e3,D=864e5,rows=[];const t0=Math.floor(hB[0].t/D)*D;
   for(let ds=Math.floor(now/D)*D;ds>=t0&&rows.length<6;ds-=D){const dow=new Date(ds).getUTCDay();if(dow===0||dow===6)continue;
     const t07=ds+7*H,t20=ds+20*H,ksa=new Date(ds+KSA*H);const day=ksa.toISOString().slice(0,10);
@@ -602,7 +602,7 @@ function sigHist(dB,hB,now){const H=3600e3,D=864e5,rows=[];const t0=Math.floor(h
       const lc=after.length?after[after.length-1].c:en;res=(lc-en)*dir/risk;how='23:00 exit'}
     rows.push({day,txt:`${g.s} ${g.side} at ${f2(en)} · ${how}`,r:res})}
   const done=rows.filter(x=>x.r!=null),tot=done.reduce((a,x)=>a+x.r,0),w=done.filter(x=>x.r>0).length;
-  $('shist').innerHTML=rows.length?`<details class="v" style="display:block;margin-top:12px"><summary><b>System check: last ${rows.length} trading days</b> · ${done.length?`${done.length} signal${done.length>1?'s':''}, ${w} won, ${tot>=0?'+':''}${f2(tot)}R`:'no closed signals'}</summary><div class="scroll"><table style="margin-top:6px"><tbody>${rows.map(x=>`<tr><td class="n">${esc(x.day)}</td><td>${esc(x.txt)}</td><td class="n ${x.r>0?'pos':x.r<0?'neg':''}">${x.r==null?'':(x.r>0?'+':'')+f2(x.r)+'R'}</td></tr>`).join('')}</tbody></table></div><p class="note">What the plan's own rules (stop 1.5 × ATR, target 2R, close 23:00) would have done on real candles, whether you traded or not. Few days, so it shows how the system is behaving lately, not a promise. Your GOLD EDGE V28–V30 idea.</p></details>`:''}
+  $('shist').innerHTML=rows.length?`<details class="v" style="display:block;margin-top:12px"><summary><b>System check: last ${rows.length} trading days</b> · ${done.length?`${done.length} signal${done.length>1?'s':''}, ${w} won, ${tot>=0?'+':''}${f2(tot)}R`:'no closed signals'}</summary><div class="scroll"><table style="margin-top:6px"><tbody>${rows.map(x=>`<tr><td class="n">${esc(x.day)}</td><td>${esc(x.txt)}</td><td class="n ${x.r>0?'pos':x.r<0?'neg':''}">${x.r==null?'':(x.r>0?'+':'')+f2(x.r)+'R'}</td></tr>`).join('')}</tbody></table></div><p class="note">What the plan's own rules (stop 1.5 × ATR, target 2R, close 23:00) would have done on real candles, whether you traded or not. Few days, so it shows how the system is behaving lately, not a promise.</p></details>`:''}
 function findSig(b,v,t07){const out=[],c=b.map(x=>x.c),e20=emaA(c,20),e50=emaA(c,50),t17=t07+10*3600e3;
   const tk=b.map((x,i)=>hhll(b,i,9)),kj=b.map((x,i)=>hhll(b,i,26));
   const up=v.pc>v.s20,wide=(v.pdh-v.pdl)>6*v.atr,dUp=v.pc>v.s20&&v.s20>v.s50,dDn=v.pc<v.s20&&v.s20<v.s50;
@@ -632,7 +632,7 @@ function mtfShow(){const d=mtfLast;if(!d){$('mtf').innerHTML='';return}const W={
   let msg=dec==='WAIT'?'Timeframes are mixed. Be extra picky today.':`Most timeframes point ${dec}.`;
   if(sig&&both&&sig!==both)msg=`⚠ Today's setup says ${sig}, but the daily and 4h trend both point ${both}. Trades against both big trends lose more often. Consider skipping.`;
   else if(sig&&dec===sig)msg=`Today's ${sig} setup agrees with the bigger timeframes. Good.`;
-  $('mtf').innerHTML=`<span class="note"><b>Trend check (D1 · H4 · H1 · M15)</b> · ${esc(msg)}</span><div class="tfs">${Object.entries(d).map(([k,v])=>`<span class="tf ${v==='BUY'?'b':v==='SELL'?'s':''}">${k} ${v==null?'–':v==='WAIT'?'mixed':v==='BUY'?'▲ up':'▼ down'}</span>`).join('')}</div><span class="note">Extra filter from your GOLD EDGE V8 idea. It is not part of the tested backtest, so treat it as a warning light, not a signal.</span>`}
+  $('mtf').innerHTML=`<span class="note"><b>Trend check (D1 · H4 · H1 · M15)</b> · ${esc(msg)}</span><div class="tfs">${Object.entries(d).map(([k,v])=>`<span class="tf ${v==='BUY'?'b':v==='SELL'?'s':''}">${k} ${v==null?'–':v==='WAIT'?'mixed':v==='BUY'?'▲ up':'▼ down'}</span>`).join('')}</div><span class="note">Extra filter. It is not part of the tested backtest, so treat it as a warning light, not a signal.</span>`}
 function signals(b,v,t07){const out=findSig(b,v,t07),t17=t07+10*3600e3,nfp=$('nfp').checked;
   const el=$('lsig');
   if(nfp){el.innerHTML='<div class="v no"><b>No trade</b><span>NFP Friday (first Friday of the month). Check the calendar to be sure.</span></div>';return}
