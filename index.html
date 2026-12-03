@@ -706,7 +706,7 @@ $('jb').addEventListener('click',async e=>{const c=e.target.closest('[data-close
 // ---------- chart ----------
 function cpTrades(){const op=trades.filter(t=>!R(t)&&t.entry>0&&t.sl>0).map(t=>({side:t.side,entry:t.entry,sl:t.sl,tp:tpOf(t),lots:t.lots,k:'Your trade'}));
   if(op.length)return op;const e=+$('ent').value,sl=parseFloat($('tSl').textContent),tp=parseFloat($('tTp').textContent),l=parseFloat($('tLots').textContent);
-  return e>0&&sl>0&&tp>0?[{side:$('side').value,entry:e,sl,tp,lots:l||0,k:'Ticket plan'}]:[]}
+  return e>0&&sl>0&&tp>0?[{side:$('side').value,entry:e,sl,tp,lots:l||0,k:(typeof sigKey!=='undefined'&&sigKey)?'Signal ticket':'Your ticket (not a signal)'}]:[]}
 function autoOnChart(b){if(!b.length)return [];const t0=b[0].t,t1=b[b.length-1].t+3600e3,out=[];const pp=paperAll();
   Object.values(pp).forEach(L=>(L||[]).forEach(a=>{if(a.t<=t0||a.t>t1)return;const i=b.findIndex(x=>a.t>x.t&&a.t<=x.t+3600e3);if(i>=0)out.push({...a,i})}));return out}
 window.autoOnChart=autoOnChart;window.paperWhy=paperWhy;
