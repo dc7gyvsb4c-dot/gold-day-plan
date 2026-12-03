@@ -717,6 +717,7 @@ function planMap0(){const n=id=>parseFloat(($(id)||{}).value),pdh=n('pdh'),pdl=n
   if(!(pdh>0&&pdl>0&&pc>0&&s20>0&&atr>0))return out;
   if(($('nfp')||{}).checked){out.rows.push('NFP Friday: no trade today.');return out}
   const wide=(pdh-pdl)>6*atr,up=pc>s20,st=1.5*atr;
+  out.rows.push(`<b>Why ${up?'BUY':'SELL'} only today:</b> daily trend is ${up?'up':'down'} (yesterday closed ${f2(pc)}, ${up?'above':'below'} the 20-day average ${f2(s20)}). ${up?'SELL':'BUY'} trades are off today, even if price runs ${up?'down':'up'}. Wide-day check: yesterday moved $${f2(pdh-pdl)}, limit 6 × ATR = $${f2(6*atr)} (1h ATR ${f2(atr)}), so breakout A is ${wide?'off':'on'}.`);
   if(wide)out.rows.push(`A breakout: off today. Yesterday moved $${f2(pdh-pdl)}, more than 6 × the 1h ATR ($${f2(6*atr)}).`);
   else{const side=up?'BUY':'SELL',tr=up?pdh:pdl,dir=up?1:-1,sl=tr-dir*st,tp=tr+dir*2*st;
     out.rows.push(`<b class="${up?'pos':'neg'}">A breakout ${side}</b> if a 1h candle closes ${up?'above':'below'} <b>${f2(tr)}</b> (10:00–20:00). Then stop about ${f2(sl)}, target about ${f2(tp)}.`+(livePx!=null&&(up?livePx>tr:livePx<tr)?` <span class="note">Price is already past it: if the signal box shows no signal, it was skipped (chasing or 1h check), so do not chase.</span>`:''));
