@@ -171,7 +171,7 @@ def run(h,d,cfg):
         if len(prev)<55: continue
         y=prev.iloc[-1]; bars=h[h.index.date==day]; pre=bars[bars.index.hour<7]
         if len(pre)==0 or not pre.atr.iloc[-1]>0: continue
-        A=pre.atr.iloc[-1]; sig=None; low_so_far=np.inf; high_so_far=-np.inf; busy=None; nday=0
+        A=pre.atr.iloc[-1]; sig=None; nloss=0; low_so_far=np.inf; high_so_far=-np.inf; busy=None; nday=0
         for ts,b in bars.iterrows():
             low_so_far=min(low_so_far,b.l); high_so_far=max(high_so_far,b.h)
             ch=ts.hour+1
@@ -249,6 +249,7 @@ def run(h,d,cfg):
                 if cfg.get("poc_f") and not np.isnan(b.poc) and (b.c-b.poc)*dr<0: continue
                 if cfg.get("div_f") and ((dr==1 and b.bear_div) or (dr==-1 and b.bull_div)): continue
                 if cfg.get("rsi_f") and ((dr==1 and b.rsi>70) or (dr==-1 and b.rsi<30)): continue
+                if cfg.get("h1f") and b.h1d!=dr: continue
                 if cfg.get("vol_f") and b.v < h.v.iloc[max(0,h.index.get_loc(ts)-20):h.index.get_loc(ts)].mean(): continue
                 ok.append(dr)
             if not ok: continue
@@ -260,7 +261,8 @@ def run(h,d,cfg):
                 if (b2.h>=tp) if dr==1 else (b2.l<=tp): R=float(cfg.get("tgt",2)); break
                 last=b2.c
             if R is None: R=(last-e)*dr/st
-            trades.append({"d":str(day),"R":R-0.40/st}); nday+=1
+            trades.append({"d":str(day),"R":R-0.40/st}); nday+=1; nloss=locals().get('nloss',0)+(1 if R<0 else 0)
+            if cfg.get("maxloss") and nloss>=cfg["maxloss"]: break
             if nday>=cfg.get("maxday",1) or (R<0 and nday>=1 and cfg.get("stop_after_loss")): break
     return trades
 
@@ -301,6 +303,25 @@ if __name__=="__main__":
         go2("ALONE Unicorn page exits (1.5 ATR, 2R)",run_uni(h,2,own=False))
         go("ALONE Unicorn via page rules",{"setups":"U"}); go("ALONE Unicorn + MACD",{"setups":"U","macd_f":1})
         go("LIVE + setup Unicorn",{"setups":"ABCU","ext":1.5})
+        json.dump(out,open("research/result.json","w"),indent=1); sys.exit(0)
+    if mode=="four15b":   # 3 Dec: Anju's demo SELL lost against a 1h uptrend -> does a 1h-trend filter or a daily loss cap cut losses?
+        hx=yf.download("GC=F",period="60d",interval="15m",auto_adjust=False,progress=False)
+        if isinstance(hx.columns,pd.MultiIndex): hx.columns=hx.columns.get_level_values(0)
+        hx=hx[["Open","High","Low","Close","Volume"]].dropna(); hx.columns=["o","h","l","c","v"]; hx.index=pd.to_datetime(hx.index,utc=True)
+        h,_=prep(hx); out["bars"]=len(h); out["from"]=str(h.index[0]); out["to"]=str(h.index[-1]); out["res"]={}
+        h1=hx.resample("1h",label="left",closed="left").agg({"o":"first","h":"max","l":"min","c":"last"}).dropna()
+        e20=ema(h1.c,20); e50=ema(h1.c,50); dd=np.where((e20>e50)&(h1.c>e50),1,np.where((e20<e50)&(h1.c<e50),-1,0))
+        s1=pd.Series(dd,index=h1.index+pd.Timedelta(hours=1))   # known when the 1h candle closes
+        h["h1d"]=s1.reindex(h.index,method="ffill").fillna(0).astype(int).values
+        days=sorted({x for x in h.index.date if pd.Timestamp(x).weekday()<5}); nd=len(days); out["days"]=nd; mid=days[len(days)//2].isoformat()
+        base={"setups":"ABCTKF","maxday":4,"tgt":1.0,"stopm":1.0,"end":17,"ext":1.5}
+        C={"NOW practice v2":base,"+ 1h trend filter":{**base,"h1f":1},"+ stop day after 2 losses":{**base,"maxloss":2},"+ stop day after 1 loss":{**base,"maxloss":1},
+           "+ 1h trend + stop after 2 losses":{**base,"h1f":1,"maxloss":2},"+ 1h trend, target 1.5R":{**base,"h1f":1,"tgt":1.5},"+ 1h trend, stop 1.5 ATR":{**base,"h1f":1,"stopm":1.5},
+           "+ 1h trend, all setups":{**base,"h1f":1,"setups":"ABCTKFOZJWSVM"},"+ 1h trend, max 6/day":{**base,"h1f":1,"maxday":6}}
+        for k,cf in C.items():
+            tr=run(h,d,cf); n=len(tr); dc={}
+            for t in tr: dc[t["d"]]=dc.get(t["d"],0)+1
+            out["res"][k]={"all":stats(tr),"h1":stats([t for t in tr if t["d"]<mid]),"h2":stats([t for t in tr if t["d"]>=mid]),"per_day":round(n/nd,2),"zero_days":round(1-len(dc)/nd,2)}
         json.dump(out,open("research/result.json","w"),indent=1); sys.exit(0)
     if mode in ("four15","four5"):   # Anju (2 Dec): demo wants ~4 trades a day, small target is fine
         iv="15m" if mode=="four15" else "5m"
