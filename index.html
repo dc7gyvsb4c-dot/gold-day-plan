@@ -357,7 +357,7 @@ html #livep .v,html #shist details,html #lsig .v,html .tvq{background:rgba(255,2
         <p class="gnote">All safety checks pass: not chasing, no news window, no break needed, daily stop not hit, live price fresh. You place the order yourself in MT5. If price has already run far, skip it.</p>
         <div class="gbtn"><button class="btn" id="gogo" type="button">Show ticket</button><button class="btn ghost" id="gox" type="button">Close</button></div>
       </div></div>
-      <div class="tvq"><div id="tvq" class="tradingview-widget-container"></div><div class="tvqf"><span class="note">TradingView · OANDA XAU/USD · live</span></div></div>
+      <div class="tvq"><div id="tvq" class="tradingview-widget-container"></div><div class="tvqf"><span class="note">Spot price: gold-api.com · checked every 5 min</span></div></div>
       <div id="lvl" class="lvl"></div>
       <div id="mt5row"><div class="row" style="margin-top:12px"><div><label for="mt5px">Match MT5: type the gold price your MT5 shows right now</label><input id="mt5px" type="number" step="any" inputmode="decimal" placeholder="e.g. 3601.25, then tap Match"></div><div style="display:flex;align-items:flex-end;gap:8px"><button class="btn ghost" type="button" id="mt5go">Match</button><button class="btn ghost" type="button" id="mt5off">Reset</button></div></div>
       <p class="note" id="mt5note"></p></div>
@@ -777,11 +777,20 @@ async function bars(iv,n){const key=$('tdkey').value.trim();
     return{src:'Twelve Data XAU/USD',b:j.values.map(v=>({t:Date.parse(v.datetime.replace(' ','T')+(v.datetime.length>10?'Z':'T00:00:00Z')),o:+v.open,h:+v.high,l:+v.low,c:+v.close})).reverse()}}
     catch(e){tdErr=' (Twelve Data failed: '+String((e&&e.message)||'error').slice(0,60)+', using Binance instead)'}}
   const j=await getJSON(`https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=${iv==='1h'?'1h':iv==='15m'?'15m':'1d'}&limit=${n}`);
-  if(!Array.isArray(j))throw new Error('Binance error');const o=offNow();
-  return{src:(o?`PAXG/USDT matched to your MT5 (${o>0?'+':''}${o.toFixed(2)})`:'PAXG/USDT (gold token, Binance)')+tdErr,b:j.map(k=>({t:+k[0],o:+k[1]+o,h:+k[2]+o,l:+k[3]+o,c:+k[4]+o}))}}
+  if(!Array.isArray(j))throw new Error('Binance error');const o=offNow(),mo=manOff(),sg=x=>(x>0?'+':'')+x.toFixed(2);
+  return{src:(mo!=null?`PAXG/USDT matched to your MT5 (${sg(mo)})`:autoX()!=null?`XAU/USD spot (gold token matched to spot price, ${sg(o)})`:'PAXG/USDT (gold token, Binance)')+tdErr,b:j.map(k=>({t:+k[0],o:+k[1]+o,h:+k[2]+o,l:+k[3]+o,c:+k[4]+o}))}}
 // MT5 match: shift the Binance gold-token price by the gap to your broker. Kept 24 h, then asks again.
-const OK='gdp-mt5off';const offNow=()=>{const v=ls.get(OK,null);return v&&Date.now()-v.at<864e5&&isFinite(v.d)?v.d:0};
-function offNote(){const v=ls.get(OK,null),o=offNow();$('mt5note').textContent=$('tdkey').value.trim()?'Using Twelve Data XAU/USD, no matching needed.':o?`Prices shifted ${o>0?'+':''}${o.toFixed(2)} to match your MT5 (set ${ksaT(v.at)} Saudi). Re-match once a day or if MT5 differs by more than $1.`:'Not matched: prices are the Binance gold token, usually 1-3 dollars from MT5. Type your MT5 price above and tap Match.'}
+// Auto match: the gold token trades a few dollars under real XAU/USD spot, so every 5 min the page reads the spot price
+// (gold-api.com) and the token price together and shifts all prices by that gap. A manual MT5 match wins over it.
+const OK='gdp-mt5off',AK='gdp-xauoff';
+const manOff=()=>{const v=ls.get(OK,null);return v&&Date.now()-v.at<864e5&&isFinite(v.d)?v.d:null};
+const autoX=()=>{const v=ls.get(AK,null);return v&&Date.now()-v.at<72*3600e3&&isFinite(v.d)?v.d:null};
+const offNow=()=>{const m=manOff();if(m!=null)return m;const a=autoX();return a!=null?a:0};
+async function xauSync(){const v=ls.get(AK,null);if(v&&Date.now()-v.at<5*60e3)return false;
+  try{const[g,p]=await Promise.all([getJSON1('https://api.gold-api.com/price/XAU',8000),getJSON('https://data-api.binance.vision/api/v3/ticker/price?symbol=PAXGUSDT')]);
+    const x=+g.price,pp=+p.price,d=x-pp,age=Date.now()-Date.parse(g.updatedAt);
+    if(x>0&&pp>0&&Math.abs(d)<40&&age<15*60e3){ls.set(AK,{d,at:Date.now(),x});tqLoad();return!v||Math.abs(v.d-d)>0.5}}catch(e){}return false}
+function offNote(){const v=ls.get(OK,null),a=ls.get(AK,null),o=offNow();$('mt5note').textContent=$('tdkey').value.trim()?'Using Twelve Data XAU/USD, no matching needed.':manOff()!=null?`Prices shifted ${o>0?'+':''}${o.toFixed(2)} to match your MT5 (set ${ksaT(v.at)} Saudi). Re-match once a day or if MT5 differs by more than $1.`:autoX()!=null?`Prices auto-matched to XAU/USD spot (${o>0?'+':''}${o.toFixed(2)}, checked ${ksaT(a.at)} Saudi). Your broker can still differ by a few cents to $1; type your MT5 price and tap Match to use it exactly.`:'Not matched yet: prices are the Binance gold token, a few dollars under real gold. Type your MT5 price above and tap Match.'}
 $('mt5go').addEventListener('click',()=>{const m=+$('mt5px').value;if(!(m>0)||livePx==null){$('mt5note').textContent='Wait for the live price to load, then type your MT5 price.';return}
   const raw=livePx-offNow(),d=m-raw;if(Math.abs(d)>50){$('mt5note').textContent=`That is ${Math.abs(d).toFixed(0)} dollars away from live gold. Check you typed the XAUUSD price.`;return}
   ls.set(OK,{d,at:Date.now()});$('mt5px').value='';dailyAt=0;liveRun(true)});
@@ -792,7 +801,7 @@ const hhll=(b,i,n)=>{let h=-Infinity,l=Infinity;for(let k=i-n+1;k<=i;k++){if(k<0
 const ksaT=t=>new Date(t+KSA*3600e3).toISOString().slice(11,16);
 let chartLv={},lastSig=null,dailyAt=0,daily=null,busy=false,liveFails=0;
 async function liveRun(force){if(busy)return;busy=true;$('lgo').disabled=true;$('lsrc').textContent='Loading live data…';
-  try{const now=Date.now();
+  try{if(!$('tdkey').value.trim()&&await xauSync())dailyAt=0;const now=Date.now();
     if(force||!daily||now-dailyAt>3600e3){daily=await bars('1d',110);dailyAt=now}
     const key=$('tdkey').value.trim(),H=await bars('1h',300),hb=H.b;
     const last=hb[hb.length-1],dc=daily.b.filter(x=>x.t+86400e3<=now);if(dc.length<50||hb.length<80)throw new Error('not enough history returned');
@@ -997,10 +1006,9 @@ function tvLoad(){const box=$('tvbox2');if(!box)return;box.style.height='';box.i
   sc.text=JSON.stringify({autosize:true,symbol:'OANDA:XAUUSD',interval:tvTf,timezone:'Asia/Riyadh',theme:'dark',style:'1',locale:'en',allow_symbol_change:false,hide_top_toolbar:true,hide_side_toolbar:true,save_image:false,withdateranges:false,calendar:false,hide_volume:true,support_host:'https://www.tradingview.com',backgroundColor:'#131722',gridColor:'rgba(42,46,57,0.6)'});
   sc.onerror=()=>{box.style.height='auto';box.innerHTML='<p class="note" style="padding:12px">TradingView chart could not load on this network. The live price and your trade line below still work.</p>'};box.appendChild(sc)}
 function tvDark(){return document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)}
-function tqLoad(){const box=$('tvq');if(!box)return;box.innerHTML='<div class="tradingview-widget-container__widget"></div>';
-  const sc=document.createElement('script');sc.src='https://s3.tradingview.com/external-embedding/embed-widget-single-quote.js';sc.async=true;
-  sc.text=JSON.stringify({symbol:'OANDA:XAUUSD',width:'100%',isTransparent:true,colorTheme:tvDark()?'dark':'light',locale:'en'});
-  sc.onerror=()=>{box.innerHTML='<p class="note" style="padding:8px 0">TradingView price could not load on this network. The live price above still works.</p>'};box.appendChild(sc)}
+// Spot check line (replaces the TradingView quote box, which showed a blank white box / wrong price on phones).
+function tqLoad(){const box=$('tvq');if(!box)return;const a=ls.get(AK,null);
+  box.innerHTML=a&&isFinite(a.x)?`<p class="note" style="padding:4px 0;margin:0">XAU/USD spot <b>${a.x.toFixed(2)}</b> at ${ksaT(a.at)} Saudi · gold token gap ${a.d>0?'+':''}${a.d.toFixed(2)}${manOff()!=null?' (your MT5 match is used instead)':' (already added to the price above)'}</p>`:'<p class="note" style="padding:4px 0;margin:0">Checking XAU/USD spot price…</p>'}
 tqLoad();
 // ---------- chart page: slides in like turning a notebook page ----------
 let cpLast=null;
