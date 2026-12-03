@@ -20,9 +20,9 @@ def decode(raw, start):
     if not raw: return []
     b=lzma.decompress(raw); return [(start+dt.timedelta(seconds=t),o/1000,h/1000,l/1000,c/1000,v) for t,o,c,l,h,v in (struct.unpack(">iiiiif",b[i:i+24]) for i in range(0,len(b)//24*24,24))]
 raw=urllib.request.urlopen("https://raw.githubusercontent.com/dc7gyvsb4c-dot/gold-day-plan/research-results/xauusd_h1.csv.gz",timeout=120).read()
-h=pd.read_csv(io.BytesIO(raw),compression="gzip",index_col=0,parse_dates=True); log("loaded",len(h))
+h=pd.read_csv(io.BytesIO(raw),compression="gzip",index_col=0,parse_dates=True); h.index=pd.to_datetime(h.index,utc=True); log("loaded",len(h))
 cnt=h.groupby(h.index.normalize()).size()
-days=pd.bdate_range("2012-01-02",h.index[-1].normalize()+pd.Timedelta(days=1),tz="UTC")
+days=pd.bdate_range(pd.Timestamp("2012-01-02",tz="UTC"),h.index[-1].normalize()+pd.Timedelta(days=1))
 todo=[d for d in days if cnt.get(d,0)<20 and not (d.month==12 and d.day==25) and not (d.month==1 and d.day==1)]
 log("days to re-download",len(todo))
 def day(d):
