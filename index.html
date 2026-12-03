@@ -704,7 +704,7 @@ function cpTrades(){const op=trades.filter(t=>!R(t)&&t.entry>0&&t.sl>0).map(t=>(
   if(op.length)return op;const e=+$('ent').value,sl=parseFloat($('tSl').textContent),tp=parseFloat($('tTp').textContent),l=parseFloat($('tLots').textContent);
   return e>0&&sl>0&&tp>0?[{side:$('side').value,entry:e,sl,tp,lots:l||0,k:'Ticket plan'}]:[]}
 function drawChart(){drawLvl();const sv=$('chart');if(!sv||$('cpanel').hidden)return;
-  const tz=cpTrades();$('cpinfo').innerHTML=tz.length?tz.map(t=>`<span><b class="${t.side==='SELL'?'neg':'pos'}">${esc(t.k)}: ${esc(t.side)} ${f2(t.lots)} lot</b></span><span>Entry <b>${f2(t.entry)}</b></span><span class="neg">Stop ${f2(t.sl)}</span><span class="pos">Target ${f2(t.tp)} (2R)</span>`).join(''):'<span class="note">No trade yet. Fill the ticket (or wait for a signal) and it is marked here.</span>';
+  const tz=cpTrades();$('cpinfo').innerHTML=tz.length?tz.map(t=>`<span><b class="${t.side==='SELL'?'neg':'pos'}">${esc(t.k)}: ${esc(t.side)} ${f2(t.lots)} lot</b></span><span>Entry <b>${f2(t.entry)}</b></span><span class="neg">Stop ${f2(t.sl)}</span><span class="pos">Target ${f2(t.tp)} (${(()=>{const r=Math.abs(t.tp-t.entry)/Math.abs(t.entry-t.sl);return isFinite(r)?+r.toFixed(1):2})()}R)</span>`).join(''):'<span class="note">No trade yet. Fill the ticket (or wait for a signal) and it is marked here.</span>';
   if(hBars.length<20){sv.innerHTML='';$('clg').textContent='Chart shows once live candles load.';return}const W=sv.clientWidth||600,Hh=sv.clientHeight||300,pr=58,pt=8,pb=22;
   const b=hBars.slice(-48),e20=emaA(hBars.map(x=>x.c),20).slice(-48);
   const lv=[];if(chartLv.pdh)lv.push({v:chartLv.pdh,c:'var(--gold)',l:'Y high',d:'2 4'},{v:chartLv.pdl,c:'var(--gold)',l:'Y low',d:'2 4'});
