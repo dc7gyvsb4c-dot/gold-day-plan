@@ -457,8 +457,8 @@ html #livep .v,html #shist details,html #lsig .v,html .tvq{background:rgba(255,2
       </form>
       <div class="scroll" style="margin-top:16px"><table class="stack"><thead><tr><th>Date</th><th>Setup</th><th>Side</th><th>Lots</th><th>Entry</th><th>Stop</th><th>Target</th><th>Exit</th><th>R</th><th>P/L $</th><th>Note</th><th></th></tr></thead><tbody id="jb"></tbody></table></div>
       <div class="empty" id="je0">No trades logged yet. Log every trade, wins and losses, so the numbers stay honest.</div>
-      <details class="v" id="paper" style="display:block;margin-top:16px"><summary><b>Auto practice trades</b> · <span id="papsum">loading…</span></summary>
-        <p class="note" style="margin:8px 0">Every Practice mode (15m) signal is taken here automatically on paper, even when your page is closed: entry at the signal close, the planned stop and target, and the result. No money and no MT5. Compare with your own demo trades above: a different result usually means a late entry, a moved stop or a skipped trade.</p>
+      <details class="v" id="paper" style="display:block;margin-top:16px"><summary><b>Auto trades</b> · <span id="papsum">loading…</span></summary>
+        <p class="note" style="margin:8px 0">Every normal plan signal is taken here automatically on paper, even when your page is closed (with Practice mode on it shows the 15m practice trades instead): entry at the signal close, the planned stop and target, and the result. No money and no MT5. Compare with your own demo trades above: a different result usually means a late entry, a moved stop or a skipped trade.</p>
         <div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Time (Saudi)</th><th>Side</th><th>Setup</th><th>Entry</th><th>Stop</th><th>Target</th><th>Result</th></tr></thead><tbody id="papb"></tbody></table></div>
       </details>
     </div>
@@ -711,7 +711,7 @@ function autoOnChart(b){if(!b.length)return [];const t0=b[0].t,t1=b[b.length-1].
   Object.values(pp).forEach(L=>(L||[]).forEach(a=>{if(a.t<=t0||a.t>t1)return;const i=b.findIndex(x=>a.t>x.t&&a.t<=x.t+3600e3);if(i>=0)out.push({...a,i})}));return out}
 window.autoOnChart=autoOnChart;window.paperWhy=paperWhy;
 function drawChart(){drawLvl();const sv=$('chart');if(!sv||$('cpanel').hidden)return;
-  const tz=cpTrades();const au=autoOnChart(hBars.slice(-48));$('cpinfo').innerHTML=(au.length?`<span><b>Auto practice trades on this chart: ${au.length}</b> (arrows: ${au.filter(a=>a.res==='win').length} won, ${au.filter(a=>a.res==='loss').length} lost, ${au.filter(a=>a.res==='open').length} open)</span>`:'')+(tz.length?tz.map(t=>`<span><b class="${t.side==='SELL'?'neg':'pos'}">${esc(t.k)}: ${esc(t.side)} ${f2(t.lots)} lot</b></span><span>Entry <b>${f2(t.entry)}</b></span><span class="neg">Stop ${f2(t.sl)}</span><span class="pos">Target ${f2(t.tp)} (${(()=>{const r=Math.abs(t.tp-t.entry)/Math.abs(t.entry-t.sl);return isFinite(r)?+r.toFixed(1):2})()}R)</span>`).join(''):'<span class="note">No trade yet. Fill the ticket (or wait for a signal) and it is marked here.</span>');
+  const tz=cpTrades();const au=autoOnChart(hBars.slice(-48));$('cpinfo').innerHTML=(au.length?`<span><b>Auto trades on this chart: ${au.length}</b> (arrows: ${au.filter(a=>a.res==='win').length} won, ${au.filter(a=>a.res==='loss').length} lost, ${au.filter(a=>a.res==='open').length} open)</span>`:'')+(tz.length?tz.map(t=>`<span><b class="${t.side==='SELL'?'neg':'pos'}">${esc(t.k)}: ${esc(t.side)} ${f2(t.lots)} lot</b></span><span>Entry <b>${f2(t.entry)}</b></span><span class="neg">Stop ${f2(t.sl)}</span><span class="pos">Target ${f2(t.tp)} (${(()=>{const r=Math.abs(t.tp-t.entry)/Math.abs(t.entry-t.sl);return isFinite(r)?+r.toFixed(1):2})()}R)</span>`).join(''):'<span class="note">No trade yet. Fill the ticket (or wait for a signal) and it is marked here.</span>');
   if(hBars.length<20){sv.innerHTML='';$('clg').textContent='Chart shows once live candles load.';return}const W=sv.clientWidth||600,Hh=sv.clientHeight||300,pr=58,pt=8,pb=22;
   const b=hBars.slice(-48),e20=emaA(hBars.map(x=>x.c),20).slice(-48);
   const lv=[];if(chartLv.pdh)lv.push({v:chartLv.pdh,c:'var(--gold)',l:'Y high',d:'2 4'},{v:chartLv.pdl,c:'var(--gold)',l:'Y low',d:'2 4'});
@@ -777,7 +777,7 @@ async function liveRun(force){if(busy)return;busy=true;$('lgo').disabled=true;$(
     if(key){try{autoOff=last.c-await rawTick()}catch(e){autoOff=null}}else autoOff=null;yC=y.c;
     livePx=last.c;hBars=hb;renderJ();chartLv={pdh:y.h,pdl:y.l};drawChart();offNote();$('lpx').textContent=last.c.toFixed(2);const ch=last.c-y.c;$('lchg').textContent=`${ch>=0?'+':''}${ch.toFixed(2)} (${(ch/y.c*100).toFixed(2)}%) vs yesterday`;$('lchg').className=ch>=0?'pos':'neg';
     $('lsrc').textContent=`${H.src} · updated ${ksaT(now)} Saudi · yesterday = candle of ${new Date(y.t).toISOString().slice(0,10)}`;
-    if(pracOn())await pracRun(vals,t07,now,hb);else{pAtr=0;signals(done,vals,t07)}lastAuto=null;plan();liveEnt();ticket();save();mtfRun(daily.b,hb);sigHist(daily.b,hb,now);longHist(daily.b,now);
+    if(pracOn())await pracRun(vals,t07,now,hb);else{pAtr=0;signals(done,vals,t07);realAuto(done,vals,t07,now)}lastAuto=null;plan();liveEnt();ticket();save();mtfRun(daily.b,hb);sigHist(daily.b,hb,now);longHist(daily.b,now);
   }catch(e){$('lsrc').textContent=`Live data failed (${e&&e.name==='AbortError'?'timeout':(e&&e.message)||'blocked'}). Type the numbers by hand below, or open this page in Chrome/Safari.`;$('lsrc').className='note warn'}
   finally{busy=false;$('lgo').disabled=false}}
 // the system's own recent signals and what happened: same rules, real candles, no hindsight
@@ -856,10 +856,21 @@ async function pracRun(vals,t07,now,hb){hb=hb||hBars;const Q=await bars('15m',40
   const note=done.length?`Practice trades done today: ${done.length} (${done.join(' · ')}), total ${sum>=0?'+':''}${sum}R.${done.length>=P.max?' Daily limit of '+P.max+' reached: stop for today.':''}`:'';
   signals(d,v,t07,{out:o,note});try{paperShow()}catch(e){}}
 window.pracRun=pracRun;
+// Normal plan (1h): take today's signal on paper with the plan's own rules (stop 1.5 x ATR, target 2R, close 23:00)
+function realAuto(done,vals,t07,now){const H=3600e3;pAuto=[];
+  if(!(vals.atr>0)||now<t07||document.getElementById('nfp').checked){try{paperShow()}catch(e){}return}
+  const b=done.filter(x=>x.t+H<=Math.min(now,t07+10*H)),sg=findSig(b,vals,t07);
+  if(sg.length){const g=sg[0],dir=g.side==='SELL'?-1:1,en=b[g.i].c,risk=1.5*vals.atr,sl=en-dir*risk,tp=en+dir*2*risk,t20=t07+13*H;
+    let res='open',r=0;const after=done.filter(x=>x.t>b[g.i].t&&x.t+H<=Math.min(now,t20));
+    for(const x of after){if(dir<0?x.h>=sl:x.l<=sl){res='loss';r=-1;break}if(dir<0?x.l<=tp:x.h>=tp){res='win';r=2;break}}
+    if(res==='open'&&now>=t20){const lc=after.length?after[after.length-1].c:en;res='exit';r=+((lc-en)*dir/risk).toFixed(2)}
+    pAuto=[{t:b[g.i].t+H,side:g.side,s:g.s,entry:+en.toFixed(2),sl:+sl.toFixed(2),tp:+tp.toFixed(2),res,r,pl:'1h'}]}
+  try{paperShow()}catch(e){}}
+window.realAuto=realAuto;
 // Auto practice trades: the phone-alert watcher saves every practice trade it sees (entry, stop, target, result)
 var paperAt=0,paperData={};
 // all auto practice trades: saved ones + the ones this page just worked out today
-function paperAll(){const pp=JSON.parse(JSON.stringify(paperData||{}));if(Array.isArray(pAuto)&&pAuto.length){const dy=today(),o=pp[dy]||[];pAuto.forEach(t=>{const i=o.findIndex(x=>x.t===t.t);if(i>=0)o[i]=t;else o.push(t)});pp[dy]=o}return pp}
+function paperAll(){const pp=JSON.parse(JSON.stringify(paperData||{})),pr=pracOn();Object.keys(pp).forEach(k=>{pp[k]=(pp[k]||[]).filter(x=>pr?!x.pl:x.pl==='1h')});if(Array.isArray(pAuto)&&pAuto.length){const dy=today(),o=pp[dy]||[];pAuto.forEach(t=>{const i=o.findIndex(x=>x.t===t.t);if(i>=0)o[i]=t;else o.push(t)});pp[dy]=o}return pp}
 // why an auto trade lost, checked against the 1h chart at the moment it was taken
 function paperWhy(t,hb){const b=(hb||hBars).filter(x=>x.t+3600e3<=t.t);if(b.length<60)return '';const c=b.map(x=>x.c),e20=emaA(c,20),i=c.length-1,a=atrW(b.slice(-60)),dir=t.side==='BUY'?1:-1,why=[];
   const d=tfDir(b);if(d&&d!=='WAIT'&&d!==t.side)why.push(`against the 1h trend (1h said ${d})`);else if(d==='WAIT')why.push('1h trend was unclear');
@@ -867,9 +878,9 @@ function paperWhy(t,hb){const b=(hb||hBars).filter(x=>x.t+3600e3<=t.t);if(b.leng
   if(a>0&&Math.abs(t.entry-t.sl)<0.5*a)why.push(`stop ${f2(Math.abs(t.entry-t.sl))} was small next to the normal 1h move (${f2(a)})`);
   return why.length?why.join('; '):'no rule broken: a normal loss, part of the plan'}
 function paperShow(pp){if(pp)paperData=pp;pp=paperAll();const el=$('papb');if(!el)return;const rows=[];Object.keys(pp||{}).sort().reverse().forEach(dy=>(pp[dy]||[]).slice().sort((a,b)=>b.t-a.t).forEach(t=>rows.push({dy,...t})));
-  const cl=rows.filter(t=>t.res!=='open'),w=cl.filter(t=>t.res==='win').length,tot=cl.reduce((a,t)=>a+(+t.r||0),0);
-  $('papsum').textContent=rows.length?`${cl.length} closed, ${cl.length?Math.round(w/cl.length*100):0}% wins, total ${tot>=0?'+':''}${+tot.toFixed(1)}R`+(rows.length>cl.length?` · ${rows.length-cl.length} open`:''):'none yet (starts with the next practice signal)';
-  el.innerHTML=rows.slice(0,60).map(t=>`<tr><td data-l="Date" class="n">${esc(t.dy)}</td><td data-l="Time" class="n">${ksaT(t.t)}</td><td data-l="Side" class="${t.side==='BUY'?'pos':'neg'}">${esc(t.side)}</td><td data-l="Setup">${esc(t.s)}</td><td data-l="Entry" class="n">${f2(t.entry)}</td><td data-l="Stop" class="n">${f2(t.sl)}</td><td data-l="Target" class="n">${f2(t.tp)}</td><td data-l="Result" class="${t.res==='win'?'pos':t.res==='loss'?'neg':''}">${t.res==='win'?'+'+t.r+'R target':t.res==='loss'?'−1R stop'+(()=>{const w=paperWhy(t);return w?`<br><span class="note">Why: ${esc(w)}</span>`:''})():t.dy<today()?'still open at day end':'open'}</td></tr>`).join('')}
+  const cl=rows.filter(t=>t.res!=='open'),w=cl.filter(t=>t.res==='win'||(t.res==='exit'&&t.r>0)).length,tot=cl.reduce((a,t)=>a+(+t.r||0),0);
+  $('papsum').textContent=rows.length?`${cl.length} closed, ${cl.length?Math.round(w/cl.length*100):0}% wins, total ${tot>=0?'+':''}${+tot.toFixed(1)}R`+(rows.length>cl.length?` · ${rows.length-cl.length} open`:''):'none yet (starts with the next signal)';
+  el.innerHTML=rows.slice(0,60).map(t=>`<tr><td data-l="Date" class="n">${esc(t.dy)}</td><td data-l="Time" class="n">${ksaT(t.t)}</td><td data-l="Side" class="${t.side==='BUY'?'pos':'neg'}">${esc(t.side)}</td><td data-l="Setup">${esc(t.s)}</td><td data-l="Entry" class="n">${f2(t.entry)}</td><td data-l="Stop" class="n">${f2(t.sl)}</td><td data-l="Target" class="n">${f2(t.tp)}</td><td data-l="Result" class="${t.res==='win'||(t.res==='exit'&&t.r>0)?'pos':t.res==='loss'||(t.res==='exit'&&t.r<0)?'neg':''}">${t.res==='win'?'+'+t.r+'R target':t.res==='exit'?(t.r>0?'+':'')+t.r+'R at 23:00 exit':t.res==='loss'?'−1R stop'+(()=>{const w=paperWhy(t);return w?`<br><span class="note">Why: ${esc(w)}</span>`:''})():t.dy<today()?'still open at day end':'open'}</td></tr>`).join('')}
 async function paperLoad(){if(Date.now()-paperAt<5*60e3)return;paperAt=Date.now();
   try{const j=await getJSON('https://raw.githubusercontent.com/dc7gyvsb4c-dot/gold-day-plan/alert-state/last.txt?'+Math.floor(Date.now()/3e5));paperShow(j&&j.paper)}catch(e){$('papsum').textContent='could not load right now'}}
 window.paperShow=paperShow;window.paperLoad=paperLoad;
@@ -909,7 +920,7 @@ function goPop(){if(!sigKey||Date.now()-sigT>60*60e3||ls.get('gdp-gopop')===sigK
   $('gopop').hidden=false;ls.set('gdp-gopop',sigKey);
   try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.value=.08;o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+.35)}catch(e){}
   try{navigator.vibrate&&navigator.vibrate(300)}catch(e){}}
-document.body.appendChild($('gopop'));$('lprac').checked=!!ls.get('gdp-practice',false);$('pracnote').hidden=!pracOn();
+document.body.appendChild($('gopop'));if(!ls.get('gdp-prac-off1',false)){ls.set('gdp-practice',false);ls.set('gdp-prac-off1',true)}$('lprac').checked=!!ls.get('gdp-practice',false);$('pracnote').hidden=!pracOn();
 $('lprac').addEventListener('change',()=>{ls.set('gdp-practice',pracOn());$('pracnote').hidden=!pracOn();liveRun(true)});
 $('gox').addEventListener('click',goHide);$('gopop').addEventListener('click',e=>{if(e.target.id==='gopop')goHide()});
 $('gogo').addEventListener('click',()=>{goHide();$('tSide').scrollIntoView({behavior:'smooth',block:'center'})});
