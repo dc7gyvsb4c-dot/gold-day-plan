@@ -14,7 +14,7 @@ async function look(b,practice){const c=await b.newContext();await c.addInitScri
     paper:(typeof pAuto!=='undefined'&&Array.isArray(pAuto))?pAuto:[],day:new Date(Date.now()+3*3600e3).toISOString().slice(0,10)}));
   await c.close();console.log(practice?'PRACTICE':'REAL',JSON.stringify(s));return s}
 (async()=>{const b=await chromium.launch();const real=await look(b,false);await b.close();
-  if(mode==='test'){await push('Gold Day Plan: alerts are on','Test message. Price now '+real.px+'. Real plan: '+real.box.slice(0,120)+'','default','white_check_mark');return}
+  if(mode==='test'){await push('Bismillah Gold: alerts are on','Test message. Price now '+real.px+'. Real plan: '+real.box.slice(0,120)+'','default','white_check_mark');return}
   let st={};try{st=JSON.parse(fs.readFileSync('state/last.txt','utf8'))}catch(e){}if(typeof st!=='object'||!st)st={};
   const fresh=s=>s.key&&!s.stale&&!s.nfp&&s.age>=0&&s.age<(s.key.startsWith('P|')?40:70);
   if(fresh(real)&&st.real!==real.key){

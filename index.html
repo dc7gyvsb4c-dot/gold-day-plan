@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Gold Day Plan</title>
+<title>Bismillah Gold</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="Gold Plan">
+<meta name="apple-mobile-web-app-title" content="Bismillah Gold">
 <meta name="theme-color" content="#0a0c11">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -335,8 +335,7 @@ html #livep .v,html #shist details,html #lsig .v,html .tvq{background:rgba(255,2
   <div class="wrap">
     <div class="top">
       <div>
-        <p class="bism">Bismillah.</p>
-        <h1>Gold Day Plan</h1>
+        <h1>Bismillah Gold</h1>
         <p class="lede">XAU/USD. One clean trade a day, two at most. Plan the exit before the entry, risk a fixed amount, stop after the daily limit.</p>
       </div>
       <div class="clock"><b id="ksa">--:--</b><span id="local">Saudi time</span><span class="status" id="status">…</span><span class="thm" role="group" aria-label="Theme"><button type="button" data-th="light">☀ Light</button><button type="button" data-th="dark">☾ Dark</button><button type="button" data-th="auto">Auto</button></span></div>
@@ -669,14 +668,14 @@ function renderWhy(){const all=[...trades],L=all.filter(t=>{const r=R(t);return 
 $('jd').value=today();
 $('viewgo').addEventListener('click',async()=>{const a=new Uint8Array(12);crypto.getRandomValues(a);const id=[...a].map(x=>'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%56]).join('');
   const url=location.origin+location.pathname+'#view='+id,msg='One-time link: your friend can look once (30 min max). After they go back, close or reload, it turns black on their phone. Your trades are never in it.';
-  try{if(navigator.share){await navigator.share({title:'Gold Day Plan',url});$('viewmsg').textContent=msg;return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{if(navigator.share){await navigator.share({title:'Bismillah Gold',url});$('viewmsg').textContent=msg;return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(url);$('viewmsg').textContent='Link copied. '+msg}catch(e){$('viewmsg').textContent='Send this link: '+url+' · '+msg}});
 if(window.__ownView)setTimeout(()=>{$('viewmsg').textContent='This is your own device, so the view-only link opened your full page as normal.'},0);
 setTimeout(()=>{if(window.__synced!=null)$('syncmsg').textContent=window.__synced>=0?`Synced: ${window.__synced} trade(s) brought over from your other device.`:'That sync link was broken. Make a new one on the other device.'},0);
 $('syncgo').addEventListener('click',async()=>{const local=trades.filter(t=>String(t.id).startsWith('t'));
   const gh=ls.get('gdp-gh',null);const enc=btoa(unescape(encodeURIComponent(JSON.stringify({t:local,k:$('tdkey').value.trim()||undefined,o:ls.get('gdp-mt5off',null)||undefined,g:gh&&gh.tok?gh:undefined})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
   const url=location.origin+location.pathname+'#sync='+enc;
-  try{if(navigator.share){await navigator.share({title:'My Gold Day Plan trades',url});$('syncmsg').textContent='Open that link on your other device. Send it only to yourself: it has your trades and your data key.';return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{if(navigator.share){await navigator.share({title:'My Bismillah Gold trades',url});$('syncmsg').textContent='Open that link on your other device. Send it only to yourself: it has your trades and your data key.';return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(url);$('syncmsg').textContent='Link copied. Paste it to yourself and open it on the other device. Send it only to yourself: it has your trades and your data key.'}catch(e){$('syncmsg').textContent='Copy this link: '+url}});
 $('fromTicket').addEventListener('click',()=>{const miss=[];
   if(livePx){$('ent').value=livePx.toFixed(2);$('ent').dataset.auto='0';all()}
