@@ -444,7 +444,7 @@ html #livep .v,html #shist details,html #lsig .v,html .tvq{background:rgba(255,2
       <form id="jf">
         <div class="row">
           <div><label for="jd">Date</label><input id="jd" type="date"></div>
-          <div><label for="jsu">Setup</label><select id="jsu"><option>A breakout</option><option>B Ichimoku</option><option>C pullback</option><option>Other</option></select></div>
+          <div><label for="jsu">Setup</label><select id="jsu"><option selected>Own idea (no signal)</option><option>A breakout</option><option>B Ichimoku</option><option>C pullback</option><option>T 50 EMA pullback</option><option>K NR7 breakout</option><option>F FVG return</option><option>Other</option></select></div>
           <div><label for="jsd">Side</label><select id="jsd"><option>BUY</option><option>SELL</option></select></div>
           <div><label for="jl">Lots</label><input id="jl" type="number" step="0.01" inputmode="decimal"></div>
           <div><label for="je">Entry</label><input id="je" type="number" step="any" inputmode="decimal"></div>
@@ -681,7 +681,7 @@ $('syncgo').addEventListener('click',async()=>{const local=trades.filter(t=>Stri
 $('fromTicket').addEventListener('click',()=>{const miss=[];
   if(livePx){$('ent').value=livePx.toFixed(2);$('ent').dataset.auto='0';all()}
   const ent=+$('ent').value,sl=+$('tSl').textContent,tp=+$('tTp').textContent,l=+$('tLots').textContent;
-  $('jsd').value=$('side').value;$('jd').value=today();if(lastSig)$('jsu').value=lastSig;
+  $('jsd').value=$('side').value;$('jd').value=today();$('jsu').value=lastSig||'Own idea (no signal)';
   if(ent)$('je').value=ent.toFixed(2);else miss.push('No entry: live price not loaded yet. Tap Auto-fill live at the top.');
   if(!(+$('bal').value>0))miss.push('Type your MT5 balance in the order ticket (section 2) so the lot size can be worked out.');
   if(isFinite(sl)&&sl>0){$('js').value=sl.toFixed(2);$('jt').value=tp.toFixed(2)}else miss.push('No stop yet: the 1h ATR box in Today\'s plan is empty (tap Auto-fill live or type it).');
@@ -921,7 +921,7 @@ function sigGrade(b,i,side){if(i<40)return '';const c=b.slice(0,i+1).map(x=>x.c)
 function signals(b,v,t07,P){const out=P?P.out:findSig(b,v,t07),dur=P?900e3:3600e3,tf=P?'15m':'1h',pt=P?'<b class="warn">PRACTICE (demo) · 15m</b><br>':'',t17=t07+10*3600e3,nfp=$('nfp').checked;
   const el=$('lsig');sigBox='';sigKey='';
   if(nfp){el.innerHTML='<div class="v no"><b>No trade</b><span>NFP Friday (first Friday of the month). Check the calendar to be sure.</span></div>';return}
-  if(!out.length){const open=Date.now()<t17;const sk=out.skip?` A ${out.skip.side} ${esc(out.skip.s)} at ${new Date(out.skip.t+KSA*3600e3).toISOString().slice(11,16)} was skipped: ${out.skip.h1?`it was against the 1h trend (1h says ${esc(out.skip.h1)}). Practice trades only go with the 1h trend.`:`price was $${out.skip.far.toFixed(2)} from the ${tf} EMA 20, more than 1.5 × ATR. That is chasing.`}`:'';el.innerHTML=`<div class="v no"><b>${open?'Waiting':'No signal'}</b><span>${pt}${P&&P.note?P.note+' ':''}${open?'No setup has fired yet today. Page re-checks automatically.':'No setup fired in today\'s window. No trade today is fine.'}${sk}</span></div>`;return}
+  if(!out.length){lastSig=null;const open=Date.now()<t17;const sk=out.skip?` A ${out.skip.side} ${esc(out.skip.s)} at ${new Date(out.skip.t+KSA*3600e3).toISOString().slice(11,16)} was skipped: ${out.skip.h1?`it was against the 1h trend (1h says ${esc(out.skip.h1)}). Practice trades only go with the 1h trend.`:`price was $${out.skip.far.toFixed(2)} from the ${tf} EMA 20, more than 1.5 × ATR. That is chasing.`}`:'';el.innerHTML=`<div class="v no"><b>${open?'Waiting':'No signal'}</b><span>${pt}${P&&P.note?P.note+' ':''}${open?'No setup has fired yet today. Page re-checks automatically.':'No setup fired in today\'s window. No trade today is fine.'}${sk}</span></div>`;return}
   const s=out[0],bar=b[s.i];lastSig=s.s;$('side').value=s.side;$('ent').dataset.live='1';$('ent').value=(livePx!=null?livePx:bar.c).toFixed(2);$('ent').dataset.auto='0';
   el.innerHTML=`<div class="v ${s.side==='BUY'?'buy':'sell'}"><b>${s.side}</b><span>${pt}${P&&P.note?P.note+' ':''}<strong>Setup ${esc(s.s)}</strong> · ${tf} candle closed ${ksaT(bar.t+dur)} Saudi at ${bar.c.toFixed(2)}. Ticket below is filled at the live price. If price has run far from ${bar.c.toFixed(2)}, skip: the move is gone. Check no news is due.${P?'':sigGrade(b,s.i,s.side)}</span></div>`;sigBox=el.innerHTML;sigSide=s.side;sigKey=(P?'P|':'')+today()+'|'+s.s+'|'+s.side+'|'+bar.t;sigT=bar.t+dur;sigGr=P?'':sigGrade(b,s.i,s.side);sigVeto();}
 $('lgo').addEventListener('click',()=>{$('lsrc').className='note';liveRun(true)});
