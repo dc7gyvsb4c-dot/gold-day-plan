@@ -216,7 +216,7 @@ def run(h,d,cfg):
                         neck=hv[i1:i2+1].max()
                         if "X" in S and b.h>neck and b.c<neck and abs(b.c-b.o)<=0.5*(b.h-b.l): c.append(-1)
                         if "N" in S and b.c>neck and p.c<=neck: c.append(1)
-            for key,col in (("T","sT"),("J","sJ"),("O","sO"),("Z","sOF"),("K","sK"),("F","sF"),("L","sL"),("D","sD"),("H","sH"),("I","sI")):
+            for key,col in (("T","sT"),("J","sJ"),("O","sO"),("Z","sOF"),("K","sK"),("F","sF"),("L","sL"),("D","sD"),("H","sH"),("I","sI"),("1","s1"),("2","s2"),("3","s3"),("4","s4")):
                 if key in S and b[col]!=0: c.append(int(b[col]))
             if "Y" in S and (y.h-y.l)<=d.loc[:D-pd.Timedelta(days=1)].assign(r=lambda x:x.h-x.l).r.iloc[-7:].min()+1e-9:   # daily NR7: break of yesterday's NR7 range
                 if b.c>y.h and p.c<=y.h: c.append(1)
