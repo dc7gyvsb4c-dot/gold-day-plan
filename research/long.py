@@ -28,12 +28,16 @@ def decode(raw, start, div=1000.0):
     return out
 
 def minutes_month(y, m, now):
-    rows=[]
+    from concurrent.futures import ThreadPoolExecutor
+    days=[]
     for dday in range(1,32):
         try: ds=dt.datetime(y,m+1,dday)
         except ValueError: break
-        if ds>now: break
-        rows+=decode(fetch(f"{BASE}/{y}/{m:02d}/{dday:02d}/BID_candles_min_1.bi5"),ds)
+        if ds<=now: days.append(ds)
+    with ThreadPoolExecutor(16) as ex:
+        raws=list(ex.map(lambda ds: fetch(f"{BASE}/{ds.year}/{ds.month-1:02d}/{ds.day:02d}/BID_candles_min_1.bi5",tries=6),days))
+    rows=[]
+    for ds,raw in zip(days,raws): rows+=decode(raw,ds)
     if not rows: return []
     x=pd.DataFrame(rows,columns=["t","o","h","l","c","v"]).set_index("t")
     x=x[(x.v>0)|(x.h>x.l)]
@@ -41,15 +45,18 @@ def minutes_month(y, m, now):
     return [(t,*row) for t,row in zip(r.index.to_pydatetime(),r.values.tolist())]
 
 def load(y0=2012):
-    rows=[]; now=dt.datetime.utcnow(); src={"month_files":0,"minute_months":0}
-    for y in range(y0,now.year+1):
-        for m in range(12):
-            st=dt.datetime(y,m+1,1)
-            if st>now: break
-            got=decode(fetch(f"{BASE}/{y}/{m:02d}/BID_candles_hour_1.bi5"),st)
-            if got: src["month_files"]+=1
-            else: got=minutes_month(y,m,now); src["minute_months"]+=1
-            rows+=got
+    from concurrent.futures import ThreadPoolExecutor
+    now=dt.datetime.utcnow(); src={"month_files":0,"minute_months":0}
+    months=[(y,m) for y in range(y0,now.year+1) for m in range(12) if dt.datetime(y,m+1,1)<=now]
+    with ThreadPoolExecutor(24) as ex:     # each Dukascopy request takes ~15 s from GitHub, so fetch in parallel
+        raws=list(ex.map(lambda ym: fetch(f"{BASE}/{ym[0]}/{ym[1]:02d}/BID_candles_hour_1.bi5"),months))
+    rows=[]; missing=[]
+    for (y,m),raw in zip(months,raws):
+        got=decode(raw,dt.datetime(y,m+1,1))
+        if got: rows+=got; src["month_files"]+=1
+        else: missing.append((y,m))
+    for y,m in missing:                     # usually only the running month
+        rows+=minutes_month(y,m,now); src["minute_months"]+=1
     h=pd.DataFrame(rows,columns=["t","o","h","l","c","v"]).drop_duplicates("t").set_index("t").sort_index()
     h.index=pd.to_datetime(h.index,utc=True)
     h=h[(h.v>0)|(h.h>h.l)]          # drop flat closed-market hours
