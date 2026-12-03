@@ -115,7 +115,24 @@ def section(h, d, split_mid=None):
     put("ANY of the 4 models, 2R + daily trend",run_f(h,d,allF,{"tgt":2,"trend":1}))
     return res
 
+def combo(h, d):
+    """the page plan and a separate limit-order model running side by side (up to 1 trade each per day)"""
+    res={}; live=run(h,d,{"setups":"ABC","ext":1.5}); ev=events(h)
+    F1=fills(h,zones(h,ev,1)); F3=fills(h,zones(h,ev,3))
+    C={"OB 50% 2R":run_f(h,d,F3,{"tgt":2}),"OB 50% 2R + trend":run_f(h,d,F3,{"tgt":2,"trend":1}),
+       "FVG 50% 2R":run_f(h,d,F1,{"tgt":2}),"FVG 50% 2R + trend":run_f(h,d,F1,{"tgt":2,"trend":1})}
+    def yr(tr): return {y:stats([t for t in tr if t["d"][:4]==y]) for y in ("2024","2025","2026")}
+    res["LIVE alone"]={"all":stats(live),"years":yr(live)}
+    for k,tr in C.items():
+        both=sorted(live+tr,key=lambda t:t["d"])
+        res[k+" alone"]={"all":stats(tr),"years":yr(tr)}
+        res["LIVE + "+k+" side by side"]={"all":stats(both),"years":yr(both),"same_day_both":len({t["d"] for t in live}&{t["d"] for t in tr})}
+    return res
+
 if __name__=="__main__":
+    if len(sys.argv)>1 and sys.argv[1]=="combo":
+        h,d=prep(get("730d","1h")); out={"from":str(h.index[0]),"to":str(h.index[-1]),"res":combo(h,d)}
+        json.dump(out,open("research/result.json","w"),indent=1); sys.exit(0)
     out={"res":{}}
     h,d=prep(get("730d","1h")); out["1h_from"]=str(h.index[0]); out["1h_to"]=str(h.index[-1])
     out["res"]["1h"]=section(h,d,"2025-12-01")
