@@ -457,6 +457,10 @@ html #livep .v,html #shist details,html #lsig .v,html .tvq{background:rgba(255,2
       </form>
       <div class="scroll" style="margin-top:16px"><table class="stack"><thead><tr><th>Date</th><th>Setup</th><th>Side</th><th>Lots</th><th>Entry</th><th>Stop</th><th>Target</th><th>Exit</th><th>R</th><th>P/L $</th><th>Note</th><th></th></tr></thead><tbody id="jb"></tbody></table></div>
       <div class="empty" id="je0">No trades logged yet. Log every trade, wins and losses, so the numbers stay honest.</div>
+      <details class="v" id="paper" style="display:block;margin-top:16px"><summary><b>Auto practice trades</b> · <span id="papsum">loading…</span></summary>
+        <p class="note" style="margin:8px 0">Every Practice mode (15m) signal is taken here automatically on paper, even when your page is closed: entry at the signal close, the planned stop and target, and the result. No money and no MT5. Compare with your own demo trades above: a different result usually means a late entry, a moved stop or a skipped trade.</p>
+        <div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Time (Saudi)</th><th>Side</th><th>Setup</th><th>Entry</th><th>Stop</th><th>Target</th><th>Result</th></tr></thead><tbody id="papb"></tbody></table></div>
+      </details>
     </div>
   </div>
 </section>
@@ -814,7 +818,7 @@ function findSig(b,v,t07,dur=3600e3,from=0,X=null){const out=[],c=b.map(x=>x.c),
   return out}
 // Practice mode (demo): 15m candles, A/B/C + T/K/F, up to 4 trades a day, stop 1 x 15m ATR, target 1R (tested on 10 weeks of 15m gold)
 function pCfg(){return{stop:1,tgt:1,max:4}}
-var pAtr=0;function pracOn(){const e=document.getElementById('lprac');return !!(e&&e.checked)}
+var pAtr=0,pAuto=[];function pracOn(){const e=document.getElementById('lprac');return !!(e&&e.checked)}
 // extra practice setups, same rules as research/bt2.py extra(): T 50 EMA pullback + engulfing, K NR7 breakout, F fair value gap return
 function pExtra(b){const n=b.length,o=b.map(x=>x.o),c=b.map(x=>x.c),h=b.map(x=>x.h),l=b.map(x=>x.l),e20=emaA(c,20),e50=emaA(c,50),A=new Array(n).fill(0),T=new Array(n).fill(0),K=new Array(n).fill(0),F=new Array(n).fill(0);
   for(let i=0;i<n;i++){const tr=i?Math.max(h[i]-l[i],Math.abs(h[i]-c[i-1]),Math.abs(l[i]-c[i-1])):h[i]-l[i];A[i]=i?A[i-1]+(tr-A[i-1])/14:tr}
@@ -829,16 +833,28 @@ function pExtra(b){const n=b.length,o=b.map(x=>x.o),c=b.map(x=>x.c),h=b.map(x=>x
   return{T,K,F}}
 async function pracRun(vals,t07,now){const Q=await bars('15m',400),d=Q.b.filter(x=>x.t+900e3<=now),pre=d.filter(x=>x.t+900e3<=t07),P=pCfg();
   pAtr=atrW(pre.length>20?pre:d);if(!(pAtr>0)||d.length<100){pAtr=0;signals(d,vals,t07,{out:[]});return}
-  const v={...vals,atr:pAtr},X=pExtra(d);let from=0,o=[],done=[],sum=0;
+  const v={...vals,atr:pAtr},X=pExtra(d);let from=0,o=[],done=[],sum=0;pAuto=[];
   while(true){o=findSig(d,v,t07,900e3,from,X);if(!o.length)break;
     if(done.length>=P.max){o=[];break}
     const s=o[0],e=d[s.i].c,dir=s.side==='BUY'?1:-1,st=P.stop*pAtr;let k=-1,won=false;
     for(let j=s.i+1;j<d.length;j++){if(dir>0?d[j].l<=e-st:d[j].h>=e+st){k=j;break}if(dir>0?d[j].h>=e+P.tgt*st:d[j].l<=e-P.tgt*st){k=j;won=true;break}}
+    const rec={t:d[s.i].t+900e3,side:s.side,s:s.s,entry:+e.toFixed(2),sl:+(e-dir*st).toFixed(2),tp:+(e+dir*P.tgt*st).toFixed(2),res:k<0?'open':won?'win':'loss',r:k<0?0:won?P.tgt:-1};
+    if(done.length<P.max)pAuto.push(rec);
     if(k<0)break;
     done.push(`${s.side} ${esc(s.s)} ${ksaT(d[s.i].t+900e3)} ${won?'+'+P.tgt+'R':'−1R'}`);sum+=won?P.tgt:-1;from=d[k].t+900e3}
   const note=done.length?`Practice trades done today: ${done.length} (${done.join(' · ')}), total ${sum>=0?'+':''}${sum}R.${done.length>=P.max?' Daily limit of '+P.max+' reached: stop for today.':''}`:'';
   signals(d,v,t07,{out:o,note})}
 window.pracRun=pracRun;
+// Auto practice trades: the phone-alert watcher saves every practice trade it sees (entry, stop, target, result)
+var paperAt=0;
+function paperShow(pp){const el=$('papb');if(!el)return;const rows=[];Object.keys(pp||{}).sort().reverse().forEach(dy=>(pp[dy]||[]).slice().sort((a,b)=>b.t-a.t).forEach(t=>rows.push({dy,...t})));
+  const cl=rows.filter(t=>t.res!=='open'),w=cl.filter(t=>t.res==='win').length,tot=cl.reduce((a,t)=>a+(+t.r||0),0);
+  $('papsum').textContent=rows.length?`${cl.length} closed, ${cl.length?Math.round(w/cl.length*100):0}% wins, total ${tot>=0?'+':''}${+tot.toFixed(1)}R`+(rows.length>cl.length?` · ${rows.length-cl.length} open`:''):'none yet (starts with the next practice signal)';
+  el.innerHTML=rows.slice(0,60).map(t=>`<tr><td data-l="Date" class="n">${esc(t.dy)}</td><td data-l="Time" class="n">${ksaT(t.t)}</td><td data-l="Side" class="${t.side==='BUY'?'pos':'neg'}">${esc(t.side)}</td><td data-l="Setup">${esc(t.s)}</td><td data-l="Entry" class="n">${f2(t.entry)}</td><td data-l="Stop" class="n">${f2(t.sl)}</td><td data-l="Target" class="n">${f2(t.tp)}</td><td data-l="Result" class="${t.res==='win'?'pos':t.res==='loss'?'neg':''}">${t.res==='win'?'+'+t.r+'R target':t.res==='loss'?'−1R stop':t.dy<today()?'still open at day end':'open'}</td></tr>`).join('')}
+async function paperLoad(){if(Date.now()-paperAt<5*60e3)return;paperAt=Date.now();
+  try{const j=await getJSON('https://raw.githubusercontent.com/dc7gyvsb4c-dot/gold-day-plan/alert-state/last.txt?'+Math.floor(Date.now()/3e5));paperShow(j&&j.paper)}catch(e){$('papsum').textContent='could not load right now'}}
+window.paperShow=paperShow;window.paperLoad=paperLoad;
+try{paperLoad();setInterval(paperLoad,5*60e3)}catch(e){}
 // one direction per timeframe: EMA 20 vs EMA 50 and the last close vs EMA 50 (closed candles only)
 function tfDir(b){if(!b||b.length<60)return null;const c=b.map(x=>x.c),f=emaA(c,20),sl=emaA(c,50),i=c.length-1;
   return f[i]>sl[i]&&c[i]>sl[i]?'BUY':f[i]<sl[i]&&c[i]<sl[i]?'SELL':'WAIT'}
