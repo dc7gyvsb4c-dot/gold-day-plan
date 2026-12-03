@@ -31,7 +31,7 @@ jobs:
               cp state/last.txt /tmp/before.txt 2>/dev/null || : > /tmp/before.txt
               timeout 170 node alerts/notify.js || echo "check failed, retry next round"
               if ! cmp -s state/last.txt /tmp/before.txt; then
-                ( cd /tmp && rm -rf st && mkdir st && cd st && git init -q && cp $GITHUB_WORKSPACE/state/last.txt last.txt && git add last.txt && git -c user.name=alert-bot -c user.email=alert-bot@users.noreply.github.com commit -qm "last alert" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:alert-state ) || true
+                ( cd /tmp && rm -rf st && mkdir st && cd st && git init -q && cp $GITHUB_WORKSPACE/state/last.txt last.txt && (cp $GITHUB_WORKSPACE/state/say.txt say.txt 2>/dev/null || true) && git add -A && git -c user.name=alert-bot -c user.email=alert-bot@users.noreply.github.com commit -qm "last alert" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:alert-state ) || true
               fi
             fi
             sleep 300
