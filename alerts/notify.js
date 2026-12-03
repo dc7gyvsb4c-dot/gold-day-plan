@@ -27,4 +27,4 @@ async function look(b,practice){const c=await b.newContext();await c.addInitScri
   fs.mkdirSync('state',{recursive:true});fs.writeFileSync('state/last.txt',JSON.stringify(st));
   // one spoken sentence for the iPhone 'Hey Bond' shortcut (Get Contents of URL -> Speak Text)
   const hm=new Date(Date.now()+3*3600e3).toISOString().slice(11,16),pt=(st.paper&&st.paper[real.day])||[],tr=pt.filter(t=>t.pl==='1h');
-  fs.writeFileSync('state/say.txt',`Bismillah Gold status at ${hm} Saudi time. Gold is ${real.px}. ${real.box.replace(/\s+/g,' ').slice(0,220)} Auto trades today: ${tr.length?tr.map(t=>`${t.side} at ${t.entry}, ${t.res==='open'?'still open':t.res==='win'?'won':t.res==='loss'?'stopped out':'closed'}`).join('; '):'none'}.`)})();
+  fs.writeFileSync('state/say.txt',`Forex trade status at ${hm} Saudi time. Gold is ${real.px}. ${real.box.replace(/\s+/g,' ').slice(0,220)} Auto trades today: ${tr.length?tr.map(t=>`${t.side} at ${t.entry}, ${t.res==='open'?'still open':t.res==='win'?'won':t.res==='loss'?'stopped out':'closed'}`).join('; '):'none'}.`)})();
