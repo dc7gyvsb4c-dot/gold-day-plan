@@ -88,7 +88,7 @@ td.n{text-align:right;white-space:nowrap}
 .chartw{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:10px 10px 4px}
 .lvl{display:grid;gap:8px;margin-top:10px}.lv{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;padding:10px 12px;border-radius:8px;background:var(--zone);font-size:15px}
 .tvq{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:6px 10px 8px;background:rgba(127,127,127,.05)}
-#tvq{min-height:92px}.tvqf{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+#tvq{min-height:0}.tvqf{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .linkb{border:0;background:none;color:var(--gold);font:600 14px "Instrument Sans",system-ui,sans-serif;cursor:pointer;padding:6px 0}
 .livedot{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--buy)}.livedot::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--buy);animation:lp 1.6s infinite}
 @keyframes lp{50%{opacity:.25}}@media (prefers-reduced-motion:reduce){.livedot::before{animation:none}}
@@ -357,7 +357,7 @@ html #livep .v,html #shist details,html #lsig .v,html .tvq{background:rgba(255,2
         <p class="gnote">All safety checks pass: not chasing, no news window, no break needed, daily stop not hit, live price fresh. You place the order yourself in MT5. If price has already run far, skip it.</p>
         <div class="gbtn"><button class="btn" id="gogo" type="button">Show ticket</button><button class="btn ghost" id="gox" type="button">Close</button></div>
       </div></div>
-      <div class="tvq"><div id="tvq" class="tradingview-widget-container"></div><div class="tvqf"><span class="note">Spot price: gold-api.com · checked every 5 min</span></div></div>
+      <div class="tvq"><div id="tvq"></div><div class="tvqf"><span class="note">Spot price: gold-api.com · checked every 5 min</span></div></div>
       <div id="lvl" class="lvl"></div>
       <div id="mt5row"><div class="row" style="margin-top:12px"><div><label for="mt5px">Match MT5: type the gold price your MT5 shows right now</label><input id="mt5px" type="number" step="any" inputmode="decimal" placeholder="e.g. 3601.25, then tap Match"></div><div style="display:flex;align-items:flex-end;gap:8px"><button class="btn ghost" type="button" id="mt5go">Match</button><button class="btn ghost" type="button" id="mt5off">Reset</button></div></div>
       <p class="note" id="mt5note"></p></div>
