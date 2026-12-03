@@ -178,9 +178,9 @@ def run(h,d,cfg):
             if ch<7 or ch>cfg.get("end",17): continue
             if busy is not None and ts<=busy: continue
             p=h.iloc[h.index.get_loc(ts)-1]; c=[]
-            if "A" in S and (y.h-y.l)<=6*A:
-                if y.c>y.s20 and b.c>y.h and p.c<=y.h: c.append(1)
-                if y.c<y.s20 and b.c<y.l and p.c>=y.l: c.append(-1)
+            if "A" in S and ((y.h-y.l)<=6*A or cfg.get("nowide")):
+                if (y.c>y.s20 or cfg.get("aboth")) and b.c>y.h and p.c<=y.h: c.append(1)
+                if (y.c<y.s20 or cfg.get("aboth")) and b.c<y.l and p.c>=y.l: c.append(-1)
             if "B" in S and not np.isnan(b.ctop):
                 if p.tk<=p.kj and b.tk>b.kj and b.c>b.ctop and b.c>b.c26: c.append(1)
                 if p.tk>=p.kj and b.tk<b.kj and b.c<b.cbot and b.c<b.c26: c.append(-1)
@@ -292,6 +292,14 @@ if __name__=="__main__":
            "ABC+Unicorn 2/day target 1.5R":{"setups":"ABCU","ext":1.5,"maxday":2,"tgt":1.5}}
         for k,v in C.items():
             go(k,v); out["res"][k]["per_week"]=round(out["res"][k]["all"].get("n",0)/wk,2)
+        json.dump(out,open("research/result.json","w"),indent=1); sys.exit(0)
+    if mode=="wide":   # 3 Dec: big BUY move after a $107 day against the daily trend was skipped -> do the A filters cost or save money?
+        h["h1d"]=np.where((h.e20>h.e50)&(h.c>h.e50),1,np.where((h.e20<h.e50)&(h.c<h.e50),-1,0))
+        go("A: no wide-day filter",{**live,"nowide":1})
+        go("A: both directions (no daily trend)",{**live,"aboth":1})
+        go("A: no wide filter + both directions",{**live,"nowide":1,"aboth":1})
+        go("A: no wide filter + both + 1h trend agrees",{**live,"nowide":1,"aboth":1,"h1f":1})
+        go("LIVE + 1h trend agrees",{**live,"h1f":1})
         json.dump(out,open("research/result.json","w"),indent=1); sys.exit(0)
     if mode=="uni":
         out["unicorn_setups"]=len(h.attrs["uni"])
