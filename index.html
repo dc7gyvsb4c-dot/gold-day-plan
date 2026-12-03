@@ -346,7 +346,7 @@ html #livep .v,html #shist details,html #lsig .v,html .tvq{background:rgba(255,2
       <div class="top" style="align-items:center">
         <div><span class="note">Live XAU/USD</span><div><b id="lpx" style="font:800 40px/1.1 'Sofia Sans Condensed',sans-serif">–</b> <span id="lchg" style="font-weight:600"></span> <span class="note" id="ltick"></span></div><span class="note" id="lsrc">Connecting…</span><div class="err" id="lstale" aria-live="polite"></div></div>
         <div class="actions" style="margin:0;align-items:center"><button class="btn" type="button" id="lgo">Auto-fill live</button><label class="note" style="margin:0"><input type="checkbox" id="lauto" checked style="width:auto;min-height:0;margin-right:6px">Auto-refresh</label><label class="note" style="margin:0"><input type="checkbox" id="lprac" style="width:auto;min-height:0;margin-right:6px;accent-color:#e9b949">Practice mode (demo)</label></div>
-      <p class="note" id="pracnote" hidden style="margin:8px 0 0"><b class="warn">Practice mode is on: for your demo account only.</b> 15-minute candles, A/B/C plus 3 extra setups (50 EMA pullback + engulfing, NR7 breakout, FVG return), no-chasing kept. Up to 4 trades a day, the next one only after the last one closed. Small and quick: stop 1 × 15m ATR, target 1R (same size as the stop). Checked on the last 10 weeks of real 15m gold (all the 15m history Yahoo keeps): about 3 trades a day, 59 % wins, +0.14R a trade, worst losing run 8R. A short sample, so it is for practice and finding mistakes, not proof. Real money stays on the normal 1h plan: switch this off for real trades.</p>
+      <p class="note" id="pracnote" hidden style="margin:8px 0 0"><b class="warn">Practice mode is on: for your demo account only.</b> 15-minute candles, A/B/C plus 3 extra setups (50 EMA pullback + engulfing, NR7 breakout, FVG return), no-chasing kept, and only in the 1h trend direction (a 15m SELL is skipped while the 1h chart is going up). Up to 4 trades a day, the next one only after the last one closed. Small and quick: stop 1 × 15m ATR, target 1R. Checked on the last 10 weeks of real 15m gold: about 2 trades a day, 62 % wins, +0.19R a trade, worst losing run 6R (without the 1h filter: 3 a day but worst run 8R). A short sample, so it is for practice and finding mistakes, not proof. Real money stays on the normal 1h plan: switch this off for real trades.</p>
       </div>
       <div id="mtf" class="mtf" aria-live="polite"></div>
       <div id="shist"></div>
@@ -777,7 +777,7 @@ async function liveRun(force){if(busy)return;busy=true;$('lgo').disabled=true;$(
     if(key){try{autoOff=last.c-await rawTick()}catch(e){autoOff=null}}else autoOff=null;yC=y.c;
     livePx=last.c;hBars=hb;renderJ();chartLv={pdh:y.h,pdl:y.l};drawChart();offNote();$('lpx').textContent=last.c.toFixed(2);const ch=last.c-y.c;$('lchg').textContent=`${ch>=0?'+':''}${ch.toFixed(2)} (${(ch/y.c*100).toFixed(2)}%) vs yesterday`;$('lchg').className=ch>=0?'pos':'neg';
     $('lsrc').textContent=`${H.src} · updated ${ksaT(now)} Saudi · yesterday = candle of ${new Date(y.t).toISOString().slice(0,10)}`;
-    if(pracOn())await pracRun(vals,t07,now);else{pAtr=0;signals(done,vals,t07)}lastAuto=null;plan();liveEnt();ticket();save();mtfRun(daily.b,hb);sigHist(daily.b,hb,now);longHist(daily.b,now);
+    if(pracOn())await pracRun(vals,t07,now,hb);else{pAtr=0;signals(done,vals,t07)}lastAuto=null;plan();liveEnt();ticket();save();mtfRun(daily.b,hb);sigHist(daily.b,hb,now);longHist(daily.b,now);
   }catch(e){$('lsrc').textContent=`Live data failed (${e&&e.name==='AbortError'?'timeout':(e&&e.message)||'blocked'}). Type the numbers by hand below, or open this page in Chrome/Safari.`;$('lsrc').className='note warn'}
   finally{busy=false;$('lgo').disabled=false}}
 // the system's own recent signals and what happened: same rules, real candles, no hindsight
@@ -825,7 +825,7 @@ function findSig(b,v,t07,dur=3600e3,from=0,X=null){const out=[],c=b.map(x=>x.c),
     if(out.length)break;}
   return out}
 // Practice mode (demo): 15m candles, A/B/C + T/K/F, up to 4 trades a day, stop 1 x 15m ATR, target 1R (tested on 10 weeks of 15m gold)
-function pCfg(){return{stop:1,tgt:1,max:4}}
+function pCfg(){return{stop:1,tgt:1,max:4,h1:true}}
 var pAtr=0,pAuto=[];function pracOn(){const e=document.getElementById('lprac');return !!(e&&e.checked)}
 // extra practice setups, same rules as research/bt2.py extra(): T 50 EMA pullback + engulfing, K NR7 breakout, F fair value gap return
 function pExtra(b){const n=b.length,o=b.map(x=>x.o),c=b.map(x=>x.c),h=b.map(x=>x.h),l=b.map(x=>x.l),e20=emaA(c,20),e50=emaA(c,50),A=new Array(n).fill(0),T=new Array(n).fill(0),K=new Array(n).fill(0),F=new Array(n).fill(0);
@@ -839,17 +839,20 @@ function pExtra(b){const n=b.length,o=b.map(x=>x.o),c=b.map(x=>x.c),h=b.map(x=>x
     if(l[i]>h[i-2]&&e20[i]>e50[i]){const lo=h[i-2],mid=(lo+l[i])/2;for(let j=i+1;j<Math.min(n,i+13);j++){if(c[j]<lo)break;if(l[j]<=mid){if(c[j]>mid)F[j]=F[j]||1;break}}}
     if(h[i]<l[i-2]&&e20[i]<e50[i]){const hi=l[i-2],mid=(h[i]+hi)/2;for(let j=i+1;j<Math.min(n,i+13);j++){if(c[j]>hi)break;if(h[j]>=mid){if(c[j]<mid)F[j]=F[j]||-1;break}}}}
   return{T,K,F}}
-async function pracRun(vals,t07,now){const Q=await bars('15m',400),d=Q.b.filter(x=>x.t+900e3<=now),pre=d.filter(x=>x.t+900e3<=t07),P=pCfg();
+async function pracRun(vals,t07,now,hb){hb=hb||hBars;const Q=await bars('15m',400),d=Q.b.filter(x=>x.t+900e3<=now),pre=d.filter(x=>x.t+900e3<=t07),P=pCfg();
   pAtr=atrW(pre.length>20?pre:d);if(!(pAtr>0)||d.length<100){pAtr=0;signals(d,vals,t07,{out:[]});return}
-  const v={...vals,atr:pAtr},X=pExtra(d);let from=0,o=[],done=[],sum=0;pAuto=[];
+  const v={...vals,atr:pAtr},X=pExtra(d);let from=0,o=[],done=[],sum=0,tsk=null;pAuto=[];
   while(true){o=findSig(d,v,t07,900e3,from,X);if(!o.length)break;
     if(done.length>=P.max){o=[];break}
     const s=o[0],e=d[s.i].c,dir=s.side==='BUY'?1:-1,st=P.stop*pAtr;let k=-1,won=false;
+    // 1h trend filter (tested 3 Dec on real 15m gold): only take practice trades in the 1h trend direction
+    const h1=tfDir(hb.filter(x=>x.t+3600e3<=d[s.i].t+900e3));if(h1!==s.side){from=d[s.i].t+900e3;tsk={...s,t:d[s.i].t+900e3,h1:h1||'unknown'};continue}
     for(let j=s.i+1;j<d.length;j++){if(dir>0?d[j].l<=e-st:d[j].h>=e+st){k=j;break}if(dir>0?d[j].h>=e+P.tgt*st:d[j].l<=e-P.tgt*st){k=j;won=true;break}}
     const rec={t:d[s.i].t+900e3,side:s.side,s:s.s,entry:+e.toFixed(2),sl:+(e-dir*st).toFixed(2),tp:+(e+dir*P.tgt*st).toFixed(2),res:k<0?'open':won?'win':'loss',r:k<0?0:won?P.tgt:-1};
     if(done.length<P.max)pAuto.push(rec);
     if(k<0)break;
     done.push(`${s.side} ${esc(s.s)} ${ksaT(d[s.i].t+900e3)} ${won?'+'+P.tgt+'R':'−1R'}`);sum+=won?P.tgt:-1;from=d[k].t+900e3}
+  if(!o.length&&tsk)o=Object.assign([],{skip:tsk});
   const note=done.length?`Practice trades done today: ${done.length} (${done.join(' · ')}), total ${sum>=0?'+':''}${sum}R.${done.length>=P.max?' Daily limit of '+P.max+' reached: stop for today.':''}`:'';
   signals(d,v,t07,{out:o,note});try{paperShow()}catch(e){}}
 window.pracRun=pracRun;
@@ -918,7 +921,7 @@ function sigGrade(b,i,side){if(i<40)return '';const c=b.slice(0,i+1).map(x=>x.c)
 function signals(b,v,t07,P){const out=P?P.out:findSig(b,v,t07),dur=P?900e3:3600e3,tf=P?'15m':'1h',pt=P?'<b class="warn">PRACTICE (demo) · 15m</b><br>':'',t17=t07+10*3600e3,nfp=$('nfp').checked;
   const el=$('lsig');sigBox='';sigKey='';
   if(nfp){el.innerHTML='<div class="v no"><b>No trade</b><span>NFP Friday (first Friday of the month). Check the calendar to be sure.</span></div>';return}
-  if(!out.length){const open=Date.now()<t17;const sk=out.skip?` A ${out.skip.side} ${esc(out.skip.s)} at ${new Date(out.skip.t+KSA*3600e3).toISOString().slice(11,16)} was skipped: price was $${out.skip.far.toFixed(2)} from the ${tf} EMA 20, more than 1.5 × ATR. That is chasing.`:'';el.innerHTML=`<div class="v no"><b>${open?'Waiting':'No signal'}</b><span>${pt}${P&&P.note?P.note+' ':''}${open?'No setup has fired yet today. Page re-checks automatically.':'No setup fired in today\'s window. No trade today is fine.'}${sk}</span></div>`;return}
+  if(!out.length){const open=Date.now()<t17;const sk=out.skip?` A ${out.skip.side} ${esc(out.skip.s)} at ${new Date(out.skip.t+KSA*3600e3).toISOString().slice(11,16)} was skipped: ${out.skip.h1?`it was against the 1h trend (1h says ${esc(out.skip.h1)}). Practice trades only go with the 1h trend.`:`price was $${out.skip.far.toFixed(2)} from the ${tf} EMA 20, more than 1.5 × ATR. That is chasing.`}`:'';el.innerHTML=`<div class="v no"><b>${open?'Waiting':'No signal'}</b><span>${pt}${P&&P.note?P.note+' ':''}${open?'No setup has fired yet today. Page re-checks automatically.':'No setup fired in today\'s window. No trade today is fine.'}${sk}</span></div>`;return}
   const s=out[0],bar=b[s.i];lastSig=s.s;$('side').value=s.side;$('ent').dataset.live='1';$('ent').value=(livePx!=null?livePx:bar.c).toFixed(2);$('ent').dataset.auto='0';
   el.innerHTML=`<div class="v ${s.side==='BUY'?'buy':'sell'}"><b>${s.side}</b><span>${pt}${P&&P.note?P.note+' ':''}<strong>Setup ${esc(s.s)}</strong> · ${tf} candle closed ${ksaT(bar.t+dur)} Saudi at ${bar.c.toFixed(2)}. Ticket below is filled at the live price. If price has run far from ${bar.c.toFixed(2)}, skip: the move is gone. Check no news is due.${P?'':sigGrade(b,s.i,s.side)}</span></div>`;sigBox=el.innerHTML;sigSide=s.side;sigKey=(P?'P|':'')+today()+'|'+s.s+'|'+s.side+'|'+bar.t;sigT=bar.t+dur;sigGr=P?'':sigGrade(b,s.i,s.side);sigVeto();}
 $('lgo').addEventListener('click',()=>{$('lsrc').className='note';liveRun(true)});
