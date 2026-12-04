@@ -556,7 +556,7 @@ function ticket(){const atr=(pracOn()&&pAtr>0)?pAtr:+$('atr').value,ent=+$('ent'
 function all(){plan();ticket();save()}
 $('plan').addEventListener('input',all);$('bal').addEventListener('input',all);$('rk').addEventListener('input',all);$('side').addEventListener('change',all);
 $('ent').addEventListener('input',()=>{$('ent').dataset.auto='0';$('ent').dataset.live=$('ent').value===''?'1':'0';all()});
-$('sample').addEventListener('click',()=>{Object.entries({pc:4185.4,s20:4142.0,s50:4088.5,pdh:4196.8,pdl:4161.2,atr:9.6}).forEach(([k,v])=>$(k).value=v);$('ent').dataset.auto='1';$('ent').value='';lastAuto=null;all()});
+$('sample').addEventListener('click',()=>{Object.entries({pc:4185.4,s20:4142.0,s50:4088.5,pdh:4196.8,pdl:4161.2,atr:9.6}).forEach(([k,v])=>$(k).value=v);$('ent').dataset.auto='1';$('ent').value='';lastAuto=null;all();liveEnt()});
 
 // ---------- journal ----------
 let trades=[],db=null,col=null;
