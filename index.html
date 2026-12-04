@@ -358,7 +358,7 @@ html #livep .v,html #shist details,html #lsig .v,html .tvq{background:rgba(255,2
         <p class="gnote">All safety checks pass: not chasing, no news window, no break needed, daily stop not hit, live price fresh. You place the order yourself in MT5. If price has already run far, skip it.</p>
         <div class="gbtn"><button class="btn" id="gogo" type="button">Show ticket</button><button class="btn ghost" id="gox" type="button">Close</button></div>
       </div></div>
-      <div class="tvq"><div id="tvq"></div><div class="tvqf"><span class="note">Spot price: gold-api.com · checked every minute</span></div></div>
+      <div class="tvq"><div id="tvq"></div><div class="tvqf"><span class="note">Moves with every trade · spot price from gold-api.com, checked every minute</span></div></div>
       <div id="lvl" class="lvl"></div>
       <div id="mt5row"><div class="row" style="margin-top:12px"><div><label for="mt5px">Match MT5: type the gold price your MT5 shows right now</label><input id="mt5px" type="number" step="any" inputmode="decimal" placeholder="e.g. 3601.25, then tap Match"></div><div style="display:flex;align-items:flex-end;gap:8px"><button class="btn ghost" type="button" id="mt5go">Match</button><button class="btn ghost" type="button" id="mt5off">Reset</button></div></div>
       <p class="note" id="mt5note"></p></div>
@@ -813,7 +813,7 @@ async function liveRun(force){if(busy)return;busy=true;$('lgo').disabled=true;$(
     Object.entries(vals).forEach(([k,v])=>{if(isFinite(v))$(k).value=v.toFixed(2)});
     const ksaDay=new Date(now+KSA*3600e3);$('nfp').checked=ksaDay.getUTCDay()===5&&ksaDay.getUTCDate()<=7;
     if(key){try{autoOff=last.c-await rawTick()}catch(e){autoOff=null}}else autoOff=null;yC=y.c;
-    livePx=last.c;hBars=hb;renderJ();chartLv={pdh:y.h,pdl:y.l};drawChart();offNote();$('lpx').textContent=last.c.toFixed(2);const ch=last.c-y.c;$('lchg').textContent=`${ch>=0?'+':''}${ch.toFixed(2)} (${(ch/y.c*100).toFixed(2)}%) vs yesterday`;$('lchg').className=ch>=0?'pos':'neg';
+    livePx=last.c;hBars=hb;renderJ();chartLv={pdh:y.h,pdl:y.l};drawChart();offNote();$('lpx').textContent=last.c.toFixed(2);try{tqTick(last.c,null)}catch(e){}const ch=last.c-y.c;$('lchg').textContent=`${ch>=0?'+':''}${ch.toFixed(2)} (${(ch/y.c*100).toFixed(2)}%) vs yesterday`;$('lchg').className=ch>=0?'pos':'neg';
     $('lsrc').textContent=`${H.src} · updated ${ksaT(now)} Saudi · yesterday = candle of ${new Date(y.t).toISOString().slice(0,10)}`;
     if(pracOn())await pracRun(vals,t07,now,hb);else{pAtr=0;signals(done,vals,t07);realAuto(done,vals,t07,now)}obAuto(done,now);lastAuto=null;plan();liveEnt();ticket();save();mtfRun(daily.b,hb);sigHist(daily.b,hb,now);longHist(daily.b,now);
   liveFails=0;$('lsrc').className='note'}catch(e){liveFails++;const why=e&&e.name==='AbortError'?'timeout':(e&&e.message)||'blocked';
@@ -1030,7 +1030,11 @@ function applyRaw(raw){const key=$('tdkey').value.trim();if(!hBars.length||busy|
   const prev=livePx;livePx=px;lastQ=Date.now();const b=hBars[hBars.length-1];if(Date.now()<b.t+3600e3){b.c=px;b.h=Math.max(b.h,px);b.l=Math.min(b.l,px)}
   const el=$('lpx');el.textContent=px.toFixed(2);if(prev!=null&&px!==prev){el.style.color=px>prev?'var(--buy)':'var(--sell)';clearTimeout(el._t);el._t=setTimeout(()=>el.style.color='',600)}
   if(yC){const ch=px-yC;$('lchg').textContent=`${ch>=0?'+':''}${ch.toFixed(2)} (${(ch/yC*100).toFixed(2)}%) vs yesterday`;$('lchg').className=ch>=0?'pos':'neg'}
-  $('ltick').textContent='live · '+ksaT(Date.now()).slice(0,5)+':'+String(new Date().getSeconds()).padStart(2,'0');return true}
+  $('ltick').textContent='live · '+ksaT(Date.now()).slice(0,5)+':'+String(new Date().getSeconds()).padStart(2,'0');tqTick(px,prev);return true}
+// live ticking XAU/USD price in the spot box (every trade tick), green when it moves up, red when it moves down
+function tqTick(px,prev){const el=$('tqlive');if(!el||!isFinite(px))return;el.textContent=px.toFixed(2);
+  if(prev!=null&&px!==prev){el.style.color=px>prev?'var(--buy)':'var(--sell)';clearTimeout(el._t);el._t=setTimeout(()=>el.style.color='',700)}
+  const c=$('tqchg');if(c&&yC){const ch=px-yC;c.textContent=`${ch>=0?'+':''}${ch.toFixed(2)} (${(ch/yC*100).toFixed(2)}%)`;c.className=ch>=0?'pos':'neg'}}
 let lastDraw=0,pendRaw=null;
 let lastJ=0;function heavy(){const n=Date.now();if(n-lastJ<1500)return;lastJ=n;liveEnt();renderJ();drawChart()}
 function liveEnt(){const e=$('ent');if(e.dataset.live==='1'&&livePx!=null&&document.activeElement!==e){e.value=livePx.toFixed(2);ticket()}}
@@ -1055,7 +1059,9 @@ function tvLoad(){const box=$('tvbox2');if(!box)return;box.style.height='';box.i
 function tvDark(){return document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)}
 // Spot check line (replaces the TradingView quote box, which showed a blank white box / wrong price on phones).
 function tqLoad(){const box=$('tvq');if(!box)return;const a=ls.get(AK,null);
-  box.innerHTML=a&&isFinite(a.x)?`<p class="note" style="padding:4px 0;margin:0">XAU/USD spot <b>${a.x.toFixed(2)}</b> at ${ksaT(a.at)} Saudi · gold token gap ${a.d>0?'+':''}${a.d.toFixed(2)}${manOff()!=null?' (your MT5 match is used instead)':' (already added to the price above)'}</p>`:'<p class="note" style="padding:4px 0;margin:0">Checking XAU/USD spot price…</p>'}
+  box.innerHTML=`<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:2px 0"><span class="note">Gold XAU/USD · live</span><b id="tqlive" style="font:800 26px/1.1 'Sofia Sans Condensed',sans-serif;transition:color .3s">${livePx!=null?livePx.toFixed(2):'–'}</b><span id="tqchg"></span></div>`+
+    (a&&isFinite(a.x)?`<p class="note" style="padding:2px 0 4px;margin:0">Spot check ${a.x.toFixed(2)} at ${ksaT(a.at)} Saudi · gold token gap ${a.d>0?'+':''}${a.d.toFixed(2)}${manOff()!=null?' (your MT5 match is used instead)':' (already added)'}</p>`:'<p class="note" style="padding:2px 0 4px;margin:0">Checking XAU/USD spot price…</p>');
+  if(livePx!=null)tqTick(livePx,null)}
 tqLoad();
 // ---------- chart page: slides in like turning a notebook page ----------
 let cpLast=null;
