@@ -18,7 +18,7 @@ with sync_playwright() as p:
         pg.on("requestfailed",lambda r: reqs.append(r.url[:120]+" "+str(r.failure)))
         t=time.time(); pg.goto("https://dc7gyvsb4c-dot.github.io/gold-day-plan/?x=%d"%time.time(),wait_until="load"); pg.wait_for_timeout(20000)
         g=lambda s: pg.evaluate(f"(document.getElementById('{s}')||{{}}).textContent||''")
-        out["runs"].append({"lsrc":g("lsrc"),"lpx":g("lpx"),"ltick":g("ltick"),"lsig":g("lsig")[:200],"obsig":g("obsig"),"papsum":g("papsum"),"spot":g("tvq"),"mt5note":g("mt5note"),"errors":errs[:20],"failed_requests":reqs[:20],"sec":round(time.time()-t,1)})
+        out["runs"].append({"lsrc":g("lsrc"),"lpx":g("lpx"),"ltick":g("ltick"),"lsig":g("lsig")[:200],"obsig":g("obsig"),"papsum":g("papsum"),"spot":g("tvq"),"mt5note":g("mt5note"),"pdh":pg.evaluate("document.getElementById('pdh').value"),"pdl":pg.evaluate("document.getElementById('pdl').value"),"pc":pg.evaluate("document.getElementById('pc').value"),"lchg":g("lchg"),"errors":errs[:20],"failed_requests":reqs[:20],"sec":round(time.time()-t,1)})
         pg.close()
     b.close()
 out["spot_gold_api"]=get("https://api.gold-api.com/price/XAU")
