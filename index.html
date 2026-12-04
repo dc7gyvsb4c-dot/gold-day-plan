@@ -55,6 +55,12 @@ input,select{font:16px "Instrument Sans",sans-serif;color:var(--ink);background:
 input:focus,select:focus,.btn:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-bottom:12px}
 .verdict{display:grid;gap:8px;margin-top:6px}
+.ptabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:14px;padding:4px;border:1px solid var(--line);border-radius:14px;background:rgba(0,0,0,.25)}
+.ptabs button{appearance:none;border:0;border-radius:10px;background:transparent;color:var(--muted,#a9a29a);font:700 14px/1.2 inherit;padding:9px 8px;cursor:pointer;text-align:center}
+.ptabs button small{display:block;font-weight:500;font-size:11px;opacity:.8;margin-top:2px}
+.ptabs button[aria-selected="true"]{background:linear-gradient(180deg,rgba(212,175,55,.28),rgba(212,175,55,.12));color:var(--gold);box-shadow:inset 0 0 0 1px rgba(212,175,55,.45)}
+.ptabs button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#obsig.verdict{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.22);font-size:15px;color:var(--ink)}
 .v{display:flex;gap:10px;align-items:baseline;padding:10px 12px;border-radius:8px;background:var(--zone)}
 .v b{min-width:5.5em;white-space:nowrap}
 .v.buy b{color:var(--buy)}.v.sell b{color:var(--sell)}.v.no b{color:var(--mut)}
@@ -347,10 +353,12 @@ html #livep .v,html #shist details,html #lsig .v,html .tvq{background:rgba(255,2
         <div class="actions" style="margin:0;align-items:center"><button class="btn" type="button" id="lgo">Auto-fill live</button><label class="note" style="margin:0"><input type="checkbox" id="lauto" checked style="width:auto;min-height:0;margin-right:6px">Auto-refresh</label><label class="note" style="margin:0"><input type="checkbox" id="lprac" style="width:auto;min-height:0;margin-right:6px;accent-color:#e9b949">Practice mode (demo)</label></div>
       <p class="note" id="pracnote" hidden style="margin:8px 0 0"><b class="warn">Practice mode is on: for your demo account only.</b> 15-minute candles, A/B/C plus 3 extra setups (50 EMA pullback + engulfing, NR7 breakout, FVG return), no-chasing kept, and only in the 1h trend direction (a 15m SELL is skipped while the 1h chart is going up). Up to 4 trades a day, the next one only after the last one closed. Small and quick: stop 1 × 15m ATR, target 1R. Checked on the last 10 weeks of real 15m gold: about 2 trades a day, 62 % wins, +0.19R a trade, worst losing run 6R (without the 1h filter: 3 a day but worst run 8R). A short sample, so it is for practice and finding mistakes, not proof. Real money stays on the normal 1h plan: switch this off for real trades.</p>
       </div>
+      <div class="ptabs" role="tablist" aria-label="Which plan to show"><button type="button" role="tab" id="pt-n" data-pt="n" aria-selected="true">Plan 1 · Normal<small>tested 2.5 years</small></button><button type="button" role="tab" id="pt-ob" data-pt="ob" aria-selected="false">Plan 2 · Order Block<small>Dukascopy, tested 14 years</small></button></div>
       <div id="mtf" class="mtf" aria-live="polite"></div>
       <div id="shist"></div>
       <div id="lsig" class="verdict" style="margin-top:12px"></div>
-      <div id="obsig" class="note" style="margin-top:8px"></div>
+      <div id="obsig" class="note" style="margin-top:8px" hidden></div>
+      <p id="obinfo" class="note" hidden style="margin:10px 0 0">Plan 2 rules, tested on 14 years of Dukascopy XAU/USD (2012–2026): price sweeps an old swing low (high), then a 1h candle closes above the last swing high (below the last swing low). Limit order at the middle of the last opposite candle before the sweep, only in the discount half (premium half for sells). Stop just past the sweep ($3 or more), target 2R, one trade a day, fill 10:00–20:00 Saudi, close 23:00. Result: 165 trades, about 1 a month, 51% won, +51.6R, worst losing run 7.2R, 1 losing year. Both plans run on paper side by side until 17 Dec; the Auto trades table below shows this plan's trades.</p>
       <div id="gopop" class="gopop" hidden role="dialog" aria-modal="true" aria-labelledby="goh"><div class="gocard">
         <h3 id="goh">Trade is OK now</h3><span id="goside" class="gside"></span>
         <div id="gotxt" style="margin-bottom:10px"></div>
@@ -728,7 +736,8 @@ function planMap0(){const n=id=>parseFloat(($(id)||{}).value),pdh=n('pdh'),pdl=n
   return out}
 window.planMap=planMap;window.planMap0=planMap0;
 function drawChart(){drawLvl();const sv=$('chart');if(!sv||$('cpanel').hidden)return;
-  const tz=cpTrades();const au=autoOnChart(hBars.slice(-48));const pm=(typeof sigKey!=='undefined'&&sigKey)?{rows:[],lines:[]}:planMap();$('cpinfo').innerHTML=(pm.rows.length?`<div class="pmap"><b>Today's plan map</b> (marked before the move)<ul>${pm.rows.map(r=>`<li>${r}</li>`).join('')}</ul></div>`:'')+(au.length?`<span><b>Auto trades on this chart: ${au.length}</b> (arrows: ${au.filter(a=>a.res==='win').length} won, ${au.filter(a=>a.res==='loss').length} lost, ${au.filter(a=>a.res==='open').length} open)</span>`:'')+(tz.length?tz.map(t=>`<span><b class="${t.side==='SELL'?'neg':'pos'}">${esc(t.k)}: ${esc(t.side)} ${f2(t.lots)} lot</b></span><span>Entry <b>${f2(t.entry)}</b></span><span class="neg">Stop ${f2(t.sl)}</span><span class="pos">Target ${f2(t.tp)} (${(()=>{const r=Math.abs(t.tp-t.entry)/Math.abs(t.entry-t.sl);return isFinite(r)?+r.toFixed(1):2})()}R)</span>`).join(''):'<span class="note">No trade yet. Fill the ticket (or wait for a signal) and it is marked here.</span>');
+  const tz=cpTrades();const au=autoOnChart(hBars.slice(-48));const obT=typeof ptab==='function'&&ptab()==='ob';const pm=obT||(typeof sigKey!=='undefined'&&sigKey)?{rows:[],lines:[]}:planMap();
+  if(obT&&obPend)pm.lines.push({v:obPend.entry,c:'var(--ink)',l:`OB ${obPend.side} limit`},{v:obPend.sl,c:'var(--sell)',l:'OB stop',d:'6 4'},{v:obPend.tp,c:'var(--buy)',l:'OB target',d:'6 4'});$('cpinfo').innerHTML=(pm.rows.length?`<div class="pmap"><b>Today's plan map</b> (marked before the move)<ul>${pm.rows.map(r=>`<li>${r}</li>`).join('')}</ul></div>`:'')+(au.length?`<span><b>Auto trades on this chart: ${au.length}</b> (arrows: ${au.filter(a=>a.res==='win').length} won, ${au.filter(a=>a.res==='loss').length} lost, ${au.filter(a=>a.res==='open').length} open)</span>`:'')+(tz.length?tz.map(t=>`<span><b class="${t.side==='SELL'?'neg':'pos'}">${esc(t.k)}: ${esc(t.side)} ${f2(t.lots)} lot</b></span><span>Entry <b>${f2(t.entry)}</b></span><span class="neg">Stop ${f2(t.sl)}</span><span class="pos">Target ${f2(t.tp)} (${(()=>{const r=Math.abs(t.tp-t.entry)/Math.abs(t.entry-t.sl);return isFinite(r)?+r.toFixed(1):2})()}R)</span>`).join(''):'<span class="note">No trade yet. Fill the ticket (or wait for a signal) and it is marked here.</span>');
   if(hBars.length<20){sv.innerHTML='';$('clg').textContent='Chart shows once live candles load.';return}const W=sv.clientWidth||600,Hh=sv.clientHeight||300,pr=58,pt=8,pb=22;
   const b=hBars.slice(-48),e20=emaA(hBars.map(x=>x.c),20).slice(-48);
   const lv=[];if(chartLv.pdh)lv.push({v:chartLv.pdh,c:'var(--gold)',l:'Y high',d:'2 4'},{v:chartLv.pdl,c:'var(--gold)',l:'Y low',d:'2 4'});
@@ -985,10 +994,21 @@ function paperShow(pp){if(pp)paperData=pp;pp=paperAll();const el=$('papb');if(!e
   const sm=R=>{const cl=R.filter(t=>t.res!=='open'),w=cl.filter(t=>t.res==='win'||(t.res==='exit'&&t.r>0)).length,tot=cl.reduce((a,t)=>a+(+t.r||0),0);return `${cl.length} closed, ${cl.length?Math.round(w/cl.length*100):0}% wins, ${tot>=0?'+':''}${+tot.toFixed(1)}R`+(R.length>cl.length?`, ${R.length-cl.length} open`:'')};
   const rN=rows.filter(t=>t.pl!=='ob'),rO=rows.filter(t=>t.pl==='ob');
   $('papsum').textContent=rows.length?(!pracOn()?`Normal plan: ${rN.length?sm(rN):'none yet'} · Order Block: ${rO.length?sm(rO):'none yet'}`:sm(rows)):'none yet (starts with the next signal)';
-  el.innerHTML=rows.slice(0,60).map(t=>`<tr><td data-l="Date" class="n">${esc(t.dy)}</td><td data-l="Time" class="n">${ksaT(t.t)}</td><td data-l="Side" class="${t.side==='BUY'?'pos':'neg'}">${esc(t.side)}</td><td data-l="Setup">${t.pl==='ob'?'Order Block':esc(t.s)}</td><td data-l="Entry" class="n">${f2(t.entry)}</td><td data-l="Stop" class="n">${f2(t.sl)}</td><td data-l="Target" class="n">${f2(t.tp)}</td><td data-l="Result" class="${t.res==='win'||(t.res==='exit'&&t.r>0)?'pos':t.res==='loss'||(t.res==='exit'&&t.r<0)?'neg':''}">${t.res==='win'?'+'+t.r+'R target':t.res==='exit'?(t.r>0?'+':'')+t.r+'R at 23:00 exit':t.res==='loss'?'−1R stop'+(()=>{const w=paperWhy(t);return w?`<br><span class="note">Why: ${esc(w)}</span>`:''})():t.dy<today()?'still open at day end':'open'}</td></tr>`).join('')}
+  const vis=rows.filter(t=>(typeof ptab==='function'&&ptab()==='ob')?t.pl==='ob':t.pl!=='ob');
+  el.innerHTML=(vis.length?'':`<tr><td colspan="8" class="note">No ${(typeof ptab==='function'&&ptab()==='ob')?'Order Block':'normal plan'} paper trades yet.</td></tr>`)+vis.slice(0,60).map(t=>`<tr><td data-l="Date" class="n">${esc(t.dy)}</td><td data-l="Time" class="n">${ksaT(t.t)}</td><td data-l="Side" class="${t.side==='BUY'?'pos':'neg'}">${esc(t.side)}</td><td data-l="Setup">${t.pl==='ob'?'Order Block':esc(t.s)}</td><td data-l="Entry" class="n">${f2(t.entry)}</td><td data-l="Stop" class="n">${f2(t.sl)}</td><td data-l="Target" class="n">${f2(t.tp)}</td><td data-l="Result" class="${t.res==='win'||(t.res==='exit'&&t.r>0)?'pos':t.res==='loss'||(t.res==='exit'&&t.r<0)?'neg':''}">${t.res==='win'?'+'+t.r+'R target':t.res==='exit'?(t.r>0?'+':'')+t.r+'R at 23:00 exit':t.res==='loss'?'−1R stop'+(()=>{const w=paperWhy(t);return w?`<br><span class="note">Why: ${esc(w)}</span>`:''})():t.dy<today()?'still open at day end':'open'}</td></tr>`).join('')}
 async function paperLoad(){if(Date.now()-paperAt<5*60e3)return;paperAt=Date.now();
   try{const j=await getJSON('https://raw.githubusercontent.com/dc7gyvsb4c-dot/gold-day-plan/alert-state/last.txt?'+Math.floor(Date.now()/3e5));paperShow(j&&j.paper)}catch(e){$('papsum').textContent='could not load right now'}}
 window.paperShow=paperShow;window.paperLoad=paperLoad;
+// Two plan tabs (Anju 4 Dec): Plan 1 = normal plan, Plan 2 = Dukascopy Order Block plan. Both always run on paper;
+// the tab only chooses what the page shows (signal box, chart lines, Auto trades table). Remembered on this device.
+const PT='gdp-tab';const ptab=()=>ls.get(PT,'n')==='ob'?'ob':'n';
+function ptShow(){const ob=ptab()==='ob';
+  ['n','ob'].forEach(k=>{const b=$('pt-'+k);if(b)b.setAttribute('aria-selected',String((k==='ob')===ob))});
+  ['mtf','shist','lsig'].forEach(i=>{const e=$(i);if(e)e.hidden=ob});
+  const o=$('obsig');if(o){o.hidden=!ob;o.className=ob?'verdict':'note'}const inf=$('obinfo');if(inf)inf.hidden=!ob;
+  try{paperShow()}catch(e){}try{drawChart()}catch(e){}}
+document.querySelectorAll('.ptabs [data-pt]').forEach(b=>b.addEventListener('click',()=>{ls.set(PT,b.dataset.pt);ptShow()}));
+window.ptShow=ptShow;window.ptab=ptab;try{ptShow()}catch(e){}
 try{paperLoad();setInterval(paperLoad,5*60e3)}catch(e){}
 // one direction per timeframe: EMA 20 vs EMA 50 and the last close vs EMA 50 (closed candles only)
 function tfDir(b){if(!b||b.length<60)return null;const c=b.map(x=>x.c),f=emaA(c,20),sl=emaA(c,50),i=c.length-1;
