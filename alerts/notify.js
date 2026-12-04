@@ -11,7 +11,7 @@ async function look(b,practice){const c=await b.newContext();await c.addInitScri
     nfp:document.getElementById('nfp').checked,box:document.getElementById('lsig').innerText.replace(/\s+/g,' ').trim(),
     ent:document.getElementById('ent').value,sl:document.getElementById('tSl').textContent,tp:document.getElementById('tTp').textContent,
     grade:/A-grade/.test(sigGr)?'A-grade':/B-grade/.test(sigGr)?'B-grade':'',
-    paper:(typeof pAuto!=='undefined'&&Array.isArray(pAuto))?pAuto:[],day:new Date(Date.now()+3*3600e3).toISOString().slice(0,10)}));
+    paper:[...((typeof pAuto!=='undefined'&&Array.isArray(pAuto))?pAuto:[]),...((typeof oAuto!=='undefined'&&Array.isArray(oAuto))?oAuto:[])],ob:(typeof obPend!=='undefined')?obPend:null,day:new Date(Date.now()+3*3600e3).toISOString().slice(0,10)}));
   await c.close();console.log(practice?'PRACTICE':'REAL',JSON.stringify(s));return s}
 (async()=>{const b=await chromium.launch();const real=await look(b,false);await b.close();
   if(mode==='test'){await push('Bismillah Gold: alerts are on','Test message. Price now '+real.px+'. Real plan: '+real.box.slice(0,120)+'','default','white_check_mark');return}
@@ -19,9 +19,14 @@ async function look(b,practice){const c=await b.newContext();await c.addInitScri
   const fresh=s=>s.key&&!s.stale&&!s.nfp&&s.age>=0&&s.age<(s.key.startsWith('P|')?40:70);
   if(fresh(real)&&st.real!==real.key){
     await push(`${real.side} gold now (${real.grade||'signal'})`,`${real.box.replace(/^(BUY|SELL) /,'').split('.')[0]}. Entry about ${real.ent}, stop ${real.sl}, target ${real.tp} (page price; your MT5 may differ by your offset). Check no big news in 30 min, then open the page and place it yourself in MT5.`,'urgent','rotating_light');st.real=real.key}
-  // auto (paper) trades of the normal plan: keep every trade the page took today, update results, keep 60 days
+  // Order Block plan (second plan on paper test until 17 Dec): one push when the paper limit order fills today.
+  // (Pending limits are shown on the page only: about 8 in 9 never fill, so pushing them would be noise.)
+  const obNew=real.paper.filter(t=>t.pl==='ob'&&t.res==='open'&&new Date(t.t+3*3600e3).toISOString().slice(0,10)===real.day);
+  if(obNew.length&&!real.stale&&st.ob!=='T|'+obNew[0].t){const o=obNew[0];
+    await push(`Order Block ${o.side} filled (demo test)`,`Paper trade: ${o.side} at ${o.entry}, stop ${o.sl}, target ${o.tp} (2R). Closes at 23:00 Saudi if neither is hit. Demo only: this plan is on test until 17 Dec.`,'high','bell');st.ob='T|'+o.t}
+  // auto (paper) trades of the normal plan and the Order Block plan: keep every trade the page took today, update results, keep 60 days
   if(real.day&&real.paper.length){st.paper=st.paper||{};const old=st.paper[real.day]||[];
-    real.paper.forEach(t=>{const i=old.findIndex(x=>x.t===t.t);if(i>=0)old[i]=t;else old.push(t)});st.paper[real.day]=old;
+    real.paper.forEach(t=>{const dy=new Date(t.t+3*3600e3).toISOString().slice(0,10),o=st.paper[dy]=st.paper[dy]||(dy===real.day?old:[]);const i=o.findIndex(x=>x.t===t.t&&(x.pl||'')===(t.pl||''));if(i>=0)o[i]=t;else o.push(t)});st.paper[real.day]=st.paper[real.day]||old;
     Object.keys(st.paper).sort().slice(0,-60).forEach(k=>delete st.paper[k])}
   st.hb={at:new Date().toISOString(),px:real.px,real:real.box.slice(0,160)};
   fs.mkdirSync('state',{recursive:true});fs.writeFileSync('state/last.txt',JSON.stringify(st));
