@@ -924,7 +924,7 @@ function realAuto(done,vals,t07,now){const H=3600e3;pAuto=[];
   try{paperShow()}catch(e){}}
 window.realAuto=realAuto;
 // Order Block plan, on paper next to the normal plan (Anju 4 Dec: demo both, compare on 17 Dec). Tested on 14 years of
-// Dukascopy XAU/USD 1h (2012-2026): 178 trades, +46.6R, worst losing run 7.3R, 2 losing years.
+// Dukascopy XAU/USD 1h (2012-2026): 165 trades, +51.6R, worst losing run 7.2R, 1 losing year (with the discount/premium rule).
 // Rule: price sweeps an old swing low (high), then a 1h candle closes above the last swing high (below the last swing low).
 // Limit order at the middle of the last down (up) candle before the sweep, valid 12 hours. Stop just past the sweep
 // (0.1 x 1h ATR beyond), target 2R, only stops of $3 or more, 1 trade a day, fill 10:00-20:00 Saudi, close 23:00 Saudi.
@@ -944,6 +944,9 @@ function obScan(b,now){const n=b.length,H=3600e3,hr=t=>new Date(t).getUTCHours()
       if(q===null||!(side===1?ll[q]>ext:hh[q]<ext))continue;
       let k=null;for(let x=s0;x>Math.max(A0,s0-6);x--)if(side===1?c[x]<o[x]:c[x]>o[x]){k=x;break}if(k===null)continue;
       const e=(ll[k]+hh[k])/2,stp=ext-side*0.1*A[m],risk=Math.abs(e-stp);if(!(risk>=3))continue;
+      // discount/premium (Anju's PDF, 4 Dec): buy only below the middle of the move from the sweep low to the break high
+      // (sell only above it). 14-year test: removed 15 trades that lost 4.5R, total +46.6R -> +51.6R, losing years 2 -> 1
+      let imp=side===1?-Infinity:Infinity;for(let x=s0;x<=m;x++)imp=side===1?Math.max(imp,hh[x]):Math.min(imp,ll[x]);if(!(side===1?e<(ext+imp)/2:e>(ext+imp)/2))continue;
       let filled=false,dead=false;
       for(let j=m+1;j<Math.min(n,m+13);j++){if(side===1?ll[j]<ext:hh[j]>ext){dead=true;break}if(side===1?ll[j]<=e:hh[j]>=e){F.push({j,side,e,stp,risk});filled=true;break}}
       if(!filled&&!dead&&m+12>=n)P.push({m,side,e,stp,risk,until:b[m].t+13*H})}}
