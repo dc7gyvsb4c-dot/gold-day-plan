@@ -783,6 +783,22 @@ async function bars(iv,n){const key=$('tdkey').value.trim();
 // MT5 match: shift the Binance gold-token price by the gap to your broker. Kept 24 h, then asks again.
 // Auto match: the gold token trades a few dollars under real XAU/USD spot, so every 5 min the page reads the spot price
 // (gold-api.com) and the token price together and shifts all prices by that gap. A manual MT5 match wins over it.
+// Daily candles the way MT5 and TradingView make them: a gold day runs from 17:00 New York to 17:00 New York
+// (22:00 to 22:00 UTC in winter, 21:00 to 21:00 in summer), weekends left out. Built from 1h candles, so
+// "yesterday" high/low/close and the change vs yesterday match the TradingView box (Anju 4 Dec).
+const nyFmt=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',hourCycle:'h23'});
+const nyOff=t=>{let d=(+nyFmt.format(t))%24-new Date(t).getUTCHours();if(d>12)d-=24;if(d<-12)d+=24;return d};
+function nyDays(hb){const H=3600e3,m=new Map();
+  for(const x of hb){const off=nyOff(x.t),k=new Date(x.t+(off+7)*H).toISOString().slice(0,10),dw=new Date(k+'T00:00:00Z').getUTCDay();if(dw===0||dw===6)continue;
+    let d=m.get(k);if(!d){d={t:Date.parse(k+'T00:00:00Z'),o:x.o,h:x.h,l:x.l,c:x.c,e:0};m.set(k,d)}else{d.h=Math.max(d.h,x.h);d.l=Math.min(d.l,x.l);d.c=x.c}d.e=d.t+(17-off)*H}
+  return[...m.values()].sort((a,b)=>a.t-b.t).slice(1)}
+async function dailyNY(){const key=$('tdkey').value.trim();
+  if(key){const r=await bars('1h',2600);if(/^Twelve/.test(r.src))return{src:r.src,b:nyDays(r.b)}}
+  const o=offNow();let all=[],end=0;
+  for(let k=0;k<4;k++){const j=await getJSON('https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=1h&limit=1000'+(end?'&endTime='+end:''));if(!Array.isArray(j)||!j.length)break;
+    all=j.map(q=>({t:+q[0],o:+q[1]+o,h:+q[2]+o,l:+q[3]+o,c:+q[4]+o})).concat(all.filter(x=>x.t>+j[j.length-1][0]));end=+j[0][0]-1}
+  return{src:'Binance',b:nyDays(all)}}
+window.nyDays=nyDays;
 const OK='gdp-mt5off',AK='gdp-xauoff';
 const manOff=()=>{const v=ls.get(OK,null);return v&&Date.now()-v.at<864e5&&isFinite(v.d)?v.d:null};
 const autoX=()=>{const v=ls.get(AK,null);return v&&Date.now()-v.at<72*3600e3&&isFinite(v.d)?v.d:null};
@@ -803,9 +819,9 @@ const ksaT=t=>new Date(t+KSA*3600e3).toISOString().slice(11,16);
 let chartLv={},lastSig=null,dailyAt=0,daily=null,busy=false,liveFails=0;
 async function liveRun(force){if(busy)return;busy=true;$('lgo').disabled=true;$('lsrc').textContent='Loading live data…';
   try{if(!$('tdkey').value.trim()&&await xauSync())dailyAt=0;const now=Date.now();
-    if(force||!daily||now-dailyAt>3600e3){daily=await bars('1d',110);dailyAt=now}
+    if(force||!daily||now-dailyAt>3600e3){daily=await dailyNY();dailyAt=now}
     const key=$('tdkey').value.trim(),H=await bars('1h',300),hb=H.b;
-    const last=hb[hb.length-1],dc=daily.b.filter(x=>x.t+86400e3<=now);if(dc.length<50||hb.length<80)throw new Error('not enough history returned');
+    const last=hb[hb.length-1],dc=daily.b.filter(x=>(x.e||x.t+86400e3)<=now);if(dc.length<50||hb.length<80)throw new Error('not enough history returned');
     const y=dc[dc.length-1],cl=dc.map(x=>x.c),sma=n=>cl.slice(-n).reduce((a,b)=>a+b,0)/n;
     const done=hb.filter(x=>x.t+3600e3<=now),d0=new Date(now);d0.setUTCHours(7,0,0,0);const t07=d0.getTime();
     const pre=now>=t07?done.filter(x=>x.t+3600e3<=t07):done,atr=atrW(pre);
