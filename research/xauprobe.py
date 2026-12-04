@@ -1,6 +1,6 @@
 # Research only: which free XAU/USD spot feeds answer a browser (CORS) and how far PAXG is from them.
 import json, urllib.request, time
-U=["https://api.gold-api.com/price/XAU","https://data-asg.goldprice.org/dbXRates/USD",
+U=["https://api.gold-api.com/price/XAU","https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/XAU/USD","https://api.gold-api.com/price/XAU","https://data-asg.goldprice.org/dbXRates/USD",
    "https://forex-data-feed.swissquote.com/public-quotes/bboquotes/instrument/XAU/USD",
    "https://data-api.binance.vision/api/v3/ticker/price?symbol=PAXGUSDT",
    "https://query1.finance.yahoo.com/v8/finance/chart/XAUUSD=X?interval=1m&range=1d"]
