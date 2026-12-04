@@ -358,7 +358,7 @@ html #livep .v,html #shist details,html #lsig .v,html .tvq{background:rgba(255,2
         <p class="gnote">All safety checks pass: not chasing, no news window, no break needed, daily stop not hit, live price fresh. You place the order yourself in MT5. If price has already run far, skip it.</p>
         <div class="gbtn"><button class="btn" id="gogo" type="button">Show ticket</button><button class="btn ghost" id="gox" type="button">Close</button></div>
       </div></div>
-      <div class="tvq"><div id="tvq"></div><div class="tvqf"><span class="note">Spot price: gold-api.com · checked every 5 min</span></div></div>
+      <div class="tvq"><div id="tvq"></div><div class="tvqf"><span class="note">Spot price: gold-api.com · checked every minute</span></div></div>
       <div id="lvl" class="lvl"></div>
       <div id="mt5row"><div class="row" style="margin-top:12px"><div><label for="mt5px">Match MT5: type the gold price your MT5 shows right now</label><input id="mt5px" type="number" step="any" inputmode="decimal" placeholder="e.g. 3601.25, then tap Match"></div><div style="display:flex;align-items:flex-end;gap:8px"><button class="btn ghost" type="button" id="mt5go">Match</button><button class="btn ghost" type="button" id="mt5off">Reset</button></div></div>
       <p class="note" id="mt5note"></p></div>
@@ -556,7 +556,7 @@ function ticket(){const atr=(pracOn()&&pAtr>0)?pAtr:+$('atr').value,ent=+$('ent'
 function all(){plan();ticket();save()}
 $('plan').addEventListener('input',all);$('bal').addEventListener('input',all);$('rk').addEventListener('input',all);$('side').addEventListener('change',all);
 $('ent').addEventListener('input',()=>{$('ent').dataset.auto='0';$('ent').dataset.live=$('ent').value===''?'1':'0';all()});
-$('sample').addEventListener('click',()=>{Object.entries({pc:4185.4,s20:4142.0,s50:4088.5,pdh:4196.8,pdl:4161.2,atr:9.6}).forEach(([k,v])=>$(k).value=v);$('ent').dataset.auto='1';$('ent').value='';lastAuto=null;all();liveEnt()});
+$('sample').addEventListener('click',()=>{Object.entries({pc:4185.4,s20:4142.0,s50:4088.5,pdh:4196.8,pdl:4161.2,atr:9.6}).forEach(([k,v])=>$(k).value=v);$('ent').dataset.auto='1';$('ent').value='';lastAuto=null;all()});
 
 // ---------- journal ----------
 let trades=[],db=null,col=null;
@@ -787,7 +787,7 @@ const OK='gdp-mt5off',AK='gdp-xauoff';
 const manOff=()=>{const v=ls.get(OK,null);return v&&Date.now()-v.at<864e5&&isFinite(v.d)?v.d:null};
 const autoX=()=>{const v=ls.get(AK,null);return v&&Date.now()-v.at<72*3600e3&&isFinite(v.d)?v.d:null};
 const offNow=()=>{const m=manOff();if(m!=null)return m;const a=autoX();return a!=null?a:0};
-async function xauSync(){const v=ls.get(AK,null);if(v&&Date.now()-v.at<5*60e3)return false;
+async function xauSync(){const v=ls.get(AK,null);if(v&&Date.now()-v.at<60e3)return false;
   try{const[g,p]=await Promise.all([getJSON1('https://api.gold-api.com/price/XAU',8000),getJSON('https://data-api.binance.vision/api/v3/ticker/price?symbol=PAXGUSDT')]);
     const x=+g.price,pp=+p.price,d=x-pp,age=Date.now()-Date.parse(g.updatedAt);
     if(x>0&&pp>0&&Math.abs(d)<40&&age<15*60e3){ls.set(AK,{d,at:Date.now(),x});tqLoad();return!v||Math.abs(v.d-d)>0.5}}catch(e){}return false}
