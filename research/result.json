@@ -1,0 +1,74 @@
+{
+ "runs": [
+  {
+   "lsrc": "XAU/USD spot (gold token matched to spot price, +14.58) \u00b7 updated 14:41 Saudi \u00b7 yesterday = candle of 2026-12-03",
+   "lpx": "3655.77",
+   "ltick": "live \u00b7 14:41:59",
+   "lsig": "No tradeNFP Friday (first Friday of the month). Check the calendar to be sure.",
+   "obsig": "Order Block plan (paper test): no setup right now. It is rare (about 1 a month), so most days show nothing.",
+   "papsum": "Normal plan: none yet \u00b7 Order Block: 1 closed, 100% wins, +0.4R",
+   "spot": "Gold XAU/USD \u00b7 live3655.77-80.33 (-2.15%)Spot check 3656.87 at 14:41 Saudi \u00b7 gold token gap +14.58 (already added)",
+   "mt5note": "Prices auto-matched to XAU/USD spot (+14.58, checked 14:41 Saudi). Your broker can still differ by a few cents to $1; type your MT5 price and tap Match to use it exactly.",
+   "pdh": "3782.58",
+   "pdl": "3644.56",
+   "pc": "3736.09",
+   "lchg": "-80.33 (-2.15%) vs yesterday",
+   "errors": [],
+   "failed_requests": [],
+   "sec": 20.8
+  },
+  {
+   "lsrc": "XAU/USD spot (gold token matched to spot price, +14.49) \u00b7 updated 14:42 Saudi \u00b7 yesterday = candle of 2026-12-03",
+   "lpx": "3655.57",
+   "ltick": "live \u00b7 14:42:20",
+   "lsig": "No tradeNFP Friday (first Friday of the month). Check the calendar to be sure.",
+   "obsig": "Order Block plan (paper test): no setup right now. It is rare (about 1 a month), so most days show nothing.",
+   "papsum": "Normal plan: none yet \u00b7 Order Block: 1 closed, 100% wins, +0.4R",
+   "spot": "Gold XAU/USD \u00b7 live3655.57-80.43 (-2.15%)Spot check 3655.67 at 14:42 Saudi \u00b7 gold token gap +14.49 (already added)",
+   "mt5note": "Prices auto-matched to XAU/USD spot (+14.49, checked 14:42 Saudi). Your broker can still differ by a few cents to $1; type your MT5 price and tap Match to use it exactly.",
+   "pdh": "3782.49",
+   "pdl": "3644.47",
+   "pc": "3736.00",
+   "lchg": "-80.43 (-2.15%) vs yesterday",
+   "errors": [],
+   "failed_requests": [],
+   "sec": 20.6
+  },
+  {
+   "lsrc": "XAU/USD spot (gold token matched to spot price, +14.49) \u00b7 updated 14:42 Saudi \u00b7 yesterday = candle of 2026-12-03",
+   "lpx": "3655.98",
+   "ltick": "live \u00b7 14:42:40",
+   "lsig": "No tradeNFP Friday (first Friday of the month). Check the calendar to be sure.",
+   "obsig": "Order Block plan (paper test): no setup right now. It is rare (about 1 a month), so most days show nothing.",
+   "papsum": "Normal plan: none yet \u00b7 Order Block: 1 closed, 100% wins, +0.4R",
+   "spot": "Gold XAU/USD \u00b7 live3655.98-80.02 (-2.14%)Spot check 3655.67 at 14:42 Saudi \u00b7 gold token gap +14.49 (already added)",
+   "mt5note": "Prices auto-matched to XAU/USD spot (+14.49, checked 14:42 Saudi). Your broker can still differ by a few cents to $1; type your MT5 price and tap Match to use it exactly.",
+   "pdh": "3782.49",
+   "pdl": "3644.47",
+   "pc": "3736.00",
+   "lchg": "-80.02 (-2.14%) vs yesterday",
+   "errors": [],
+   "failed_requests": [],
+   "sec": 20.6
+  }
+ ],
+ "spot_gold_api": {
+  "currency": "USD",
+  "currencySymbol": "$",
+  "exchangeRate": 1.0,
+  "name": "Gold",
+  "price": 3655.669922,
+  "symbol": "XAU",
+  "updatedAt": "2026-12-04T11:42:14Z",
+  "updatedAtReadable": "a few seconds ago"
+ },
+ "paxg_binance": {
+  "symbol": "PAXGUSDT",
+  "price": "3641.18000000"
+ },
+ "paxg_binance_com": {
+  "err": "HTTP Error 451: "
+ },
+ "yahoo_spot_XAUUSD=X": "'currentTradingPeriod'",
+ "yahoo_GC=F": 3678.5
+}
