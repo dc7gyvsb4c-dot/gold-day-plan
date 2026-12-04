@@ -358,7 +358,7 @@ html #livep .v,html #shist details,html #lsig .v,html .tvq{background:rgba(255,2
         <p class="gnote">All safety checks pass: not chasing, no news window, no break needed, daily stop not hit, live price fresh. You place the order yourself in MT5. If price has already run far, skip it.</p>
         <div class="gbtn"><button class="btn" id="gogo" type="button">Show ticket</button><button class="btn ghost" id="gox" type="button">Close</button></div>
       </div></div>
-      <div class="tvq"><div id="tvq"></div><div class="tvqf"><span class="note">Moves with every trade · spot price from gold-api.com, checked every minute</span></div></div>
+      <div class="tvq"><div id="tvw" class="tradingview-widget-container" style="min-height:92px"></div><div id="tvq" hidden></div><div class="tvqf"><span class="note">TradingView · OANDA XAU/USD · live</span></div></div>
       <div id="lvl" class="lvl"></div>
       <div id="mt5row"><div class="row" style="margin-top:12px"><div><label for="mt5px">Match MT5: type the gold price your MT5 shows right now</label><input id="mt5px" type="number" step="any" inputmode="decimal" placeholder="e.g. 3601.25, then tap Match"></div><div style="display:flex;align-items:flex-end;gap:8px"><button class="btn ghost" type="button" id="mt5go">Match</button><button class="btn ghost" type="button" id="mt5off">Reset</button></div></div>
       <p class="note" id="mt5note"></p></div>
@@ -1058,6 +1058,12 @@ function tvLoad(){const box=$('tvbox2');if(!box)return;box.style.height='';box.i
   sc.onerror=()=>{box.style.height='auto';box.innerHTML='<p class="note" style="padding:12px">TradingView chart could not load on this network. The live price and your trade line below still work.</p>'};box.appendChild(sc)}
 function tvDark(){return document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)}
 // Spot check line (replaces the TradingView quote box, which showed a blank white box / wrong price on phones).
+// TradingView live quote box (Anju 4 Dec: wants it back, it is what they read). Always dark, loaded once.
+function tvwLoad(){const box=$('tvw');if(!box||box.dataset.on)return;box.dataset.on='1';box.innerHTML='<div class="tradingview-widget-container__widget"></div>';
+  const sc=document.createElement('script');sc.src='https://s3.tradingview.com/external-embedding/embed-widget-single-quote.js';sc.async=true;
+  sc.text=JSON.stringify({symbol:'OANDA:XAUUSD',width:'100%',isTransparent:true,colorTheme:'dark',locale:'en'});
+  sc.onerror=()=>{box.innerHTML='<p class="note" style="padding:4px 0;margin:0">TradingView box could not load on this network. The live price below still works.</p>'};box.appendChild(sc)}
+try{tvwLoad()}catch(e){}
 function tqLoad(){const box=$('tvq');if(!box)return;const a=ls.get(AK,null);
   box.innerHTML=`<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:2px 0"><span class="note">Gold XAU/USD · live</span><b id="tqlive" style="font:800 26px/1.1 'Sofia Sans Condensed',sans-serif;transition:color .3s">${livePx!=null?livePx.toFixed(2):'–'}</b><span id="tqchg"></span></div>`+
     (a&&isFinite(a.x)?`<p class="note" style="padding:2px 0 4px;margin:0">Spot check ${a.x.toFixed(2)} at ${ksaT(a.at)} Saudi · gold token gap ${a.d>0?'+':''}${a.d.toFixed(2)}${manOff()!=null?' (your MT5 match is used instead)':' (already added)'}</p>`:'<p class="note" style="padding:2px 0 4px;margin:0">Checking XAU/USD spot price…</p>');
