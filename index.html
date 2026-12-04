@@ -1046,7 +1046,10 @@ setInterval(()=>{if($('lauto').checked&&document.visibilityState!=='hidden')live
 let autoOff=null,yC=null,qBusy=false,lastQ=0;
 async function rawTick(){const j=await getJSON('https://data-api.binance.vision/api/v3/ticker/price?symbol=PAXGUSDT');const v=+j.price;if(!(v>0))throw new Error('no price');return v}
 function applyRaw(raw){const key=$('tdkey').value.trim();if(!hBars.length||busy||(key&&autoOff==null))return false;const px=raw+(key?autoOff:offNow());
-  const prev=livePx;livePx=px;lastQ=Date.now();const b=hBars[hBars.length-1];if(Date.now()<b.t+3600e3){b.c=px;b.h=Math.max(b.h,px);b.l=Math.min(b.l,px)}
+  const prev=livePx;livePx=px;lastQ=Date.now();let b=hBars[hBars.length-1];const nt=Date.now();
+  // a new hour starts: open the new candle on the chart right away instead of waiting for the next data refresh
+  if(nt>=b.t+3600e3&&nt<b.t+7200e3){b={t:b.t+3600e3,o:b.c,h:Math.max(b.c,px),l:Math.min(b.c,px),c:px};hBars.push(b)}
+  else if(nt<b.t+3600e3){b.c=px;b.h=Math.max(b.h,px);b.l=Math.min(b.l,px)}
   const el=$('lpx');el.textContent=px.toFixed(2);if(prev!=null&&px!==prev){el.style.color=px>prev?'var(--buy)':'var(--sell)';clearTimeout(el._t);el._t=setTimeout(()=>el.style.color='',600)}
   if(yC){const ch=px-yC;$('lchg').textContent=`${ch>=0?'+':''}${ch.toFixed(2)} (${(ch/yC*100).toFixed(2)}%) vs yesterday`;$('lchg').className=ch>=0?'pos':'neg'}
   $('ltick').textContent='live · '+ksaT(Date.now()).slice(0,5)+':'+String(new Date().getSeconds()).padStart(2,'0');tqTick(px,prev);return true}
