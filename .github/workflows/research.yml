@@ -9,6 +9,7 @@ permissions:
 jobs:
   bt:
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -17,7 +18,7 @@ jobs:
       - run: PYTHONPATH=research python research/${{ inputs.script }} ${{ inputs.mode }}
       - name: save result on a separate branch (not the page)
         run: |
-          cp research/result.json /tmp/result.json
+          cp research/result.json /tmp/result.json; mkdir -p /tmp/out; cp -r research/out/. /tmp/out/ 2>/dev/null || true
           git config user.name research-bot && git config user.email research-bot@users.noreply.github.com
-          git checkout --orphan research-results && git rm -rqf . && cp /tmp/result.json result.json
-          git add result.json && git commit -qm "backtest result" && git push -f origin research-results
+          git checkout --orphan research-results && git rm -rqf . && cp /tmp/result.json result.json; cp -r /tmp/out/. . 2>/dev/null || true
+          git add -A && git commit -qm "backtest result" && git push -f origin research-results
