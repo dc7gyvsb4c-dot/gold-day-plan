@@ -1,0 +1,145 @@
+//@version=5
+// Bismillah Gold · Plan 2 (Order Block) — the same rules as Plan 2 on the Gold Day Plan page.
+// Use on XAUUSD, 1 hour chart. Tested on 14 years of Dukascopy XAU/USD 1h (2012-2026): 165 trades, 51% won, +51.6R, worst losing run 7.2R.
+// Rules: price sweeps an old swing low (high), then a 1h candle closes above the last swing high (below the last swing low).
+// Limit order at the middle of the last opposite candle before the sweep, only in the discount (premium) half of the move.
+// Stop just past the sweep ($3 or more). Target 2R. Order valid 12 hours, cancelled if price goes past the sweep first.
+// One trade a day, fill 10:00-20:00 Saudi time, close at 23:00 Saudi time if still open. Not financial advice.
+indicator("Bismillah Gold · Plan 2 Order Block", overlay=true, max_lines_count=300, max_labels_count=300, max_bars_back=200)
+
+minRisk = input.float(3.0, "Minimum stop size ($)", minval=0.1)
+rr      = input.float(2.0, "Target (R)", minval=0.5)
+waitH   = input.int(12, "Limit order valid (hours)", minval=1)
+
+if timeframe.period != "60"
+    var label warn = label.new(bar_index, high, "Plan 2 is tested on the 1 hour chart only. Switch to 1h.", color=color.orange, textcolor=color.black, style=label.style_label_down)
+    label.set_xy(warn, bar_index, high)
+
+atr14 = ta.rma(ta.tr(true), 14)
+
+isPH(int x) => high[x] > math.max(high[x + 1], high[x + 2]) and high[x] >= math.max(high[x - 1], high[x - 2])
+isPL(int x) => low[x] < math.min(low[x + 1], low[x + 2]) and low[x] <= math.min(low[x - 1], low[x - 2])
+
+// one setup per side: returns side, entry, stop, risk (na when none)
+setup(int side) =>
+    float eOut = na
+    float sOut = na
+    float xOut = na
+    int a0 = na
+    for x = 3 to 30
+        if (side == 1 ? isPH(x) : isPL(x))
+            a0 := x
+            break
+    if not na(a0) and a0 >= 2
+        lvl = side == 1 ? high[a0] : low[a0]
+        brk = side == 1 ? (close > lvl and close[1] <= lvl) : (close < lvl and close[1] >= lvl)
+        if brk
+            // sweep extreme between the broken swing and now
+            int s0 = a0 - 1
+            for x = a0 - 1 to 1
+                if (side == 1 ? low[x] < low[s0] : high[x] > high[s0])
+                    s0 := x
+            ext = side == 1 ? low[s0] : high[s0]
+            // the sweep must take out the older opposite swing
+            int q = na
+            for x = a0 + 1 to 59
+                if (side == 1 ? isPL(x) : isPH(x))
+                    q := x
+                    break
+            okq = not na(q) and (side == 1 ? low[q] > ext : high[q] < ext)
+            // last opposite candle at or before the sweep extreme
+            int k = na
+            if okq
+                lim = math.min(a0, s0 + 6)
+                for x = s0 to lim - 1
+                    if (side == 1 ? close[x] < open[x] : close[x] > open[x])
+                        k := x
+                        break
+            if not na(k)
+                e = (low[k] + high[k]) / 2
+                stp = ext - side * 0.1 * atr14
+                risk = math.abs(e - stp)
+                float imp = side == 1 ? high[s0] : low[s0]
+                for x = s0 to 0
+                    imp := side == 1 ? math.max(imp, high[x]) : math.min(imp, low[x])
+                disc = side == 1 ? e < (ext + imp) / 2 : e > (ext + imp) / 2
+                if risk >= minRisk and disc
+                    eOut := e
+                    sOut := stp
+                    xOut := ext
+    [eOut, sOut, xOut]
+
+[eB, sB, xB] = setup(1)
+[eS, sS, xS] = setup(-1)
+
+// pending limit order
+var int   pSide = 0
+var float pE = na
+var float pS = na
+var float pX = na
+var int   pBar = na
+// open trade
+var int   tSide = 0
+var float tE = na
+var float tS = na
+var float tT = na
+var int   lastDay = na
+
+hUTC  = hour(time, "UTC")
+dayId = math.floor(time / 86400000)
+ksaClose = (hUTC + 1 + 3) % 24          // Saudi hour when this 1h candle closes
+weekday = dayofweek(time, "UTC") != dayofweek.saturday and dayofweek(time, "UTC") != dayofweek.sunday
+
+// 1) manage an open trade
+if tSide != 0
+    hitS = tSide == 1 ? low <= tS : high >= tS
+    hitT = tSide == 1 ? high >= tT : low <= tT
+    if hitS
+        label.new(bar_index, tSide == 1 ? low : high, "Stop -1R", color=color.red, textcolor=color.white, style=tSide == 1 ? label.style_label_up : label.style_label_down, size=size.normal)
+        tSide := 0
+    else if hitT
+        label.new(bar_index, tSide == 1 ? high : low, "Target +" + str.tostring(rr) + "R", color=color.green, textcolor=color.white, style=tSide == 1 ? label.style_label_down : label.style_label_up, size=size.normal)
+        tSide := 0
+    else if ksaClose == 23
+        r = (close - tE) * tSide / math.abs(tE - tS)
+        label.new(bar_index, close, "23:00 close " + str.tostring(r, "#.##") + "R", color=color.gray, textcolor=color.white, size=size.normal)
+        tSide := 0
+
+// 2) pending limit: cancel, or fill inside the window
+if pSide != 0
+    if bar_index - pBar > waitH
+        pSide := 0
+    else if pSide == 1 ? low < pX : high > pX
+        pSide := 0
+    else if pSide == 1 ? low <= pE : high >= pE
+        if weekday and ksaClose >= 10 and ksaClose <= 20 and dayId != lastDay and tSide == 0
+            tSide := pSide
+            tE := pE
+            tS := pS
+            tT := pE + pSide * rr * math.abs(pE - pS)
+            lastDay := dayId
+            label.new(bar_index, pE, (pSide == 1 ? "BUY " : "SELL ") + str.tostring(pE, "#.##") + "\nSL " + str.tostring(tS, "#.##") + "  TP " + str.tostring(tT, "#.##"), color=pSide == 1 ? color.green : color.red, textcolor=color.white, style=pSide == 1 ? label.style_label_up : label.style_label_down, size=size.normal)
+            line.new(bar_index, tE, bar_index + 10, tE, color=color.white, width=2)
+            line.new(bar_index, tS, bar_index + 10, tS, color=color.red, width=2, style=line.style_dashed)
+            line.new(bar_index, tT, bar_index + 10, tT, color=color.green, width=2, style=line.style_dashed)
+            alert("Plan 2 " + (pSide == 1 ? "BUY" : "SELL") + " filled at " + str.tostring(pE, "#.##") + ", SL " + str.tostring(tS, "#.##") + ", TP " + str.tostring(tT, "#.##"), alert.freq_once_per_bar_close)
+        pSide := 0
+
+// 3) new setup on this closed candle (newest wins)
+newSide = not na(eB) ? 1 : not na(eS) ? -1 : 0
+if newSide != 0 and barstate.isconfirmed
+    pSide := newSide
+    pE := newSide == 1 ? eB : eS
+    pS := newSide == 1 ? sB : sS
+    pX := newSide == 1 ? xB : xS
+    pBar := bar_index
+    tp = pE + newSide * rr * math.abs(pE - pS)
+    line.new(bar_index, pE, bar_index + waitH, pE, color=color.new(color.white, 10), width=2, style=line.style_dotted)
+    line.new(bar_index, pS, bar_index + waitH, pS, color=color.new(color.red, 10), width=2, style=line.style_dotted)
+    line.new(bar_index, tp, bar_index + waitH, tp, color=color.new(color.green, 10), width=2, style=line.style_dotted)
+    label.new(bar_index, pE, (newSide == 1 ? "BUY LIMIT " : "SELL LIMIT ") + str.tostring(pE, "#.##") + "\nSL " + str.tostring(pS, "#.##") + "  TP " + str.tostring(tp, "#.##"), color=newSide == 1 ? color.new(color.teal, 0) : color.new(color.maroon, 0), textcolor=color.white, style=label.style_label_left, size=size.normal)
+    alert("Plan 2 " + (newSide == 1 ? "BUY" : "SELL") + " LIMIT " + str.tostring(pE, "#.##") + ", SL " + str.tostring(pS, "#.##") + ", TP " + str.tostring(tp, "#.##") + " (valid " + str.tostring(waitH) + "h)", alert.freq_once_per_bar_close)
+
+plot(tSide != 0 ? tE : na, "Entry", color.white, 1, plot.style_linebr)
+plot(tSide != 0 ? tS : na, "Stop", color.red, 1, plot.style_linebr)
+plot(tSide != 0 ? tT : na, "Target", color.green, 1, plot.style_linebr)
