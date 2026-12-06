@@ -38,7 +38,7 @@ def stats(tr):
     yrs={}
     for t in tr: yrs[t["d"][:4]]=yrs.get(t["d"][:4],0)+t["R"]
     return {"n":len(tr),"win":round(100*float((R>0).mean()),1),"avgR":round(float(R.mean()),3),"totR":round(float(R.sum()),1),"dd":round(dd,1),
-            "years":{k:round(v,1) for k,v in sorted(yrs.items())},"losing_years":sum(v<0 for v in yrs.values())}
+            "years":{k:round(float(v),1) for k,v in sorted(yrs.items())},"losing_years":int(sum(v<0 for v in yrs.values()))}
 def run(b5,b15,anchor,tgt,cost=0.40,need_color=True,window_h=4,minrisk=0.0):
     tr=[]; ny=b5.index.tz_convert("America/New_York")
     days=sorted(set(b15.index.date))
