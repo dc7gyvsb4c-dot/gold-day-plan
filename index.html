@@ -837,9 +837,25 @@ function proChart(lv){if(!proMake())return false;$('lwc').hidden=false;$('chart'
   Object.values(paperAll()).forEach(Lst=>(Lst||[]).forEach(a=>{if(a.t<=t0||(a.pl==='ob')!==obV)return;const x=b.find(y=>a.t>y.t&&a.t<=y.t+ms);if(!x)return;const u=a.side==='BUY';
     mk.push({time:pT(x.t),position:u?'belowBar':'aboveBar',shape:u?'arrowUp':'arrowDown',color:u?pCol('--buy'):pCol('--sell'),text:(obV?'OB ':'')+(a.res==='win'?'+'+a.r+'R':a.res==='loss'?'−1R':a.res==='open'?a.side:(a.r>0?'+':'')+a.r+'R')})}));
   if(pOpt.pat&&pScan)pShown.forEach(p=>{const x=pScan.cl[p.last];if(x)mk.push({time:pT(x.t),position:p.side===1?'belowBar':p.side===-1?'aboveBar':'inBar',shape:'circle',color:p.col,text:p.name})});
+  proOb(b,ms,obV,mk);
   mk.sort((a,c)=>a.time-c.time);const ms2=JSON.stringify(mk);if(ms2!==pMsig){pMsig=ms2;pCs.setMarkers(mk)}
   $('clg').textContent=`${PTF[pErr?'60':pTf].iv} candles, Saudi time, ${pTf==='60'||pErr?'':pSrc+'. '}Pinch to zoom, drag to go back in time, tap a candle to read it. Gold line = EMA 20. Dotted lines = support and resistance (prices hit 2+ times). Patterns are marked from closed candles only; the lines run ahead of price so you see the break level before it happens.`+(pErr?' '+pErr:'');
   return true}
+// Plan 2 tab: every Plan 2 setup on the chart, like the TradingView indicator: a tag with the limit price and
+// short entry / stop / target lines for the 12 hours the limit order is valid (or until it filled or was cancelled)
+var oSer=[],oSig='';
+function proOb(b,ms,obV,mk){const L=[],last=b[b.length-1].t;
+  // the same order block can be found on two candles in a row: show it once
+  if(obV)(oSet||[]).filter(s=>s.t>=b[0].t).forEach(s=>{const q=L[L.length-1];if(q&&q.side===s.side&&Math.abs(q.e-s.e)<0.01&&s.t-q.t<=12*3600e3)return;L.push(s)});L.splice(0,Math.max(0,L.length-15));
+  const sn=t=>{if(t>last)return last+Math.ceil((t-last)/ms)*ms;let r=b[0].t;for(const y of b){if(y.t<=t)r=y.t;else break}return r};
+  const tag=s=>(s.side===1?'BUY ':'SELL ')+f2(s.e)+(s.st==='fill'?' filled':s.st==='cancel'?' cancelled':s.st==='expired'?' not filled':' LIMIT now');
+  L.forEach(s=>{const t1=sn(s.t+3600e3);if(t1<=last)mk.push({time:pT(t1),position:s.side===1?'belowBar':'aboveBar',shape:'square',color:s.side===1?pCol('--buy'):pCol('--sell'),text:tag(s)})});
+  const sig=pTf+'|'+obV+'|'+b[0].t+'|'+last+'|'+L.map(s=>s.t+s.st).join(',');if(sig===oSig)return;oSig=sig;
+  oSer.forEach(x=>{try{pCh.removeSeries(x)}catch(e){}});oSer=[];
+  L.forEach((s,k)=>{const t1=sn(s.t+3600e3),wait=s.st==='wait',t2=Math.max(sn(wait?s.t+13*3600e3:s.te+3600e3),t1+ms),newest=k===L.length-1;
+    [[s.e,pCol('--ink'),0,'Plan 2 entry'],[s.stp,pCol('--sell'),2,'Plan 2 stop'],[s.tp,pCol('--buy'),2,'Plan 2 target']].forEach(([v,c,st,ti])=>{
+      const x=pCh.addLineSeries({color:c,lineWidth:newest?2:1,lineStyle:st,priceLineVisible:false,lastValueVisible:wait,title:wait?ti:'',crosshairMarkerVisible:false});
+      x.setData([{time:pT(t1),value:v},{time:pT(t2),value:v}]);oSer.push(x)})})}
 // draw the latest patterns: their lines, extended ahead, and the entry/stop/target they would give
 function proPats(){pSer.forEach(s=>{try{pCh.removeSeries(s)}catch(e){}});pSer=[];pShown=[];const info=$('patinfo');
   if(!pScan||!pOpt.pat){if(info)info.innerHTML='';return}
@@ -1045,14 +1061,14 @@ window.realAuto=realAuto;
 // Rule: price sweeps an old swing low (high), then a 1h candle closes above the last swing high (below the last swing low).
 // Limit order at the middle of the last down (up) candle before the sweep, valid 12 hours. Stop just past the sweep
 // (0.1 x 1h ATR beyond), target 2R, only stops of $3 or more, 1 trade a day, fill 10:00-20:00 Saudi, close 23:00 Saudi.
-var oAuto=[],obPend=null;
+var oAuto=[],obPend=null,oSet=[];
 function obScan(b,now){const n=b.length,H=3600e3,hr=t=>new Date(t).getUTCHours(),dk=t=>new Date(t).toISOString().slice(0,10);
-  const out={tr:[],pend:null};if(n<70)return out;
+  const out={tr:[],pend:null,setups:[]};if(n<70)return out;
   const hh=b.map(x=>x.h),ll=b.map(x=>x.l),c=b.map(x=>x.c),o=b.map(x=>x.o),A=[];let a=0;
   for(let i=0;i<n;i++){const tr=i?Math.max(hh[i]-ll[i],Math.abs(hh[i]-c[i-1]),Math.abs(ll[i]-c[i-1])):hh[i]-ll[i];a=i?a+(tr-a)/14:tr;A.push(a)}
   const ph=new Array(n).fill(false),pl=new Array(n).fill(false);
   for(let i=2;i<n-2;i++){ph[i]=hh[i]>Math.max(hh[i-2],hh[i-1])&&hh[i]>=Math.max(hh[i+1],hh[i+2]);pl[i]=ll[i]<Math.min(ll[i-2],ll[i-1])&&ll[i]<=Math.min(ll[i+1],ll[i+2])}
-  const F=[],P=[];
+  const F=[],P=[],ST=[];
   for(const side of [1,-1]){const S=side===1?ph:pl,Q=side===1?pl:ph;
     for(let m=62;m<n;m++){let A0=null;for(let x=m-3;x>m-31;x--)if(S[x]){A0=x;break}if(A0===null)continue;
       const lvl=side===1?hh[A0]:ll[A0];if(!(side===1?(c[m]>lvl&&c[m-1]<=lvl):(c[m]<lvl&&c[m-1]>=lvl)))continue;
@@ -1064,8 +1080,10 @@ function obScan(b,now){const n=b.length,H=3600e3,hr=t=>new Date(t).getUTCHours()
       // discount/premium (Anju's PDF, 4 Dec): buy only below the middle of the move from the sweep low to the break high
       // (sell only above it). 14-year test: removed 15 trades that lost 4.5R, total +46.6R -> +51.6R, losing years 2 -> 1
       let imp=side===1?-Infinity:Infinity;for(let x=s0;x<=m;x++)imp=side===1?Math.max(imp,hh[x]):Math.min(imp,ll[x]);if(!(side===1?e<(ext+imp)/2:e>(ext+imp)/2))continue;
-      let filled=false,dead=false;
-      for(let j=m+1;j<Math.min(n,m+13);j++){if(side===1?ll[j]<ext:hh[j]>ext){dead=true;break}if(side===1?ll[j]<=e:hh[j]>=e){F.push({j,side,e,stp,risk});filled=true;break}}
+      let filled=false,dead=false,jE=Math.min(n-1,m+12);
+      for(let j=m+1;j<Math.min(n,m+13);j++){if(side===1?ll[j]<ext:hh[j]>ext){dead=true;jE=j;break}if(side===1?ll[j]<=e:hh[j]>=e){F.push({j,side,e,stp,risk});filled=true;jE=j;break}}
+      // every setup, for the chart tags (filled, cancelled past the sweep, expired after 12h, or still waiting)
+      ST.push({t:b[m].t,side,e,stp,tp:e+side*2*risk,st:filled?'fill':dead?'cancel':m+12>=n?'wait':'expired',te:b[jE].t});
       if(!filled&&!dead&&m+12>=n)P.push({m,side,e,stp,risk,until:b[m].t+13*H})}}
   F.sort((x,y)=>x.j-y.j);const days=new Set();
   for(const f of F){const t=b[f.j].t,d=new Date(t),day=dk(t);if(days.has(day)||d.getUTCDay()===0||d.getUTCDay()===6)continue;const h1=hr(t)+1;if(h1<7||h1>17)continue;days.add(day);
@@ -1079,8 +1097,8 @@ function obScan(b,now){const n=b.length,H=3600e3,hr=t=>new Date(t).getUTCHours()
   const nd=new Date(now),wEnd=Date.parse(today0+'T17:00:00Z'),wBeg=Date.parse(today0+'T06:00:00Z');
   for(const p of P){if(days.has(today0)||nd.getUTCDay()===0||nd.getUTCDay()===6)break;const until=Math.min(p.until,wEnd);if(now>=until||until<=wBeg)continue;
     out.pend={key:'OB|'+b[p.m].t+'|'+p.side,side:p.side===1?'BUY':'SELL',entry:+p.e.toFixed(2),sl:+p.stp.toFixed(2),tp:+(p.e+p.side*2*p.risk).toFixed(2),risk:+p.risk.toFixed(2),until,at:b[p.m].t+H};break}
-  return out}
-function obAuto(done,now){let r={tr:[],pend:null};try{r=obScan(done,now)}catch(e){}oAuto=r.tr;obPend=r.pend;const el=$('obsig');
+  out.setups=ST.sort((x,y)=>x.t-y.t);return out}
+function obAuto(done,now){let r={tr:[],pend:null};try{r=obScan(done,now)}catch(e){}oAuto=r.tr;obPend=r.pend;oSet=r.setups||[];const el=$('obsig');
   if(el){const tt=oAuto.filter(t=>new Date(t.t+KSA*3600e3).toISOString().slice(0,10)===today());
     el.innerHTML=obPend?`<b>Order Block plan (paper test):</b> <b class="${obPend.side==='BUY'?'pos':'neg'}">${obPend.side} LIMIT ${f2(obPend.entry)}</b>, stop ${f2(obPend.sl)}, target ${f2(obPend.tp)} (2R, risk $${f2(obPend.risk)}). Place it as a limit order; cancel it at ${ksaT(obPend.until)} Saudi if not filled (most of these never fill, that is normal). Demo only.`
       :tt.length?`<b>Order Block plan (paper test):</b> today ${tt[0].side} at ${f2(tt[0].entry)}, ${tt[0].res==='open'?'still open':tt[0].res==='win'?'target hit (+2R)':tt[0].res==='loss'?'stopped out (−1R)':'closed '+(tt[0].r>0?'+':'')+tt[0].r+'R at 23:00'}. One trade a day.`
