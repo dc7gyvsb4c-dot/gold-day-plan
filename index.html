@@ -93,6 +93,7 @@ td.n{text-align:right;white-space:nowrap}
 [hidden]{display:none!important}
 .chartw{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:10px 10px 4px}
 .lvl{display:grid;gap:8px;margin-top:10px}.lv{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;padding:10px 12px;border-radius:8px;background:var(--zone);font-size:15px}
+#cstat{margin:0 0 8px;padding:9px 12px;border-radius:12px;font:600 14px/1.35 "Instrument Sans",system-ui,sans-serif;color:#fff;border:1px solid rgba(255,255,255,.12)}#cstat small{display:block;font-weight:500;font-size:12px;opacity:.85;margin-top:2px}#cstat.wait{background:rgba(230,180,60,.16);border-color:rgba(230,180,60,.5)}#cstat.no{background:rgba(255,255,255,.06)}#cstat.buy{background:#0f8f7c}#cstat.sell{background:#a3243b}
 #obtag{position:absolute;z-index:3;pointer-events:none;padding:5px 9px;border-radius:7px;font:600 12px/1.35 "Instrument Sans",system-ui,sans-serif;color:#fff;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.45)}#obtag small{display:block;font-weight:500;opacity:.85;font-size:10.5px}
 .tvq{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:6px 10px 8px;background:rgba(127,127,127,.05)}
 #tvq{min-height:0}.tvqf{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
@@ -303,7 +304,7 @@ html #livep .v,html #shist details,html #lsig .v,html .tvq{background:rgba(255,2
       <div class="ptabs" role="tablist" aria-label="Which plan to show on the chart"><button type="button" role="tab" data-pt="n" aria-selected="true">Plan 1 · Normal</button><button type="button" role="tab" data-pt="ob" aria-selected="false">Plan 2 · Order Block</button></div>
 
       <div class="cptools"><div class="tfb" id="ctf" role="group" aria-label="Chart timeframe"><button type="button" data-ctf="5">5m</button><button type="button" data-ctf="15">15m</button><button type="button" data-ctf="60">1h</button><button type="button" data-ctf="240">4h</button></div><div class="tfb" id="cop" role="group" aria-label="Chart marks"><button type="button" data-op="pat">Patterns</button><button type="button" data-op="lv">Levels</button></div></div>
-      <div id="lwc" hidden style="position:relative"><div id="obtag" hidden></div></div>
+      <div id="cstat" hidden></div><div id="lwc" hidden style="position:relative"><div id="obtag" hidden></div></div>
       <svg id="chart" role="img" aria-label="1 hour gold candles with your trade marked"></svg>
       <div class="pmap" id="patinfo" style="margin-top:8px;font-size:14px"></div>
       <div class="cpinfo" id="cpinfo" style="margin-top:10px"></div>
@@ -752,14 +753,14 @@ function drawChart(){drawLvl();const sv=$('chart');if(!sv||$('cpanel').hidden)re
       :tt.length?`Today: ${tt[0].side} at ${f2(tt[0].entry)}, ${tt[0].res==='open'?'still open':tt[0].res==='win'?'target hit (+2R)':tt[0].res==='loss'?'stopped out (−1R)':'closed '+(tt[0].r>0?'+':'')+tt[0].r+'R'}.`
       :'No Order Block setup right now. It is rare (about 1 a month), so most days show nothing.');
     if(!obPend&&tt.length&&tt[0].res==='open')pm.lines.push({v:tt[0].entry,c:'var(--ink)',l:'Plan 2 entry'},{v:tt[0].sl,c:'var(--sell)',l:'Plan 2 stop',d:'6 4'},{v:tt[0].tp,c:'var(--buy)',l:'Plan 2 target',d:'6 4'})}
-  if(obT&&obPend)pm.lines.push({v:obPend.entry,c:'var(--ink)',l:`Plan 2 ${obPend.side} limit`},{v:obPend.sl,c:'var(--sell)',l:'Plan 2 stop',d:'6 4'},{v:obPend.tp,c:'var(--buy)',l:'Plan 2 target',d:'6 4'});$('cpinfo').innerHTML=(pm.rows.length?`<div class="pmap"><b>${obT?'Plan 2 · Order Block (paper test)':"Today's plan map"}</b>${obT?'':' (marked before the move)'}<ul>${pm.rows.map(r=>`<li>${r}</li>`).join('')}</ul></div>`:'')+(au.length?`<span><b>Auto trades on this chart: ${au.length}</b> (arrows: ${au.filter(a=>a.res==='win').length} won, ${au.filter(a=>a.res==='loss').length} lost, ${au.filter(a=>a.res==='open').length} open)</span>`:'')+(tz.length?tz.map(t=>`<span><b class="${t.side==='SELL'?'neg':'pos'}">${esc(t.k)}: ${esc(t.side)} ${f2(t.lots)} lot</b></span><span>Entry <b>${f2(t.entry)}</b></span><span class="neg">Stop ${f2(t.sl)}</span><span class="pos">Target ${f2(t.tp)} (${(()=>{const r=Math.abs(t.tp-t.entry)/Math.abs(t.entry-t.sl);return isFinite(r)?+r.toFixed(1):2})()}R)</span>`).join(''):'<span class="note">No trade yet. Fill the ticket (or wait for a signal) and it is marked here.</span>');
+  if(obT&&obPend)pm.lines.push({v:obPend.entry,c:'var(--ink)',l:`WAIT · ${obPend.side} only at`},{v:obPend.sl,c:'var(--sell)',l:'Plan 2 stop',d:'6 4'},{v:obPend.tp,c:'var(--buy)',l:'Plan 2 target',d:'6 4'});$('cpinfo').innerHTML=(pm.rows.length?`<div class="pmap"><b>${obT?'Plan 2 · Order Block (paper test)':"Today's plan map"}</b>${obT?'':' (marked before the move)'}<ul>${pm.rows.map(r=>`<li>${r}</li>`).join('')}</ul></div>`:'')+(au.length?`<span><b>Auto trades on this chart: ${au.length}</b> (arrows: ${au.filter(a=>a.res==='win').length} won, ${au.filter(a=>a.res==='loss').length} lost, ${au.filter(a=>a.res==='open').length} open)</span>`:'')+(tz.length?tz.map(t=>`<span><b class="${t.side==='SELL'?'neg':'pos'}">${esc(t.k)}: ${esc(t.side)} ${f2(t.lots)} lot</b></span><span>Entry <b>${f2(t.entry)}</b></span><span class="neg">Stop ${f2(t.sl)}</span><span class="pos">Target ${f2(t.tp)} (${(()=>{const r=Math.abs(t.tp-t.entry)/Math.abs(t.entry-t.sl);return isFinite(r)?+r.toFixed(1):2})()}R)</span>`).join(''):'<span class="note">No trade yet. Fill the ticket (or wait for a signal) and it is marked here.</span>');
   if(hBars.length<20){sv.innerHTML='';$('clg').textContent='Chart shows once live candles load.';return}const W=sv.clientWidth||600,Hh=sv.clientHeight||300,pr=58,pt=8,pb=22;
   const b=hBars.slice(-48),e20=emaA(hBars.map(x=>x.c),20).slice(-48);
   const lv=[];if(chartLv.pdh)lv.push({v:chartLv.pdh,c:'var(--gold)',l:'Y high',d:'2 4'},{v:chartLv.pdl,c:'var(--gold)',l:'Y low',d:'2 4'});
   // ticket lines say where they come from, so a ticket filled at the live price is never read as a plan signal
   tz.forEach(t=>{const nm=t.k==='Your trade'?'':t.k==='Signal ticket'?'Signal ':'Ticket ';lv.push({v:t.entry,c:'var(--ink)',l:nm?nm+'entry':'Entry'},{v:t.sl,c:'var(--sell)',l:nm?nm+'stop':'Stop',d:'6 4'},{v:t.tp,c:'var(--buy)',l:nm?nm+'target':'Target',d:'6 4'})});
   {const lo0=Math.min(...b.map(x=>x.l)),hi0=Math.max(...b.map(x=>x.h)),rg=hi0-lo0;pm.lines.forEach((x,k)=>{if(!k||(x.v>=lo0-.6*rg&&x.v<=hi0+.6*rg))lv.push(x)})}
-  if(proOk()){try{if(proChart(lv))return}catch(e){console.error(e)}}$('lwc').hidden=true;$('chart').hidden=false;
+  if(proOk()){try{if(proChart(lv))return}catch(e){console.error(e)}}$('lwc').hidden=true;$('cstat').hidden=true;$('chart').hidden=false;
   let lo=Math.min(...b.map(x=>x.l)),hi=Math.max(...b.map(x=>x.h));lv.forEach(x=>{lo=Math.min(lo,x.v);hi=Math.max(hi,x.v)});const pad=(hi-lo)*.06||1;lo-=pad;hi+=pad;
   const Y=v=>pt+(hi-v)/(hi-lo)*(Hh-pt-pb),cw=(W-pr)/b.length,X=i=>i*cw+cw/2;let g='';
   const step=Math.pow(10,Math.floor(Math.log10((hi-lo)/4))),st=[1,2,5,10].map(m=>m*step).find(s=>(hi-lo)/s<=6);
@@ -844,13 +845,24 @@ function proChart(lv){if(!proMake())return false;$('lwc').hidden=false;$('chart'
   Object.values(paperAll()).forEach(Lst=>(Lst||[]).forEach(a=>{if(a.t<=t0||(a.pl==='ob')!==obV)return;const x=b.find(y=>a.t>y.t&&a.t<=y.t+ms);if(!x)return;const u=a.side==='BUY';
     mk.push({time:pT(x.t),position:u?'belowBar':'aboveBar',shape:u?'arrowUp':'arrowDown',color:u?pCol('--buy'):pCol('--sell'),text:(obV?'OB ':'')+(a.res==='win'?'+'+a.r+'R':a.res==='loss'?'−1R':a.res==='open'?a.side:(a.r>0?'+':'')+a.r+'R')})}));
   if(pOpt.pat&&pScan)pShown.forEach(p=>{const x=pScan.cl[p.last];if(x)mk.push({time:pT(x.t),position:p.side===1?'belowBar':p.side===-1?'aboveBar':'inBar',shape:'circle',color:p.col,text:p.name})});
-  proOb(b,ms,obV,mk);oN=d.length;if(!pCh.__tag){pCh.__tag=1;pCh.timeScale().subscribeVisibleLogicalRangeChange(()=>obTagPos())}requestAnimationFrame(obTagPos);
+  proOb(b,ms,obV,mk);oN=d.length;try{cStat(obV)}catch(e){}if(!pCh.__tag){pCh.__tag=1;pCh.timeScale().subscribeVisibleLogicalRangeChange(()=>obTagPos())}requestAnimationFrame(obTagPos);
   mk.sort((a,c)=>a.time-c.time);const ms2=JSON.stringify(mk);if(ms2!==pMsig){pMsig=ms2;pCs.setMarkers(mk)}
   $('clg').textContent=`${PTF[pErr?'60':pTf].iv} candles, Saudi time, ${pTf==='60'||pErr?'':pSrc+'. '}Pinch to zoom, drag to go back in time, tap a candle to read it. Gold line = EMA 20. Dotted lines = support and resistance (prices hit 2+ times). Patterns are marked from closed candles only; the lines run ahead of price so you see the break level before it happens.`+(pErr?' '+pErr:'');
   return true}
 // Plan 2 tab: every Plan 2 setup on the chart, like the TradingView indicator: a tag with the limit price and
 // short entry / stop / target lines for the 12 hours the limit order is valid (or until it filled or was cancelled)
 var oSer=[],oSig='',oTag=null,oN=0;
+// one plain line above the chart (Anju 7 Dec: the lines made a SELL LIMIT look like 'sell now'): is there a trade right now or not?
+function cStat(obV){const el=$('cstat');if(!el)return;let c='no',h='',m='';const px=livePx!=null?livePx:(hBars.length?hBars[hBars.length-1].c:null),pxs=px!=null?' Price now '+f2(px)+'.':'';
+  if(obV){const tt=(oAuto||[]).filter(t=>new Date(t.t+KSA*3600e3).toISOString().slice(0,10)===today()),o=tt.find(t=>t.res==='open');
+    if(o){c=o.side==='BUY'?'buy':'sell';h=`Plan 2 ${o.side} is open (filled at ${f2(o.entry)})`;m=`Stop ${f2(o.sl)} · target ${f2(o.tp)}. Do not add a second trade.`}
+    else if(obPend){const up=obPend.entry>(px||0);c='wait';h=`WAIT: no entry now`;m=`Plan 2 ${obPend.side} only if price comes ${up?'UP':'DOWN'} to ${f2(obPend.entry)}.${pxs} Use a ${obPend.side} LIMIT order (stop ${f2(obPend.sl)}, target ${f2(obPend.tp)}), valid until ${ksaT(obPend.until)} Saudi. Never ${obPend.side.toLowerCase()} at market.`}
+    else if(tt.length){h='Plan 2: done for today';m='Today\'s Plan 2 trade is closed. No new entry.'}
+    else{h='No Plan 2 trade now';m='Nothing to do. Plan 2 setups are rare (about 1 a month).'}}
+  else{const v=$('lsig')&&$('lsig').querySelector('.v'),b=v&&v.querySelector('b');const t=b?b.textContent.trim():'';
+    if(v&&/\b(buy|sell)\b/.test(v.className)&&/^(BUY|SELL)$/.test(t)){c=t==='BUY'?'buy':'sell';h=`Plan 1 ${t} signal now`;m='Read the signal box and ticket below before you enter. If price ran far, skip.'}
+    else{h=t&&t!=='No signal'?'Plan 1: '+t+' (no entry now)':'No Plan 1 trade now';m='Lines on the chart are levels to watch, not orders. Enter only when the signal box says BUY or SELL.'+pxs}}
+  el.className=c;el.innerHTML=`${h}<small>${m}</small>`;el.hidden=false}
 window.proFocus=()=>{if(!oTag||!pCh)return null;const k=proMs(),t=Math.min(oTag.t1,oTag.last);pCh.timeScale().setVisibleRange({from:pT(t-30*k),to:pT(t+12*k)});return oTag};
 // TradingView-style box for the newest Plan 2 setup: BUY/SELL LIMIT price, stop and target, and what happened
 function obTagPos(){const el=$('obtag');if(!el)return;const s=oTag;if(!s||!pCh){el.hidden=true;return}
@@ -887,7 +899,7 @@ function proPats(){pSer.forEach(s=>{try{pCh.removeSeries(s)}catch(e){}});pSer=[]
     // the trade it gives: if waiting, the would-be levels for a break on the next candle; if it broke, the real levels
     const tr=wait?GPat.plan(p,A,n+1,A[n]):p.res;let lvl='';
     if(tr&&isFinite(tr.e)&&k===pShown.length-1){const j0=wait?n+1:p.res.j,j1=j0+12;
-      [[tr.e,pCol('--ink'),'Pattern entry'],[tr.sl,pCol('--sell'),'Pattern stop'],[tr.tp,pCol('--buy'),'Pattern target']].forEach(([v,c,t])=>add([{time:tAt(j0),value:v},{time:tAt(j1),value:v}],{color:c,lineWidth:2,lineStyle:t==='Pattern entry'?0:2,lastValueVisible:true,title:t}));
+      [[tr.e,pCol('--ink'),'Info · pattern entry'],[tr.sl,pCol('--sell'),'Info · pattern stop'],[tr.tp,pCol('--buy'),'Info · pattern target']].forEach(([v,c,t])=>add([{time:tAt(j0),value:v},{time:tAt(j1),value:v}],{color:c,lineWidth:2,lineStyle:t==='Info · pattern entry'?0:2,lastValueVisible:true,title:t}));
       lvl=` ${tr.side===1?'BUY':'SELL'} ${wait?'if a candle closes '+(tr.side===1?'above':'below')+' '+f2(tr.e):'at '+f2(tr.e)}, stop ${f2(tr.sl)}, target ${f2(tr.tp)}.`}
     const tag=st.v==='ok'?'<b class="pos">Tested: held up</b>':st.v==='mixed'?'<b style="color:var(--gold)">Tested: weak</b>':'<b class="neg">Tested: lost or broke even, watch only</b>';
     const now=wait?(p.trig===-1?`Waiting for a close outside the lines (top ${f2(GPat.lineAt(p.lines[0],n+1))}, bottom ${f2(GPat.lineAt(p.lines[1],n+1))}).`:'Waiting for the break.'):`Broke ${p.res.side===1?'up':'down'} at ${ksaT(cl[p.res.j].t+ms)} Saudi.`;
