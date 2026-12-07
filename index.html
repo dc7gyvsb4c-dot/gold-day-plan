@@ -626,10 +626,12 @@ function whyLost(t,all,deepOk){const why=[],r=R(t);if(!r||!(r.pl<0))return why;
   if(hm!=null&&t.date===new Date(t.created+KSA*3600e3).toISOString().slice(0,10)&&(hm<10||hm>=20))why.push(`Logged at ${ksaT(t.created)} Saudi, outside the 10:00–20:00 entry window. Outside the window the setups were not tested.`);
   if(t.setup==='Other')why.push('Setup was "Other", not A, B or C. Only the three setups have a tested edge.');
   const same=all.filter(x=>x.date===t.date&&x.id!==t.id&&(x.created||0)<(t.created||0));
-  if(same.some(x=>{const q=R(x);return q&&q.pl<0}))why.push('It came after a loss the same day. Second trades after a loss are often revenge trades. The plan says: a loss and a clean setup only.');
+  if(same.some(x=>{const q=R(x);return q&&q.pl<0&&!(x.closedAt&&x.closedAt>(t.created||0))}))why.push('It came after a loss the same day. Second trades after a loss are often revenge trades. The plan says: a loss and a clean setup only.');
   if(same.length>=2)why.push(`It was trade number ${same.length+1} that day. The plan allows 2 at most.`);
   {const w=winRun(all.filter(x=>x.id!==t.id),t.created||Date.now()),avg=w.lots.reduce((a,b)=>a+b,0)/(w.lots.length||1);
    if(w.n>=3&&avg>0&&(+t.lots||0)>1.3*avg)why.push(`It came after ${w.n} wins in a row, and the lot (${t.lots}) was ${f2(t.lots/avg)}× your size in those wins. Sizing up after a win streak is the classic account killer. Keep the same size.`)}
+  {const ad=all.filter(x=>x.id!==t.id&&x.side===t.side&&(x.created||0)<(t.created||0)&&!(x.closedAt&&x.closedAt<=(t.created||0))&&(t.side==='SELL'?t.entry>x.entry:t.entry<x.entry));
+   if(ad.length)why.push(`It added to a ${t.side} trade that was already losing (opened at ${f2(ad[0].entry)}, price was ${f2(t.entry)}). Never add to a losing trade: it doubles the loss when the stop hits.`)}
   const bal=+$('bal').value||0,risk=Math.abs(t.entry-t.sl)*t.lots*100;
   if(bal>0&&risk/bal>0.021)why.push(`Money at risk was ${money(risk)}, about ${(risk/bal*100).toFixed(1)}% of your ${money(bal)} balance. The plan caps it at 2%. Use a smaller lot.`);
   const atr=+$('atr').value;if(!deepOk&&atr>0&&Math.abs(t.entry-t.sl)<atr*0.9)why.push(`Stop was only ${f2(Math.abs(t.entry-t.sl))} away, under 1 × ATR (${f2(atr)} now). Normal noise can hit a stop that tight. The plan uses 1.5 × ATR.`);
