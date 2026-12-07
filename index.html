@@ -93,6 +93,7 @@ td.n{text-align:right;white-space:nowrap}
 [hidden]{display:none!important}
 .chartw{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:10px 10px 4px}
 .lvl{display:grid;gap:8px;margin-top:10px}.lv{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;padding:10px 12px;border-radius:8px;background:var(--zone);font-size:15px}
+#obtag{position:absolute;z-index:3;pointer-events:none;padding:5px 9px;border-radius:7px;font:600 12px/1.35 "Instrument Sans",system-ui,sans-serif;color:#fff;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.45)}#obtag small{display:block;font-weight:500;opacity:.85;font-size:10.5px}
 .tvq{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:6px 10px 8px;background:rgba(127,127,127,.05)}
 #tvq{min-height:0}.tvqf{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .linkb{border:0;background:none;color:var(--gold);font:600 14px "Instrument Sans",system-ui,sans-serif;cursor:pointer;padding:6px 0}
@@ -302,7 +303,7 @@ html #livep .v,html #shist details,html #lsig .v,html .tvq{background:rgba(255,2
       <div class="ptabs" role="tablist" aria-label="Which plan to show on the chart"><button type="button" role="tab" data-pt="n" aria-selected="true">Plan 1 · Normal</button><button type="button" role="tab" data-pt="ob" aria-selected="false">Plan 2 · Order Block</button></div>
 
       <div class="cptools"><div class="tfb" id="ctf" role="group" aria-label="Chart timeframe"><button type="button" data-ctf="5">5m</button><button type="button" data-ctf="15">15m</button><button type="button" data-ctf="60">1h</button><button type="button" data-ctf="240">4h</button></div><div class="tfb" id="cop" role="group" aria-label="Chart marks"><button type="button" data-op="pat">Patterns</button><button type="button" data-op="lv">Levels</button></div></div>
-      <div id="lwc" hidden></div>
+      <div id="lwc" hidden style="position:relative"><div id="obtag" hidden></div></div>
       <svg id="chart" role="img" aria-label="1 hour gold candles with your trade marked"></svg>
       <div class="pmap" id="patinfo" style="margin-top:8px;font-size:14px"></div>
       <div class="cpinfo" id="cpinfo" style="margin-top:10px"></div>
@@ -843,19 +844,28 @@ function proChart(lv){if(!proMake())return false;$('lwc').hidden=false;$('chart'
   Object.values(paperAll()).forEach(Lst=>(Lst||[]).forEach(a=>{if(a.t<=t0||(a.pl==='ob')!==obV)return;const x=b.find(y=>a.t>y.t&&a.t<=y.t+ms);if(!x)return;const u=a.side==='BUY';
     mk.push({time:pT(x.t),position:u?'belowBar':'aboveBar',shape:u?'arrowUp':'arrowDown',color:u?pCol('--buy'):pCol('--sell'),text:(obV?'OB ':'')+(a.res==='win'?'+'+a.r+'R':a.res==='loss'?'−1R':a.res==='open'?a.side:(a.r>0?'+':'')+a.r+'R')})}));
   if(pOpt.pat&&pScan)pShown.forEach(p=>{const x=pScan.cl[p.last];if(x)mk.push({time:pT(x.t),position:p.side===1?'belowBar':p.side===-1?'aboveBar':'inBar',shape:'circle',color:p.col,text:p.name})});
-  proOb(b,ms,obV,mk);
+  proOb(b,ms,obV,mk);oN=d.length;if(!pCh.__tag){pCh.__tag=1;pCh.timeScale().subscribeVisibleLogicalRangeChange(()=>obTagPos())}requestAnimationFrame(obTagPos);
   mk.sort((a,c)=>a.time-c.time);const ms2=JSON.stringify(mk);if(ms2!==pMsig){pMsig=ms2;pCs.setMarkers(mk)}
   $('clg').textContent=`${PTF[pErr?'60':pTf].iv} candles, Saudi time, ${pTf==='60'||pErr?'':pSrc+'. '}Pinch to zoom, drag to go back in time, tap a candle to read it. Gold line = EMA 20. Dotted lines = support and resistance (prices hit 2+ times). Patterns are marked from closed candles only; the lines run ahead of price so you see the break level before it happens.`+(pErr?' '+pErr:'');
   return true}
 // Plan 2 tab: every Plan 2 setup on the chart, like the TradingView indicator: a tag with the limit price and
 // short entry / stop / target lines for the 12 hours the limit order is valid (or until it filled or was cancelled)
-var oSer=[],oSig='';
+var oSer=[],oSig='',oTag=null,oN=0;
+window.proFocus=()=>{if(!oTag||!pCh)return null;const k=proMs(),t=Math.min(oTag.t1,oTag.last);pCh.timeScale().setVisibleRange({from:pT(t-30*k),to:pT(t+12*k)});return oTag};
+// TradingView-style box for the newest Plan 2 setup: BUY/SELL LIMIT price, stop and target, and what happened
+function obTagPos(){const el=$('obtag');if(!el)return;const s=oTag;if(!s||!pCh){el.hidden=true;return}
+  const ts=pCh.timeScale();let x=ts.timeToCoordinate(pT(s.t1));if(x==null&&s.t1>s.last)x=ts.logicalToCoordinate(oN-1+Math.round((s.t1-s.last)/s.ms));const y=pCs.priceToCoordinate(s.e);
+  const box=$('lwc'),W=box.clientWidth-pCh.priceScale('right').width(),Hh=box.clientHeight-28;if(x==null||y==null||x<-40||x>W||y<0||y>Hh){el.hidden=true;return}
+  const buy=s.side===1,st=s.st==='fill'?'Filled':s.st==='cancel'?'Cancelled (price passed the stop side first)':s.st==='expired'?'Not filled in 12h':'Waiting: valid 12h';
+  el.style.background=buy?'#0f8f7c':'#a3243b';el.innerHTML=`${buy?'BUY':'SELL'} LIMIT ${f2(s.e)}<br>SL ${f2(s.stp)} · TP ${f2(s.tp)}<small>${st}</small>`;el.hidden=false;
+  const w=el.offsetWidth,h=el.offsetHeight;el.style.left=Math.max(2,Math.min(x+8,W-w-2))+'px';el.style.top=Math.max(2,Math.min(buy?y+8:y-h-8,Hh-h))+'px'}
 function proOb(b,ms,obV,mk){const L=[],last=b[b.length-1].t;
   // the same order block can be found on two candles in a row: show it once
   if(obV)(oSet||[]).filter(s=>s.t>=b[0].t).forEach(s=>{const q=L[L.length-1];if(q&&q.side===s.side&&Math.abs(q.e-s.e)<0.01&&s.t-q.t<=12*3600e3)return;L.push(s)});L.splice(0,Math.max(0,L.length-6));
   const sn=t=>{if(t>last)return last+Math.ceil((t-last)/ms)*ms;let r=b[0].t;for(const y of b){if(y.t<=t)r=y.t;else break}return r};
   const tag=s=>(s.side===1?'BUY ':'SELL ')+f2(s.e)+(s.st==='fill'?' filled':s.st==='cancel'?' cancelled':s.st==='expired'?' not filled':' LIMIT now');
-  L.forEach(s=>{const t1=sn(s.t+3600e3);if(t1<=last)mk.push({time:pT(t1),position:s.side===1?'belowBar':'aboveBar',shape:'square',color:s.side===1?pCol('--buy'):pCol('--sell'),text:tag(s)})});
+  oTag=obV&&L.length?Object.assign({t1:sn(L[L.length-1].t+3600e3),last,ms},L[L.length-1]):null;
+  L.forEach((s,k)=>{const t1=sn(s.t+3600e3);if(k<L.length-1&&t1<=last)mk.push({time:pT(t1),position:s.side===1?'belowBar':'aboveBar',shape:'square',color:s.side===1?pCol('--buy'):pCol('--sell'),text:tag(s)})});
   const sig=pTf+'|'+obV+'|'+b[0].t+'|'+last+'|'+L.map(s=>s.t+s.st).join(',');if(sig===oSig)return;oSig=sig;
   oSer.forEach(x=>{try{pCh.removeSeries(x)}catch(e){}});oSer=[];
   L.forEach((s,k)=>{const t1=sn(s.t+3600e3),wait=s.st==='wait',t2=Math.max(sn(wait?s.t+13*3600e3:s.te+3600e3),t1+ms),newest=k===L.length-1;
