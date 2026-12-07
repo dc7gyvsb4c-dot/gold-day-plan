@@ -18,6 +18,7 @@ def prep(h):
     r=lambda n,f: h.h.rolling(n).max() if f else h.l.rolling(n).min()
     h["tk"]=(r(9,1)+r(9,0))/2; h["kj"]=(r(26,1)+r(26,0))/2
     sa=((h.tk+h.kj)/2).shift(26); sb=((r(52,1)+r(52,0))/2).shift(26)
+    h["fsa"]=(h.tk+h.kj)/2; h["fsb"]=(r(52,1)+r(52,0))/2   # spans as plotted 26 bars ahead (future cloud colour), known now
     h["ctop"]=np.maximum(sa,sb); h["cbot"]=np.minimum(sa,sb); h["c26"]=h.c.shift(26)
     day=h.index.date; tp=(h.h+h.l+h.c)/3
     h["vwap"]=(tp*h.v).groupby(day).cumsum()/h.v.groupby(day).cumsum().replace(0,np.nan)
@@ -184,6 +185,9 @@ def run(h,d,cfg):
             if "B" in S and not np.isnan(b.ctop):
                 if p.tk<=p.kj and b.tk>b.kj and b.c>b.ctop and b.c>b.c26: c.append(1)
                 if p.tk>=p.kj and b.tk<b.kj and b.c<b.cbot and b.c<b.c26: c.append(-1)
+            if "k" in S and not np.isnan(b.ctop) and not np.isnan(p.ctop):   # Ichimoku kumo breakout: first close out of the cloud, TK and chikou agree
+                if p.c<=p.ctop and b.c>b.ctop and b.tk>b.kj and b.c>b.c26: c.append(1)
+                if p.c>=p.cbot and b.c<b.cbot and b.tk<b.kj and b.c<b.c26: c.append(-1)
             if "C" in S:
                 if y.c>y.s20>y.s50 and b.e20>b.e50 and p.c<p.e20 and b.c>b.e20: c.append(1)
                 if y.c<y.s20<y.s50 and b.e20<b.e50 and p.c>p.e20 and b.c<b.e20: c.append(-1)
@@ -216,7 +220,7 @@ def run(h,d,cfg):
                         neck=hv[i1:i2+1].max()
                         if "X" in S and b.h>neck and b.c<neck and abs(b.c-b.o)<=0.5*(b.h-b.l): c.append(-1)
                         if "N" in S and b.c>neck and p.c<=neck: c.append(1)
-            for key,col in (("T","sT"),("J","sJ"),("O","sO"),("Z","sOF"),("K","sK"),("F","sF")):
+            for key,col in (("T","sT"),("J","sJ"),("O","sO"),("Z","sOF"),("K","sK"),("F","sF"),("L","sL"),("D","sD"),("H","sH"),("I","sI"),("1","s1"),("2","s2"),("3","s3"),("4","s4"),("P","sP")):
                 if key in S and b[col]!=0: c.append(int(b[col]))
             if "Y" in S and (y.h-y.l)<=d.loc[:D-pd.Timedelta(days=1)].assign(r=lambda x:x.h-x.l).r.iloc[-7:].min()+1e-9:   # daily NR7: break of yesterday's NR7 range
                 if b.c>y.h and p.c<=y.h: c.append(1)
@@ -250,6 +254,13 @@ def run(h,d,cfg):
                 if cfg.get("div_f") and ((dr==1 and b.bear_div) or (dr==-1 and b.bull_div)): continue
                 if cfg.get("rsi_f") and ((dr==1 and b.rsi>70) or (dr==-1 and b.rsi<30)): continue
                 if cfg.get("h1f") and b.h1d!=dr: continue
+                # Ichimoku filters (7 Dec, chart.openkrill.app): state at the signal bar close, spans shifted 26 back (no lookahead)
+                ic=cfg.get("ichi")
+                if ic and np.isnan(b.ctop): continue
+                if ic in ("cloud","both") and not ((b.c>b.ctop) if dr==1 else (b.c<b.cbot)): continue
+                if ic in ("tk","both") and not ((b.tk-b.kj)*dr>0): continue
+                if ic=="notin" and b.cbot<=b.c<=b.ctop: continue
+                if ic=="future" and not ((b.fsa-b.fsb)*dr>0): continue
                 if cfg.get("vol_f") and b.v < h.v.iloc[max(0,h.index.get_loc(ts)-20):h.index.get_loc(ts)].mean(): continue
                 ok.append(dr)
             if not ok: continue
@@ -261,7 +272,7 @@ def run(h,d,cfg):
                 if (b2.h>=tp) if dr==1 else (b2.l<=tp): R=float(cfg.get("tgt",2)); break
                 last=b2.c
             if R is None: R=(last-e)*dr/st
-            trades.append({"d":str(day),"R":R-0.40/st}); nday+=1; nloss=locals().get('nloss',0)+(1 if R<0 else 0)
+            trades.append({"d":str(day),"R":R-0.40/st,"st":st}); nday+=1; nloss=locals().get('nloss',0)+(1 if R<0 else 0)
             if cfg.get("maxloss") and nloss>=cfg["maxloss"]: break
             if nday>=cfg.get("maxday",1) or (R<0 and nday>=1 and cfg.get("stop_after_loss")): break
     return trades
