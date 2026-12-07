@@ -750,8 +750,8 @@ function drawChart(){drawLvl();const sv=$('chart');if(!sv||$('cpanel').hidden)re
     pm.rows.push(obPend?`<b class="${obPend.side==='BUY'?'pos':'neg'}">${obPend.side} LIMIT ${f2(obPend.entry)}</b>, stop ${f2(obPend.sl)}, target ${f2(obPend.tp)} (2R). Valid until ${ksaT(obPend.until)} Saudi.`
       :tt.length?`Today: ${tt[0].side} at ${f2(tt[0].entry)}, ${tt[0].res==='open'?'still open':tt[0].res==='win'?'target hit (+2R)':tt[0].res==='loss'?'stopped out (−1R)':'closed '+(tt[0].r>0?'+':'')+tt[0].r+'R'}.`
       :'No Order Block setup right now. It is rare (about 1 a month), so most days show nothing.');
-    if(!obPend&&tt.length&&tt[0].res==='open')pm.lines.push({v:tt[0].entry,c:'var(--ink)',l:'OB entry'},{v:tt[0].sl,c:'var(--sell)',l:'OB stop',d:'6 4'},{v:tt[0].tp,c:'var(--buy)',l:'OB target',d:'6 4'})}
-  if(obT&&obPend)pm.lines.push({v:obPend.entry,c:'var(--ink)',l:`OB ${obPend.side} limit`},{v:obPend.sl,c:'var(--sell)',l:'OB stop',d:'6 4'},{v:obPend.tp,c:'var(--buy)',l:'OB target',d:'6 4'});$('cpinfo').innerHTML=(pm.rows.length?`<div class="pmap"><b>${obT?'Plan 2 · Order Block (paper test)':"Today's plan map"}</b>${obT?'':' (marked before the move)'}<ul>${pm.rows.map(r=>`<li>${r}</li>`).join('')}</ul></div>`:'')+(au.length?`<span><b>Auto trades on this chart: ${au.length}</b> (arrows: ${au.filter(a=>a.res==='win').length} won, ${au.filter(a=>a.res==='loss').length} lost, ${au.filter(a=>a.res==='open').length} open)</span>`:'')+(tz.length?tz.map(t=>`<span><b class="${t.side==='SELL'?'neg':'pos'}">${esc(t.k)}: ${esc(t.side)} ${f2(t.lots)} lot</b></span><span>Entry <b>${f2(t.entry)}</b></span><span class="neg">Stop ${f2(t.sl)}</span><span class="pos">Target ${f2(t.tp)} (${(()=>{const r=Math.abs(t.tp-t.entry)/Math.abs(t.entry-t.sl);return isFinite(r)?+r.toFixed(1):2})()}R)</span>`).join(''):'<span class="note">No trade yet. Fill the ticket (or wait for a signal) and it is marked here.</span>');
+    if(!obPend&&tt.length&&tt[0].res==='open')pm.lines.push({v:tt[0].entry,c:'var(--ink)',l:'Plan 2 entry'},{v:tt[0].sl,c:'var(--sell)',l:'Plan 2 stop',d:'6 4'},{v:tt[0].tp,c:'var(--buy)',l:'Plan 2 target',d:'6 4'})}
+  if(obT&&obPend)pm.lines.push({v:obPend.entry,c:'var(--ink)',l:`Plan 2 ${obPend.side} limit`},{v:obPend.sl,c:'var(--sell)',l:'Plan 2 stop',d:'6 4'},{v:obPend.tp,c:'var(--buy)',l:'Plan 2 target',d:'6 4'});$('cpinfo').innerHTML=(pm.rows.length?`<div class="pmap"><b>${obT?'Plan 2 · Order Block (paper test)':"Today's plan map"}</b>${obT?'':' (marked before the move)'}<ul>${pm.rows.map(r=>`<li>${r}</li>`).join('')}</ul></div>`:'')+(au.length?`<span><b>Auto trades on this chart: ${au.length}</b> (arrows: ${au.filter(a=>a.res==='win').length} won, ${au.filter(a=>a.res==='loss').length} lost, ${au.filter(a=>a.res==='open').length} open)</span>`:'')+(tz.length?tz.map(t=>`<span><b class="${t.side==='SELL'?'neg':'pos'}">${esc(t.k)}: ${esc(t.side)} ${f2(t.lots)} lot</b></span><span>Entry <b>${f2(t.entry)}</b></span><span class="neg">Stop ${f2(t.sl)}</span><span class="pos">Target ${f2(t.tp)} (${(()=>{const r=Math.abs(t.tp-t.entry)/Math.abs(t.entry-t.sl);return isFinite(r)?+r.toFixed(1):2})()}R)</span>`).join(''):'<span class="note">No trade yet. Fill the ticket (or wait for a signal) and it is marked here.</span>');
   if(hBars.length<20){sv.innerHTML='';$('clg').textContent='Chart shows once live candles load.';return}const W=sv.clientWidth||600,Hh=sv.clientHeight||300,pr=58,pt=8,pb=22;
   const b=hBars.slice(-48),e20=emaA(hBars.map(x=>x.c),20).slice(-48);
   const lv=[];if(chartLv.pdh)lv.push({v:chartLv.pdh,c:'var(--gold)',l:'Y high',d:'2 4'},{v:chartLv.pdl,c:'var(--gold)',l:'Y low',d:'2 4'});
@@ -789,7 +789,8 @@ function drawLvl(){const el=$('lvl');if(!el)return;$('mt5row').hidden=!!$('tdkey
 // Uses TradingView's open-source Lightweight Charts (vendor/, Apache 2.0) and patterns.js (the same code as the 14-year test).
 const PTF={'5':{iv:'5m',ms:300e3,n:400},'15':{iv:'15m',ms:900e3,n:400},'60':{iv:'1h',ms:3600e3,n:300},'240':{iv:'4h',ms:144e5,n:300}};
 let pTf=ls.get('gdp-ctf','60');if(!PTF[pTf])pTf='60';
-const pOpt=Object.assign({pat:true,lv:true},ls.get('gdp-cop',{}));
+// clean by default (Anju 7 Dec: too many lines): patterns and levels only when tapped
+const pOpt=Object.assign({pat:false,lv:false},ls.get('gdp-cop2',{}));
 let pCh=null,pCs=null,pEs=null,pBars=[],pAt=0,pSrc='',pLoad=false,pErr='',pKey='',pLines=[],pLsig='',pSer=[],pPsig='',pMsig='',pScan=null,pShown=[];
 const pCol=(()=>{const m={};return k=>{if(m[k])return m[k];const i=document.createElement('i');i.style.color=`var(${k})`;document.body.appendChild(i);const c=getComputedStyle(i).color;i.remove();return m[k]=c}})();
 const pCv=c=>String(c||'').replace(/var\((--[a-z0-9]+)\)/gi,(x,k)=>pCol(k));
@@ -799,7 +800,7 @@ function proMake(){if(pCh)return true;const box=$('lwc');if(!box||!proOk())retur
   pCh=L.createChart(box,{autoSize:true,layout:{background:{type:'solid',color:'#0d0d10'},textColor:'#a9a49a',fontFamily:'"Instrument Sans",system-ui,sans-serif',fontSize:11},
     grid:{vertLines:{color:'rgba(255,255,255,.04)'},horzLines:{color:'rgba(255,255,255,.05)'}},crosshair:{mode:0},
     rightPriceScale:{borderColor:'rgba(255,255,255,.12)',scaleMargins:{top:.08,bottom:.08}},
-    timeScale:{borderColor:'rgba(255,255,255,.12)',timeVisible:true,secondsVisible:false,rightOffset:5,barSpacing:7,minBarSpacing:2},
+    timeScale:{borderColor:'rgba(255,255,255,.12)',timeVisible:true,secondsVisible:false,rightOffset:5,barSpacing:10,minBarSpacing:2},
     localization:{priceFormatter:p=>p.toFixed(2)},handleScale:{axisPressedMouseMove:true,pinch:true,mouseWheel:true},handleScroll:{horzTouchDrag:true,vertTouchDrag:false,pressedMouseMove:true}});
   const up=pCol('--buy'),dn=pCol('--sell');
   pCs=pCh.addCandlestickSeries({upColor:up,downColor:dn,wickUpColor:up,wickDownColor:dn,borderVisible:false,priceFormat:{type:'price',precision:2,minMove:.01}});
@@ -831,8 +832,10 @@ function proChart(lv){if(!proMake())return false;$('lwc').hidden=false;$('chart'
   const cl=b.filter(x=>x.t+ms<=now);const csig=pTf+'|'+cl.length+'|'+(cl.length?cl[cl.length-1].t:0);
   if(csig!==pPsig&&cl.length>=40){pPsig=csig;pScan=GPat.scanPage(cl);pScan.cl=cl;proPats()}
   // horizontal lines: plan lines + support/resistance
-  const L=lv.map(x=>({v:x.v,c:pCv(x.c),t:x.l,s:pStyle(x.d),w:x.w||1}));
-  if(pOpt.lv&&pScan){pScan.lv.up.forEach(z=>L.push({v:z.p,c:'rgba(235,87,87,.55)',t:`Resistance (${z.n} touches)`,s:1,w:1}));pScan.lv.dn.forEach(z=>L.push({v:z.p,c:'rgba(46,204,113,.55)',t:`Support (${z.n} touches)`,s:1,w:1}))}
+  // clean chart: ticket lines (auto-filled at the live price) stay off the live chart; Y high/low only on Plan 1
+  const ob0=typeof ptab==='function'&&ptab()==='ob';
+  const L=lv.filter(x=>!/^(Ticket|Signal) /.test(x.l||'')&&!(ob0&&/^Y (high|low)$/.test(x.l||''))).map(x=>({v:x.v,c:pCv(x.c),t:x.l,s:pStyle(x.d),w:x.w||1}));
+  if(pOpt.lv&&pScan){const lp=b[b.length-1].c,nr=(a,f)=>a.filter(f).sort((x,y)=>Math.abs(x.p-lp)-Math.abs(y.p-lp)).slice(0,1);nr(pScan.lv.up,z=>z.p>=lp).forEach(z=>L.push({v:z.p,c:'rgba(235,87,87,.55)',t:`Resistance (${z.n} touches)`,s:1,w:1}));nr(pScan.lv.dn,z=>z.p<=lp).forEach(z=>L.push({v:z.p,c:'rgba(46,204,113,.55)',t:`Support (${z.n} touches)`,s:1,w:1}))}
   const ls2=L.map(x=>x.v.toFixed(2)+x.t).join('|');if(ls2!==pLsig){pLsig=ls2;pLines.forEach(p=>pCs.removePriceLine(p));
     pLines=L.filter(x=>isFinite(x.v)).map(x=>pCs.createPriceLine({price:x.v,color:x.c,lineWidth:x.w,lineStyle:x.s,axisLabelVisible:true,title:x.t}))}
   // arrows: the plan's auto paper trades (Plan 1 or Plan 2 tab), plus the name of each pattern
@@ -849,7 +852,7 @@ function proChart(lv){if(!proMake())return false;$('lwc').hidden=false;$('chart'
 var oSer=[],oSig='';
 function proOb(b,ms,obV,mk){const L=[],last=b[b.length-1].t;
   // the same order block can be found on two candles in a row: show it once
-  if(obV)(oSet||[]).filter(s=>s.t>=b[0].t).forEach(s=>{const q=L[L.length-1];if(q&&q.side===s.side&&Math.abs(q.e-s.e)<0.01&&s.t-q.t<=12*3600e3)return;L.push(s)});L.splice(0,Math.max(0,L.length-15));
+  if(obV)(oSet||[]).filter(s=>s.t>=b[0].t).forEach(s=>{const q=L[L.length-1];if(q&&q.side===s.side&&Math.abs(q.e-s.e)<0.01&&s.t-q.t<=12*3600e3)return;L.push(s)});L.splice(0,Math.max(0,L.length-6));
   const sn=t=>{if(t>last)return last+Math.ceil((t-last)/ms)*ms;let r=b[0].t;for(const y of b){if(y.t<=t)r=y.t;else break}return r};
   const tag=s=>(s.side===1?'BUY ':'SELL ')+f2(s.e)+(s.st==='fill'?' filled':s.st==='cancel'?' cancelled':s.st==='expired'?' not filled':' LIMIT now');
   L.forEach(s=>{const t1=sn(s.t+3600e3);if(t1<=last)mk.push({time:pT(t1),position:s.side===1?'belowBar':'aboveBar',shape:'square',color:s.side===1?pCol('--buy'):pCol('--sell'),text:tag(s)})});
@@ -857,7 +860,7 @@ function proOb(b,ms,obV,mk){const L=[],last=b[b.length-1].t;
   oSer.forEach(x=>{try{pCh.removeSeries(x)}catch(e){}});oSer=[];
   L.forEach((s,k)=>{const t1=sn(s.t+3600e3),wait=s.st==='wait',t2=Math.max(sn(wait?s.t+13*3600e3:s.te+3600e3),t1+ms),newest=k===L.length-1;
     [[s.e,pCol('--ink'),0,'Plan 2 entry'],[s.stp,pCol('--sell'),2,'Plan 2 stop'],[s.tp,pCol('--buy'),2,'Plan 2 target']].forEach(([v,c,st,ti])=>{
-      const x=pCh.addLineSeries({color:c,lineWidth:newest?2:1,lineStyle:st,priceLineVisible:false,lastValueVisible:wait,title:wait?ti:'',crosshairMarkerVisible:false});
+      const x=pCh.addLineSeries({color:c,lineWidth:newest?2:1,lineStyle:st,priceLineVisible:false,lastValueVisible:false,title:'',crosshairMarkerVisible:false,autoscaleInfoProvider:wait?undefined:()=>null});
       x.setData([{time:pT(t1),value:v},{time:pT(t2),value:v}]);oSer.push(x)})})}
 // draw the latest patterns: their lines, extended ahead, and the entry/stop/target they would give
 function proPats(){pSer.forEach(s=>{try{pCh.removeSeries(s)}catch(e){}});pSer=[];pShown=[];const info=$('patinfo');
@@ -865,7 +868,7 @@ function proPats(){pSer.forEach(s=>{try{pCh.removeSeries(s)}catch(e){}});pSer=[]
   const cl=pScan.cl,n=cl.length-1,ms=proMs(),A=GPat.atr(cl),tAt=j=>pT(j<=n?cl[j].t:cl[n].t+(j-n)*ms);
   const live=pScan.pats.filter(p=>n-p.last<=120&&(p.res.st==='waiting'||(p.res.st==='trade'&&n-p.res.j<=40)));
   pShown=live.slice(-2).map(p=>Object.assign(p,{col:p.side===1?pCol('--buy'):p.side===-1?pCol('--sell'):pCol('--gold')}));
-  const add=(pts,o)=>{const s=pCh.addLineSeries(Object.assign({lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false},o));
+  const add=(pts,o)=>{const s=pCh.addLineSeries(Object.assign({lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false,autoscaleInfoProvider:()=>null},o));
     const d=[];pts.forEach(q=>{if(!d.length||q.time>d[d.length-1].time)d.push(q)});if(d.length>1){s.setData(d);pSer.push(s)}else pCh.removeSeries(s)};
   const rows=[];
   pShown.forEach((p,k)=>{const st=GPat.STATS[p.type]||{v:'no',t:''},wait=p.res.st==='waiting',end=wait?Math.min(p.res.exp||n+15,n+15):p.res.j;
@@ -885,7 +888,7 @@ function proPats(){pSer.forEach(s=>{try{pCh.removeSeries(s)}catch(e){}});pSer=[]
 function proTf(v){if(!PTF[v]||v===pTf)return;pTf=v;ls.set('gdp-ctf',v);pBars=[];pAt=0;pErr='';pKey='';pPsig='';pScan=null;proPats();proMark();drawChart()}
 function proMark(){document.querySelectorAll('#ctf [data-ctf]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ctf===pTf)));document.querySelectorAll('#cop [data-op]').forEach(b=>b.setAttribute('aria-pressed',String(!!pOpt[b.dataset.op])))}
 $('ctf').addEventListener('click',e=>{const b=e.target.closest('[data-ctf]');if(b)proTf(b.dataset.ctf)});
-$('cop').addEventListener('click',e=>{const b=e.target.closest('[data-op]');if(!b)return;pOpt[b.dataset.op]=!pOpt[b.dataset.op];ls.set('gdp-cop',pOpt);pPsig='';pLsig='';pMsig='';if(!pOpt.pat)proPats();proMark();drawChart()});
+$('cop').addEventListener('click',e=>{const b=e.target.closest('[data-op]');if(!b)return;pOpt[b.dataset.op]=!pOpt[b.dataset.op];ls.set('gdp-cop2',pOpt);pPsig='';pLsig='';pMsig='';if(!pOpt.pat)proPats();proMark();drawChart()});
 proMark();
 window.addEventListener('load',()=>{if(!$('cpanel').hidden)drawChart()});
 window.proState=()=>{const b=pCh?proBars():[],x=b[b.length-1]||{};return{tf:pTf,on:!!pCh&&!$('lwc').hidden,bars:b.length,last:x.c,lastT:x.t,ms:proMs(),pats:pShown.map(p=>p.name+':'+p.res.st),lines:pLines.length,series:pSer.length,err:pErr,src:pSrc}};
