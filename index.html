@@ -311,7 +311,7 @@ html #livep .v,html #shist details,html #lsig .v,html .tvq{background:rgba(255,2
 
       <p class="note" id="clg"></p>
       <div class="cpbtns"><button type="button" class="btn" id="cpsave">Save as photo</button><span class="note" id="cpmsg" aria-live="polite"></span></div>
-    <div id="cpobr" hidden><h2 style="margin:26px 0 12px">Plan 2 rules (Order Block)</h2><p class="note">Tested on 14 years of Dukascopy XAU/USD (2012–2026): 165 trades, about 1 a month, 51% won, +51.6R, worst losing run 7.2R, 1 losing year.</p><ol class="note"><li>Price sweeps an old swing low (for a BUY) or swing high (for a SELL).</li><li>A 1h candle then closes above the last swing high (below the last swing low for a SELL).</li><li>Limit order at the middle of the last opposite candle before the sweep, only in the discount half of the move (premium half for a SELL).</li><li>Stop just past the sweep, $3 or more. Target 2R.</li><li>Valid 12 hours, cancelled if price goes past the sweep first. One trade a day, fill 10:00–20:00 Saudi, close 23:00 Saudi.</li></ol></div>
+    <div id="cpobr" hidden><h2 style="margin:26px 0 12px">Plan 2 rules (Order Block)</h2><p class="note">Re-tested 7 Dec with real limit-order fills (Dukascopy 5-min, 2019–2026): 149 trades, about 1–2 a month, 42% won, about +11R after costs, worst drop 21R, 2 losing years. Near break-even. (The older +51.6R test skipped trades a real limit order would have taken.)</p><ol class="note"><li>Price sweeps an old swing low (for a BUY) or swing high (for a SELL).</li><li>A 1h candle then closes above the last swing high (below the last swing low for a SELL).</li><li>Limit order at the middle of the last opposite candle before the sweep, only in the discount half of the move (premium half for a SELL).</li><li>Stop just past the sweep, $3 or more. Target 2R.</li><li>Valid 12 hours, cancelled if price goes past the sweep first. One trade a day, fill 10:00–20:00 Saudi, close 23:00 Saudi.</li></ol></div>
     <div class="cprules"><h2 style="margin:26px 0 12px">The rules</h2>
     <div class="rules">
       <div class="panel"><h3>Setup A · Yesterday's high/low breakout</h3><ol>
@@ -367,7 +367,7 @@ html #livep .v,html #shist details,html #lsig .v,html .tvq{background:rgba(255,2
       <div id="shist"></div>
       <div id="lsig" class="verdict" style="margin-top:12px"></div>
       <div id="obsig" class="note" style="margin-top:8px" hidden></div>
-      <p id="obinfo" class="note" hidden style="margin:10px 0 0">Plan 2 rules, tested on 14 years of Dukascopy XAU/USD (2012–2026): price sweeps an old swing low (high), then a 1h candle closes above the last swing high (below the last swing low). Limit order at the middle of the last opposite candle before the sweep, only in the discount half (premium half for sells). Stop just past the sweep ($3 or more), target 2R, one trade a day, fill 10:00–20:00 Saudi, close 23:00. Result: 165 trades, about 1 a month, 51% won, +51.6R, worst losing run 7.2R, 1 losing year. Both plans run on paper side by side until 17 Dec; the Auto trades table below shows this plan's trades.</p>
+      <p id="obinfo" class="note" hidden style="margin:10px 0 0">Plan 2 rules, price sweeps an old swing low (high), then a 1h candle closes above the last swing high (below the last swing low). Limit order at the middle of the last opposite candle before the sweep, only in the discount half (premium half for sells). Stop just past the sweep ($3 or more), target 2R, one trade a day, fill 10:00–20:00 Saudi, close 23:00. Re-tested 7 Dec with real limit fills (2019–2026): 149 trades, 42% won, about +11R after costs, worst drop 21R. Near break-even. Both plans run on paper side by side until 17 Dec; the Auto trades table below shows this plan's trades.</p>
       <div id="gopop" class="gopop" hidden role="dialog" aria-modal="true" aria-labelledby="goh"><div class="gocard">
         <h3 id="goh">Trade is OK now</h3><span id="goside" class="gside"></span>
         <div id="gotxt" style="margin-bottom:10px"></div>
@@ -1116,7 +1116,8 @@ function obScan(b,now){const n=b.length,H=3600e3,hr=t=>new Date(t).getUTCHours()
       // (sell only above it). 14-year test: removed 15 trades that lost 4.5R, total +46.6R -> +51.6R, losing years 2 -> 1
       let imp=side===1?-Infinity:Infinity;for(let x=s0;x<=m;x++)imp=side===1?Math.max(imp,hh[x]):Math.min(imp,ll[x]);if(!(side===1?e<(ext+imp)/2:e>(ext+imp)/2))continue;
       let filled=false,dead=false,jE=Math.min(n-1,m+12);
-      for(let j=m+1;j<Math.min(n,m+13);j++){if(side===1?ll[j]<ext:hh[j]>ext){dead=true;jE=j;break}if(side===1?ll[j]<=e:hh[j]>=e){F.push({j,side,e,stp,risk});filled=true;jE=j;break}}
+      // a real limit order fills before price can reach the sweep (entry lies between), so check the fill first (7 Dec: the old order hid losing trades)
+      for(let j=m+1;j<Math.min(n,m+13);j++){if(side===1?ll[j]<=e:hh[j]>=e){F.push({j,side,e,stp,risk});filled=true;jE=j;break}if(side===1?ll[j]<ext:hh[j]>ext){dead=true;jE=j;break}}
       // every setup, for the chart tags (filled, cancelled past the sweep, expired after 12h, or still waiting)
       ST.push({t:b[m].t,side,e,stp,tp:e+side*2*risk,st:filled?'fill':dead?'cancel':m+12>=n?'wait':'expired',te:b[jE].t});
       if(!filled&&!dead&&m+12>=n)P.push({m,side,e,stp,risk,until:b[m].t+13*H})}}
