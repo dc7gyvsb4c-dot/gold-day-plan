@@ -907,7 +907,12 @@ async function getJSON(url){
     for(const k of [pref,...BHOSTS.keys()].filter((v,i,a)=>a.indexOf(v)===i)){try{const j=await getJSON1(BHOSTS[k]+path,k===pref?12000:8000);if(k!==pref)ls.set('gdp-bhost',k);return j}catch(e){err=e}}
     throw err}
   try{return await getJSON1(url,12000)}catch(e){if(e&&e.name==='AbortError')return await getJSON1(url,20000);throw e}}
-async function bars(iv,n){const key=$('tdkey').value.trim();
+// Gold is shut from Friday 17:00 to Sunday 18:00 New York, but some feeds still send flat weekend candles.
+// The 14-year tests have none, and they pull the ATR down for Monday (smaller stop, bigger lot), so flat
+// weekend candles are dropped here for every intraday timeframe (bug found 7 Dec).
+function wkend(t){const k=new Date(t+(nyOff(t)+7)*3600e3).getUTCDay();return k===0||k===6}
+async function bars(iv,n){const r=await barsRaw(iv,n),d={'5m':300e3,'15m':900e3,'1h':3600e3,'4h':144e5}[iv];if(d)r.b=r.b.filter(x=>!(wkend(x.t+d-1)&&x.h-x.l<0.01));return r}
+async function barsRaw(iv,n){const key=$('tdkey').value.trim();
   let tdErr='';
   if(key){try{const j=await getJSON(`https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=${({'5m':'5min','15m':'15min','1h':'1h','4h':'4h'})[iv]||'1day'}&outputsize=${n}&timezone=UTC&apikey=${encodeURIComponent(key)}`);
     if(j.status!=='ok'||!Array.isArray(j.values))throw new Error(String(j.message||'Twelve Data error').slice(0,120));
