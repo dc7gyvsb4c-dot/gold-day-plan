@@ -14,10 +14,13 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.11"}
       - run: pip install yfinance pandas numpy
+      - run: git fetch -q origin research-results && git show origin/research-results:xauusd_m5.csv.gz > /tmp/m5new.csv.gz || true
+      - run: git fetch -q origin research-cisd && git show origin/research-cisd:xauusd_m5_2012.csv.gz > /tmp/xau14.csv.gz || true
       - run: PYTHONPATH=research python research/${{ inputs.script }} ${{ inputs.mode }}
       - name: save result on a separate branch (not the page)
         run: |
-          cp research/result.json /tmp/result.json
+          cp research/result.json /tmp/result.json; mkdir -p /tmp/out; cp research/out/* /tmp/out/ 2>/dev/null || true
           git config user.name research-bot && git config user.email research-bot@users.noreply.github.com
-          git checkout --orphan research-results && git rm -rqf . && cp /tmp/result.json result.json
-          git add result.json && git commit -qm "backtest result" && git push -f origin research-results
+          B=research-results; [ "${{ inputs.script }}" = "cisd14.py" ] && B=research-cisd; [ "${{ inputs.script }}" = "eurusd.py" ] && B=research-eurusd
+          git checkout --orphan $B && git rm -rqf . && git clean -fdqx && cp /tmp/result.json result.json && cp /tmp/out/* . 2>/dev/null || true
+          git add -A && git commit -qm "backtest result" && git push -f origin $B
