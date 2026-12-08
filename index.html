@@ -55,7 +55,7 @@ input,select{font:16px "Instrument Sans",sans-serif;color:var(--ink);background:
 input:focus,select:focus,.btn:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-bottom:12px}
 .verdict{display:grid;gap:8px;margin-top:6px}
-.ptabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:14px;padding:4px;border:1px solid var(--line);border-radius:14px;background:rgba(0,0,0,.25)}
+.ptabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:14px;padding:4px;border:1px solid var(--line);border-radius:14px;background:rgba(0,0,0,.25)}
 .ptabs button{appearance:none;border:0;border-radius:10px;background:transparent;color:var(--muted,#a9a29a);font:700 14px/1.2 inherit;padding:9px 8px;cursor:pointer;text-align:center}
 .ptabs button small{display:block;font-weight:500;font-size:11px;opacity:.8;margin-top:2px}
 .ptabs button[aria-selected="true"]{background:linear-gradient(180deg,rgba(212,175,55,.28),rgba(212,175,55,.12));color:var(--gold);box-shadow:inset 0 0 0 1px rgba(212,175,55,.45)}
@@ -301,7 +301,7 @@ html #livep .v,html #shist details,html #lsig .v,html .tvq{background:rgba(255,2
     <div class="cphead"><h2>Gold chart</h2><div class="tfb" id="cpseg" role="group" aria-label="Chart view"><button type="button" data-cv="trade" aria-pressed="true">Trade map</button><button type="button" data-cv="tv" aria-pressed="false">TradingView</button></div><button type="button" class="cpx" id="cpx" aria-label="Close chart page">✕</button></div>
     <div id="cptrade">
       <span class="livedot" id="cplive">Live · updates every second</span>
-      <div class="ptabs" role="tablist" aria-label="Which plan to show on the chart"><button type="button" role="tab" data-pt="n" aria-selected="true">Plan 1 · Normal</button><button type="button" role="tab" data-pt="ob" aria-selected="false">Plan 2 · Order Block</button></div>
+      <div class="ptabs" role="tablist" aria-label="Which plan to show on the chart"><button type="button" role="tab" data-pt="n" aria-selected="true">Plan 1 · Normal</button><button type="button" role="tab" data-pt="ob" aria-selected="false">Plan 2 · Order Block</button><button type="button" role="tab" data-pt="cs" aria-selected="false">Plan 3 · Sweep CISD</button></div>
 
       <div class="cptools"><div class="tfb" id="ctf" role="group" aria-label="Chart timeframe"><button type="button" data-ctf="5">5m</button><button type="button" data-ctf="15">15m</button><button type="button" data-ctf="60">1h</button><button type="button" data-ctf="240">4h</button></div><div class="tfb" id="cop" role="group" aria-label="Chart marks"><button type="button" data-op="pat">Patterns</button><button type="button" data-op="lv">Levels</button></div></div>
       <div id="cstat" hidden></div><div id="lwc" hidden style="position:relative"><div id="obtag" hidden></div></div>
@@ -362,12 +362,14 @@ html #livep .v,html #shist details,html #lsig .v,html .tvq{background:rgba(255,2
         <div class="actions" style="margin:0;align-items:center"><button class="btn" type="button" id="lgo">Auto-fill live</button><label class="note" style="margin:0"><input type="checkbox" id="lauto" checked style="width:auto;min-height:0;margin-right:6px">Auto-refresh</label><label class="note" style="margin:0"><input type="checkbox" id="lprac" style="width:auto;min-height:0;margin-right:6px;accent-color:#e9b949">Practice mode (demo)</label></div>
       <p class="note" id="pracnote" hidden style="margin:8px 0 0"><b class="warn">Practice mode is on: for your demo account only.</b> 15-minute candles, A/B/C plus 3 extra setups (50 EMA pullback + engulfing, NR7 breakout, FVG return), no-chasing kept, and only in the 1h trend direction (a 15m SELL is skipped while the 1h chart is going up). Up to 4 trades a day, the next one only after the last one closed. Small and quick: stop 1 × 15m ATR, target 1R. Checked on the last 10 weeks of real 15m gold: about 2 trades a day, 62 % wins, +0.19R a trade, worst losing run 6R (without the 1h filter: 3 a day but worst run 8R). A short sample, so it is for practice and finding mistakes, not proof. Real money stays on the normal 1h plan: switch this off for real trades.</p>
       </div>
-      <div class="ptabs" role="tablist" aria-label="Which plan to show"><button type="button" role="tab" id="pt-n" data-pt="n" aria-selected="true">Plan 1 · Normal<small>tested 2.5 years</small></button><button type="button" role="tab" id="pt-ob" data-pt="ob" aria-selected="false">Plan 2 · Order Block<small>Dukascopy, tested 14 years</small></button></div>
+      <div class="ptabs" role="tablist" aria-label="Which plan to show"><button type="button" role="tab" id="pt-n" data-pt="n" aria-selected="true">Plan 1 · Normal<small>tested 2.5 years</small></button><button type="button" role="tab" id="pt-ob" data-pt="ob" aria-selected="false">Plan 2 · Order Block<small>Dukascopy, tested 14 years</small></button><button type="button" role="tab" id="pt-cs" data-pt="cs" aria-selected="false">Plan 3 · Sweep CISD<small>Dukascopy, tested 14 years</small></button></div>
       <div id="mtf" class="mtf" aria-live="polite"></div>
       <div id="shist"></div>
       <div id="lsig" class="verdict" style="margin-top:12px"></div>
       <div id="obsig" class="note" style="margin-top:8px" hidden></div>
+      <div id="cssig" class="verdict" style="margin-top:8px" hidden></div>
       <p id="obinfo" class="note" hidden style="margin:10px 0 0">Plan 2 rules, price sweeps an old swing low (high), then a 1h candle closes above the last swing high (below the last swing low). Limit order at the middle of the last opposite candle before the sweep, only in the discount half (premium half for sells). Stop just past the sweep ($3 or more), target 2R, one trade a day, fill 10:00–20:00 Saudi, close 23:00. Re-tested 7 Dec with real limit fills (2019–2026): 149 trades, 42% won, about +11R after costs, worst drop 21R. Near break-even. Both plans run on paper side by side until 17 Dec; the Auto trades table below shows this plan's trades.</p>
+      <p id="csinfo" class="note" hidden style="margin:10px 0 0">Plan 3 rules (from the "HTF Sweep CISD" indicator, 1h chart with daily candles): price takes out an untaken daily high or low of the last 10 days, then a 1h candle closes back past the open of the run that made the extreme (body at least half an ATR) and past the last swing before it. LIMIT order at that swing candle's close, stop at the swept extreme, target 2R. Valid 60 hours, cancelled if price reaches the target first. One trade at a time, any hour. Tested 8 Dec on Dukascopy 2012–2026 with real limit fills and $0.80 cost: 439 trades (about 2–3 a month), 40% won, +46R, worst drop 15R, 4 small losing years. On 15m or 5m charts the same rules lost money, so only 1h. Paper test next to Plans 1 and 2 until 17 Dec.</p>
       <div id="gopop" class="gopop" hidden role="dialog" aria-modal="true" aria-labelledby="goh"><div class="gocard">
         <h3 id="goh">Trade is OK now</h3><span id="goside" class="gside"></span>
         <div id="gotxt" style="margin-bottom:10px"></div>
@@ -729,7 +731,7 @@ function cpTrades(){const op=trades.filter(t=>!R(t)&&t.entry>0&&t.sl>0).map(t=>(
   if(op.length)return op;const e=+$('ent').value,sl=parseFloat($('tSl').textContent),tp=parseFloat($('tTp').textContent),l=parseFloat($('tLots').textContent);
   return e>0&&sl>0&&tp>0?[{side:$('side').value,entry:e,sl,tp,lots:l||0,k:(typeof sigKey!=='undefined'&&sigKey)?'Signal ticket':'Your ticket (not a signal)'}]:[]}
 function autoOnChart(b){if(!b.length)return [];const t0=b[0].t,t1=b[b.length-1].t+3600e3,out=[];const pp=paperAll();
-  const obV=typeof ptab==='function'&&ptab()==='ob';Object.values(pp).forEach(L=>(L||[]).forEach(a=>{if(a.t<=t0||a.t>t1||(a.pl==='ob')!==obV)return;const i=b.findIndex(x=>a.t>x.t&&a.t<=x.t+3600e3);if(i>=0)out.push({...a,i})}));return out}
+  const tbA=typeof ptab==='function'?ptab():'n',plOf=a=>a.pl==='ob'?'ob':a.pl==='cisd'?'cs':'n';Object.values(pp).forEach(L=>(L||[]).forEach(a=>{if(a.t<=t0||a.t>t1||plOf(a)!==tbA)return;const i=b.findIndex(x=>a.t>x.t&&a.t<=x.t+3600e3);if(i>=0)out.push({...a,i})}));return out}
 window.autoOnChart=autoOnChart;window.paperWhy=paperWhy;
 // Today's plan map (marked in advance from yesterday's candle and the 1h ATR, same rules as the signal box)
 function planMap(){const dy=today(),sv=ls.get('gdp-pmap',null);if(sv&&sv.day===dy&&sv.out)return sv.out;const out=planMap0();
@@ -749,13 +751,17 @@ function planMap0(){const n=id=>parseFloat(($(id)||{}).value),pdh=n('pdh'),pdl=n
   return out}
 window.planMap=planMap;window.planMap0=planMap0;
 function drawChart(){drawLvl();const sv=$('chart');if(!sv||$('cpanel').hidden)return;
-  const tz=cpTrades();const au=autoOnChart(hBars.slice(-48));const obT=typeof ptab==='function'&&ptab()==='ob';const pm=obT||(typeof sigKey!=='undefined'&&sigKey)?{rows:[],lines:[]}:planMap();
+  const tz=cpTrades();const au=autoOnChart(hBars.slice(-48));const obT=typeof ptab==='function'&&ptab()==='ob',csT=typeof ptab==='function'&&ptab()==='cs';const pm=obT||csT||(typeof sigKey!=='undefined'&&sigKey)?{rows:[],lines:[]}:planMap();
+  if(csT){const o=(cAuto||[]).find(t=>t.res==='open');
+    pm.rows.push(o?`<b class="${o.side==='BUY'?'pos':'neg'}">${o.side} open</b> at ${f2(o.entry)}, stop ${f2(o.sl)}, target ${f2(o.tp)} (2R).`:csPend?`<b class="${csPend.side==='BUY'?'pos':'neg'}">${csPend.side} LIMIT ${f2(csPend.entry)}</b>, stop ${f2(csPend.sl)}, target ${f2(csPend.tp)} (2R). Valid until ${csDay(csPend.until)} Saudi.`:'No Sweep CISD setup right now (about 2-3 a month).');
+    if(o)pm.lines.push({v:o.entry,c:'var(--ink)',l:'Plan 3 entry'},{v:o.sl,c:'var(--sell)',l:'Plan 3 stop',d:'6 4'},{v:o.tp,c:'var(--buy)',l:'Plan 3 target',d:'6 4'});
+    else if(csPend)pm.lines.push({v:csPend.entry,c:'var(--ink)',l:`WAIT · ${csPend.side} only at`},{v:csPend.sl,c:'var(--sell)',l:'Plan 3 stop',d:'6 4'},{v:csPend.tp,c:'var(--buy)',l:'Plan 3 target',d:'6 4'})}
   if(obT){const tt=(oAuto||[]).filter(t=>new Date(t.t+KSA*3600e3).toISOString().slice(0,10)===today());
     pm.rows.push(obPend?`<b class="${obPend.side==='BUY'?'pos':'neg'}">${obPend.side} LIMIT ${f2(obPend.entry)}</b>, stop ${f2(obPend.sl)}, target ${f2(obPend.tp)} (2R). Valid until ${ksaT(obPend.until)} Saudi.`
       :tt.length?`Today: ${tt[0].side} at ${f2(tt[0].entry)}, ${tt[0].res==='open'?'still open':tt[0].res==='win'?'target hit (+2R)':tt[0].res==='loss'?'stopped out (−1R)':'closed '+(tt[0].r>0?'+':'')+tt[0].r+'R'}.`
       :'No Order Block setup right now. It is rare (about 1 a month), so most days show nothing.');
     if(!obPend&&tt.length&&tt[0].res==='open')pm.lines.push({v:tt[0].entry,c:'var(--ink)',l:'Plan 2 entry'},{v:tt[0].sl,c:'var(--sell)',l:'Plan 2 stop',d:'6 4'},{v:tt[0].tp,c:'var(--buy)',l:'Plan 2 target',d:'6 4'})}
-  if(obT&&obPend)pm.lines.push({v:obPend.entry,c:'var(--ink)',l:`WAIT · ${obPend.side} only at`},{v:obPend.sl,c:'var(--sell)',l:'Plan 2 stop',d:'6 4'},{v:obPend.tp,c:'var(--buy)',l:'Plan 2 target',d:'6 4'});$('cpinfo').innerHTML=(pm.rows.length?`<div class="pmap"><b>${obT?'Plan 2 · Order Block (paper test)':"Today's plan map"}</b>${obT?'':' (marked before the move)'}<ul>${pm.rows.map(r=>`<li>${r}</li>`).join('')}</ul></div>`:'')+(au.length?`<span><b>Auto trades on this chart: ${au.length}</b> (arrows: ${au.filter(a=>a.res==='win').length} won, ${au.filter(a=>a.res==='loss').length} lost, ${au.filter(a=>a.res==='open').length} open)</span>`:'')+(tz.length?tz.map(t=>`<span><b class="${t.side==='SELL'?'neg':'pos'}">${esc(t.k)}: ${esc(t.side)} ${f2(t.lots)} lot</b></span><span>Entry <b>${f2(t.entry)}</b></span><span class="neg">Stop ${f2(t.sl)}</span><span class="pos">Target ${f2(t.tp)} (${(()=>{const r=Math.abs(t.tp-t.entry)/Math.abs(t.entry-t.sl);return isFinite(r)?+r.toFixed(1):2})()}R)</span>`).join(''):'<span class="note">No trade yet. Fill the ticket (or wait for a signal) and it is marked here.</span>');
+  if(obT&&obPend)pm.lines.push({v:obPend.entry,c:'var(--ink)',l:`WAIT · ${obPend.side} only at`},{v:obPend.sl,c:'var(--sell)',l:'Plan 2 stop',d:'6 4'},{v:obPend.tp,c:'var(--buy)',l:'Plan 2 target',d:'6 4'});$('cpinfo').innerHTML=(pm.rows.length?`<div class="pmap"><b>${obT?'Plan 2 · Order Block (paper test)':csT?'Plan 3 · Sweep CISD (paper test)':"Today's plan map"}</b>${obT||csT?'':' (marked before the move)'}<ul>${pm.rows.map(r=>`<li>${r}</li>`).join('')}</ul></div>`:'')+(au.length?`<span><b>Auto trades on this chart: ${au.length}</b> (arrows: ${au.filter(a=>a.res==='win').length} won, ${au.filter(a=>a.res==='loss').length} lost, ${au.filter(a=>a.res==='open').length} open)</span>`:'')+(tz.length?tz.map(t=>`<span><b class="${t.side==='SELL'?'neg':'pos'}">${esc(t.k)}: ${esc(t.side)} ${f2(t.lots)} lot</b></span><span>Entry <b>${f2(t.entry)}</b></span><span class="neg">Stop ${f2(t.sl)}</span><span class="pos">Target ${f2(t.tp)} (${(()=>{const r=Math.abs(t.tp-t.entry)/Math.abs(t.entry-t.sl);return isFinite(r)?+r.toFixed(1):2})()}R)</span>`).join(''):'<span class="note">No trade yet. Fill the ticket (or wait for a signal) and it is marked here.</span>');
   if(hBars.length<20){sv.innerHTML='';$('clg').textContent='Chart shows once live candles load.';return}const W=sv.clientWidth||600,Hh=sv.clientHeight||300,pr=58,pt=8,pb=22;
   const b=hBars.slice(-48),e20=emaA(hBars.map(x=>x.c),20).slice(-48);
   const lv=[];if(chartLv.pdh)lv.push({v:chartLv.pdh,c:'var(--gold)',l:'Y high',d:'2 4'},{v:chartLv.pdl,c:'var(--gold)',l:'Y low',d:'2 4'});
@@ -837,7 +843,7 @@ function proChart(lv){if(!proMake())return false;$('lwc').hidden=false;$('chart'
   if(csig!==pPsig&&cl.length>=40){pPsig=csig;pScan=GPat.scanPage(cl);pScan.cl=cl;proPats()}
   // horizontal lines: plan lines + support/resistance
   // clean chart: ticket lines (auto-filled at the live price) stay off the live chart; Y high/low only on Plan 1
-  const ob0=typeof ptab==='function'&&ptab()==='ob';
+  const ob0=typeof ptab==='function'&&ptab()!=='n';
   const L=lv.filter(x=>!/^(Ticket|Signal) /.test(x.l||'')&&!(ob0&&/^Y (high|low)$/.test(x.l||''))).map(x=>({v:x.v,c:pCv(x.c),t:x.l,s:pStyle(x.d),w:x.w||1}));
   if(pOpt.lv&&pScan){const lp=b[b.length-1].c,nr=(a,f)=>a.filter(f).sort((x,y)=>Math.abs(x.p-lp)-Math.abs(y.p-lp)).slice(0,1);nr(pScan.lv.up,z=>z.p>=lp).forEach(z=>L.push({v:z.p,c:'rgba(235,87,87,.55)',t:`Resistance (${z.n} touches)`,s:1,w:1}));nr(pScan.lv.dn,z=>z.p<=lp).forEach(z=>L.push({v:z.p,c:'rgba(46,204,113,.55)',t:`Support (${z.n} touches)`,s:1,w:1}))}
   const ls2=L.map(x=>x.v.toFixed(2)+x.t).join('|');if(ls2!==pLsig){pLsig=ls2;pLines.forEach(p=>pCs.removePriceLine(p));
@@ -856,7 +862,11 @@ function proChart(lv){if(!proMake())return false;$('lwc').hidden=false;$('chart'
 var oSer=[],oSig='',oTag=null,oN=0;
 // one plain line above the chart (Anju 7 Dec: the lines made a SELL LIMIT look like 'sell now'): is there a trade right now or not?
 function cStat(obV){const el=$('cstat');if(!el)return;let c='no',h='',m='';const px=livePx!=null?livePx:(hBars.length?hBars[hBars.length-1].c:null),pxs=px!=null?' Price now '+f2(px)+'.':'';
-  if(obV){const tt=(oAuto||[]).filter(t=>new Date(t.t+KSA*3600e3).toISOString().slice(0,10)===today()),o=tt.find(t=>t.res==='open');
+  if(typeof ptab==='function'&&ptab()==='cs'){const o=(cAuto||[]).find(t=>t.res==='open');
+    if(o){c=o.side==='BUY'?'buy':'sell';h=`Plan 3 ${o.side} is open (filled at ${f2(o.entry)})`;m=`Stop ${f2(o.sl)} · target ${f2(o.tp)}. Do not add a second trade.`}
+    else if(csPend){const up=csPend.entry>(px||0);c='wait';h='WAIT: no entry now';m=`Plan 3 ${csPend.side} only if price comes ${up?'UP':'DOWN'} to ${f2(csPend.entry)}.${pxs} Use a ${csPend.side} LIMIT order (stop ${f2(csPend.sl)}, target ${f2(csPend.tp)}), valid until ${csDay(csPend.until)} Saudi. Never ${csPend.side.toLowerCase()} at market.`}
+    else{h='No Plan 3 trade now';m='Nothing to do. Sweep CISD setups come about 2-3 times a month.'}}
+  else if(obV){const tt=(oAuto||[]).filter(t=>new Date(t.t+KSA*3600e3).toISOString().slice(0,10)===today()),o=tt.find(t=>t.res==='open');
     if(o){c=o.side==='BUY'?'buy':'sell';h=`Plan 2 ${o.side} is open (filled at ${f2(o.entry)})`;m=`Stop ${f2(o.sl)} · target ${f2(o.tp)}. Do not add a second trade.`}
     else if(obPend){const up=obPend.entry>(px||0);c='wait';h=`WAIT: no entry now`;m=`Plan 2 ${obPend.side} only if price comes ${up?'UP':'DOWN'} to ${f2(obPend.entry)}.${pxs} Use a ${obPend.side} LIMIT order (stop ${f2(obPend.sl)}, target ${f2(obPend.tp)}), valid until ${ksaT(obPend.until)} Saudi. Never ${obPend.side.toLowerCase()} at market.`}
     else if(tt.length){h='Plan 2: done for today';m='Today\'s Plan 2 trade is closed. No new entry.'}
@@ -999,7 +1009,7 @@ async function liveRun(force){if(busy)return;busy=true;$('lgo').disabled=true;$(
     if(key){try{autoOff=last.c-await rawTick()}catch(e){autoOff=null}}else autoOff=null;yC=y.c;
     livePx=last.c;hBars=hb;renderJ();chartLv={pdh:y.h,pdl:y.l};drawChart();offNote();$('lpx').textContent=last.c.toFixed(2);try{tqTick(last.c,null)}catch(e){}const ch=last.c-y.c;$('lchg').textContent=`${ch>=0?'+':''}${ch.toFixed(2)} (${(ch/y.c*100).toFixed(2)}%) vs yesterday`;$('lchg').className=ch>=0?'pos':'neg';
     $('lsrc').textContent=`${H.src} · updated ${ksaT(now)} Saudi · yesterday = candle of ${new Date(y.t).toISOString().slice(0,10)}`;
-    if(pracOn())await pracRun(vals,t07,now,hb);else{pAtr=0;signals(done,vals,t07);realAuto(done,vals,t07,now)}obAuto(done,now);lastAuto=null;plan();liveEnt();ticket();save();mtfRun(daily.b,hb);sigHist(daily.b,hb,now);longHist(daily.b,now);
+    if(pracOn())await pracRun(vals,t07,now,hb);else{pAtr=0;signals(done,vals,t07);realAuto(done,vals,t07,now)}obAuto(done,now);csAuto(done,now);lastAuto=null;plan();liveEnt();ticket();save();mtfRun(daily.b,hb);sigHist(daily.b,hb,now);longHist(daily.b,now);
   liveFails=0;$('lsrc').className='note'}catch(e){liveFails++;const why=e&&e.name==='AbortError'?'timeout':(e&&e.message)||'blocked';
     $('lsrc').textContent=liveFails<=3?`Live data failed (${why}). Trying again in 15 seconds (${liveFails}/3)…`:`Live data failed (${why}). The internet here may be blocking the gold price site. Try Wi-Fi/mobile data, tap Refresh, or type the numbers by hand below.`;$('lsrc').className='note warn';
     if(liveFails<=3)setTimeout(()=>liveRun(true),15000)}
@@ -1141,11 +1151,68 @@ function obAuto(done,now){let r={tr:[],pend:null};try{r=obScan(done,now)}catch(e
       :'<b>Order Block plan (paper test):</b> no setup right now. It is rare (about 1 a month), so most days show nothing.'}
   try{paperShow()}catch(e){}}
 window.obAuto=obAuto;window.obScan=obScan;
+// Plan 3 · Sweep CISD (rebuilt from "HTF Sweep CISD Setups" defaults, 1h chart paired with the daily candle).
+// Dukascopy XAU/USD 2012-2026 (M5 fills, $0.80 cost): 439 trades, 40% won, +46R, worst drop 15R.
+// Rule: price sweeps an untaken daily high/low of the last 10 days -> a 1h candle closes back past the open of the
+// run that made the extreme (body >= 0.5 ATR) and past the last swing before it (the breaker) -> LIMIT order at that
+// breaker candle's close, stop at the swept extreme (0.25-3 ATR), target 2R. Valid 60 hours, cancelled if price
+// reaches the target first. One trade at a time.
+var cAuto=[],csPend=null;
+function cisdScan(b,now){const n=b.length,H=3600e3,D=864e5,out={tr:[],pend:null};if(n<40)return out;
+  const hi=b.map(x=>x.h),lo=b.map(x=>x.l),op=b.map(x=>x.o),cl=b.map(x=>x.c),A=new Array(n).fill(NaN);
+  for(let i=1,a=null;i<n;i++){const tr=Math.max(hi[i]-lo[i],Math.abs(hi[i]-cl[i-1]),Math.abs(lo[i]-cl[i-1]));a=a===null?tr:a+(tr-a)/14;A[i]=a}
+  // daily candles start 22:00 UTC (New York 17:00 close)
+  const dk=t=>Math.floor((t+2*H)/D),days=[],Dh=[],Dl=[],hid=new Array(n);
+  for(let i=0;i<n;i++){const k=dk(b[i].t);if(!days.length||days[days.length-1]!==k){days.push(k);Dh.push(hi[i]);Dl.push(lo[i])}else{const j=days.length-1;Dh[j]=Math.max(Dh[j],hi[i]);Dl[j]=Math.min(Dl[j],lo[i])}hid[i]=days.length-1}
+  const PL=3,ph=new Array(n).fill(false),pl=new Array(n).fill(false);
+  for(let i=PL;i<n-PL;i++){let mx=-Infinity,mn=Infinity,cx=0,cn=0;for(let j=i-PL;j<=i+PL;j++){if(hi[j]>mx){mx=hi[j];cx=1}else if(hi[j]===mx)cx++;if(lo[j]<mn){mn=lo[j];cn=1}else if(lo[j]===mn)cn++}
+    ph[i]=hi[i]===mx&&cx===1;pl[i]=lo[i]===mn&&cn===1}
+  const tk={},ctx={1:null,'-1':null},used=new Set(),lph=[],lpl=[],P=[];let cur=-1,busy=-Infinity;
+  for(let i=1;i<n;i++){if(hid[i]<1)continue;
+    if(hid[i]!==cur){cur=hid[i];tk[cur-1]={l:false,h:false};for(const k in tk)if(+k<cur-10)delete tk[k]}
+    const j=i-PL;if(j>=0&&ph[j])lph.push(j);if(j>=0&&pl[j])lpl.push(j);
+    for(const k in tk){const q=tk[k];
+      if(!q.l&&lo[i]<Dl[k]){q.l=true;const c=ctx[1];if(!c||i-c.start>120)ctx[1]={start:i,last:i};else c.last=i}
+      if(!q.h&&hi[i]>Dh[k]){q.h=true;const c=ctx[-1];if(!c||i-c.start>120)ctx[-1]={start:i,last:i};else c.last=i}}
+    for(const d of [1,-1]){const c=ctx[d];if(!c)continue;
+      if(i-c.last>36||i-c.start>120){ctx[d]=null;continue}
+      let x=c.start;for(let k=c.start+1;k<=i;k++)if(d===1?lo[k]<lo[x]:hi[k]>hi[x])x=k;const ext=d===1?lo[x]:hi[x];
+      if(!c.cisd||c.x!==x){c.x=x;c.cisd=false;const opp=k=>d===1?cl[k]<op[k]:cl[k]>op[k];let r=x;if(!opp(r))r--;
+        while(r-1>=Math.max(0,x-30)&&opp(r-1))r--;c.lvl=r>=0&&opp(r)?op[r]:null}
+      if(c.lvl===null||x===i)continue;
+      if(!c.cisd){if(!(d===1?cl[i]>c.lvl:cl[i]<c.lvl)||Math.abs(cl[i]-op[i])<0.5*A[i])continue;c.cisd=true}
+      const pv=d===1?lph:lpl;let p=null;for(let k=pv.length-1;k>=0;k--){if(pv[k]<x&&pv[k]>=x-30){p=pv[k];break}}
+      if(p===null||!(d===1?cl[i]>hi[p]:cl[i]<lo[p]))continue;
+      const e=cl[p];if(d===1?e<=ext:e>=ext)continue;const risk=Math.abs(e-ext);if(risk<0.25*A[i]||risk>3*A[i])continue;
+      const key=d+'|'+Math.round(e*100);ctx[d]=null;if(used.has(key))continue;
+      const t0=b[i].t+H;if(t0<busy)continue;used.add(key);
+      // the limit order: fill first (a real limit fills before anything else in that candle), cancel on target-first or after 60h
+      const tp=e+d*2*risk,texp=t0+60*H;let f=-1,k=i+1,gone=false;
+      for(;k<n&&b[k].t<texp;k++){if(d===1?lo[k]<=e:hi[k]>=e){f=k;break}if(d===1?hi[k]>=tp:lo[k]<=tp){gone=true;break}}
+      if(f<0){if(!gone&&k>=n&&now<texp)P.push({i,side:d,e,stp:ext,risk,tp,until:texp,at:t0});continue}
+      const ent=d===1?Math.min(e,op[f]):Math.max(e,op[f]);let res='open',r=0,te=null;
+      if(d===1?lo[f]<=ext:hi[f]>=ext){res='loss';r=(ext-ent)*d/risk;te=b[f].t}
+      else for(let m=f+1;m<n;m++){if(d===1?lo[m]<=ext:hi[m]>=ext){res='loss';r=(ext-ent)*d/risk;te=b[m].t;break}if(d===1?hi[m]>=tp:lo[m]<=tp){res='win';r=(tp-ent)*d/risk;te=b[m].t;break}}
+      busy=te===null?Infinity:te;
+      out.tr.push({t:b[f].t,o:t0,side:d===1?'BUY':'SELL',s:'CISD',entry:+e.toFixed(2),sl:+ext.toFixed(2),tp:+tp.toFixed(2),res,r:+r.toFixed(2),pl:'cisd'})}}
+  // newest order that is still waiting (and no trade open)
+  if(P.length&&busy!==Infinity){const p=P[P.length-1];if(p.at>=busy)out.pend={key:'CS|'+p.at+'|'+p.side,side:p.side===1?'BUY':'SELL',entry:+p.e.toFixed(2),sl:+p.stp.toFixed(2),tp:+p.tp.toFixed(2),risk:+p.risk.toFixed(2),until:p.until,at:p.at}}
+  return out}
+const csDay=t=>{const d=new Date(t+KSA*3600e3);return (d.toISOString().slice(0,10)===today()?'today':['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getUTCDay()])+' '+ksaT(t)};
+function csAuto(done,now){let r={tr:[],pend:null};try{r=cisdScan(done,now)}catch(e){}cAuto=r.tr;csPend=r.pend;const el=$('cssig');
+  if(el){const o=cAuto.find(t=>t.res==='open'),tt=cAuto.filter(t=>new Date(t.t+KSA*3600e3).toISOString().slice(0,10)===today()&&t.res!=='open');
+    el.innerHTML=o?`<b>Plan 3 · Sweep CISD (paper test):</b> <b class="${o.side==='BUY'?'pos':'neg'}">${o.side} open</b>Filled at ${f2(o.entry)} · stop ${f2(o.sl)} · target ${f2(o.tp)} (2R). No new Plan 3 trade until it closes. Demo only.`
+      :csPend?`<b>Plan 3 · Sweep CISD (paper test):</b> <b class="${csPend.side==='BUY'?'pos':'neg'}">${csPend.side} LIMIT ${f2(csPend.entry)}</b>Stop ${f2(csPend.sl)} · target ${f2(csPend.tp)} (2R). At 0.01 lot the stop costs about $${f2(csPend.risk)}${csPend.risk>20?' (over $20: too big for a $250 account, skip it with real money)':''}. Place it as a limit order; cancel it at ${csDay(csPend.until)} Saudi if not filled, or if price reaches ${f2(csPend.tp)} first. Demo only.`
+      :tt.length?`<b>Plan 3 · Sweep CISD (paper test):</b> today ${tt[0].side} at ${f2(tt[0].entry)}, ${tt[0].res==='win'?'target hit (+2R)':'stopped out (−1R)'}. Waiting for the next setup.`
+      :'<b>Plan 3 · Sweep CISD (paper test):</b> no setup right now. About 2-3 a month, so most days show nothing.'}
+  try{paperShow()}catch(e){}}
+window.csAuto=csAuto;window.cisdScan=cisdScan;
 // Auto practice trades: the phone-alert watcher saves every practice trade it sees (entry, stop, target, result)
 var paperAt=0,paperData={};
 // all auto practice trades: saved ones + the ones this page just worked out today
-function paperAll(){const pp=JSON.parse(JSON.stringify(paperData||{})),pr=pracOn();Object.keys(pp).forEach(k=>{pp[k]=(pp[k]||[]).filter(x=>pr?!x.pl:(x.pl==='1h'||x.pl==='ob'))});if(Array.isArray(pAuto)&&pAuto.length){const dy=today(),o=pp[dy]||[];pAuto.forEach(t=>{const i=o.findIndex(x=>x.t===t.t&&(x.pl||'')===(t.pl||''));if(i>=0)o[i]=t;else o.push(t)});pp[dy]=o}
-  if(!pr&&Array.isArray(oAuto))oAuto.forEach(t=>{const dy=new Date(t.t+KSA*3600e3).toISOString().slice(0,10),o=pp[dy]=pp[dy]||[];const i=o.findIndex(x=>x.t===t.t&&x.pl==='ob');if(i>=0)o[i]=t;else o.push(t)});return pp}
+function paperAll(){const pp=JSON.parse(JSON.stringify(paperData||{})),pr=pracOn();Object.keys(pp).forEach(k=>{pp[k]=(pp[k]||[]).filter(x=>pr?!x.pl:(x.pl==='1h'||x.pl==='ob'||x.pl==='cisd'))});if(Array.isArray(pAuto)&&pAuto.length){const dy=today(),o=pp[dy]||[];pAuto.forEach(t=>{const i=o.findIndex(x=>x.t===t.t&&(x.pl||'')===(t.pl||''));if(i>=0)o[i]=t;else o.push(t)});pp[dy]=o}
+  if(!pr&&Array.isArray(oAuto))oAuto.forEach(t=>{const dy=new Date(t.t+KSA*3600e3).toISOString().slice(0,10),o=pp[dy]=pp[dy]||[];const i=o.findIndex(x=>x.t===t.t&&x.pl==='ob');if(i>=0)o[i]=t;else o.push(t)});
+  if(!pr&&Array.isArray(cAuto))cAuto.forEach(t=>{const dy=new Date(t.t+KSA*3600e3).toISOString().slice(0,10);Object.keys(pp).forEach(k=>{if(k!==dy)pp[k]=(pp[k]||[]).filter(x=>!(x.t===t.t&&x.pl==='cisd'))});const o=pp[dy]=pp[dy]||[];const i=o.findIndex(x=>x.t===t.t&&x.pl==='cisd');if(i>=0)o[i]=t;else o.push(t)});return pp}
 // why an auto trade lost, checked against the 1h chart at the moment it was taken
 function paperWhy(t,hb){const b=(hb||hBars).filter(x=>x.t+3600e3<=t.t);if(b.length<60)return '';const c=b.map(x=>x.c),e20=emaA(c,20),i=c.length-1,a=atrW(b.slice(-60)),dir=t.side==='BUY'?1:-1,why=[];
   const d=tfDir(b);if(d&&d!=='WAIT'&&d!==t.side)why.push(`against the 1h trend (1h said ${d})`);else if(d==='WAIT')why.push('1h trend was unclear');
@@ -1154,20 +1221,20 @@ function paperWhy(t,hb){const b=(hb||hBars).filter(x=>x.t+3600e3<=t.t);if(b.leng
   return why.length?why.join('; '):'no rule broken: a normal loss, part of the plan'}
 function paperShow(pp){if(pp)paperData=pp;pp=paperAll();const el=$('papb');if(!el)return;const rows=[];Object.keys(pp||{}).sort().reverse().forEach(dy=>(pp[dy]||[]).slice().sort((a,b)=>b.t-a.t).forEach(t=>rows.push({dy,...t})));
   const sm=R=>{const cl=R.filter(t=>t.res!=='open'),w=cl.filter(t=>t.res==='win'||(t.res==='exit'&&t.r>0)).length,tot=cl.reduce((a,t)=>a+(+t.r||0),0);return `${cl.length} closed, ${cl.length?Math.round(w/cl.length*100):0}% wins, ${tot>=0?'+':''}${+tot.toFixed(1)}R`+(R.length>cl.length?`, ${R.length-cl.length} open`:'')};
-  const rN=rows.filter(t=>t.pl!=='ob'),rO=rows.filter(t=>t.pl==='ob');
-  $('papsum').textContent=rows.length?(!pracOn()?`Normal plan: ${rN.length?sm(rN):'none yet'} · Order Block: ${rO.length?sm(rO):'none yet'}`:sm(rows)):'none yet (starts with the next signal)';
-  const vis=rows.filter(t=>(typeof ptab==='function'&&ptab()==='ob')?t.pl==='ob':t.pl!=='ob');
-  el.innerHTML=(vis.length?'':`<tr><td colspan="8" class="note">No ${(typeof ptab==='function'&&ptab()==='ob')?'Order Block':'normal plan'} paper trades yet.</td></tr>`)+vis.slice(0,60).map(t=>`<tr><td data-l="Date" class="n">${esc(t.dy)}</td><td data-l="Time" class="n">${ksaT(t.t)}</td><td data-l="Side" class="${t.side==='BUY'?'pos':'neg'}">${esc(t.side)}</td><td data-l="Setup">${t.pl==='ob'?'Order Block':esc(t.s)}</td><td data-l="Entry" class="n">${f2(t.entry)}</td><td data-l="Stop" class="n">${f2(t.sl)}</td><td data-l="Target" class="n">${f2(t.tp)}</td><td data-l="Result" class="${t.res==='win'||(t.res==='exit'&&t.r>0)?'pos':t.res==='loss'||(t.res==='exit'&&t.r<0)?'neg':''}">${t.res==='win'?'+'+t.r+'R target':t.res==='exit'?(t.r>0?'+':'')+t.r+'R at 23:00 exit':t.res==='loss'?'−1R stop'+(()=>{const w=paperWhy(t);return w?`<br><span class="note">Why: ${esc(w)}</span>`:''})():t.dy<today()?'still open at day end':'open'}</td></tr>`).join('')}
+  const rN=rows.filter(t=>t.pl!=='ob'&&t.pl!=='cisd'),rO=rows.filter(t=>t.pl==='ob'),rC=rows.filter(t=>t.pl==='cisd');
+  $('papsum').textContent=rows.length?(!pracOn()?`Normal plan: ${rN.length?sm(rN):'none yet'} · Order Block: ${rO.length?sm(rO):'none yet'} · Sweep CISD: ${rC.length?sm(rC):'none yet'}`:sm(rows)):'none yet (starts with the next signal)';
+  const tb0=typeof ptab==='function'?ptab():'n',vis=rows.filter(t=>tb0==='ob'?t.pl==='ob':tb0==='cs'?t.pl==='cisd':t.pl!=='ob'&&t.pl!=='cisd');
+  el.innerHTML=(vis.length?'':`<tr><td colspan="8" class="note">No ${tb0==='ob'?'Order Block':tb0==='cs'?'Sweep CISD':'normal plan'} paper trades yet.</td></tr>`)+vis.slice(0,60).map(t=>`<tr><td data-l="Date" class="n">${esc(t.dy)}</td><td data-l="Time" class="n">${ksaT(t.t)}</td><td data-l="Side" class="${t.side==='BUY'?'pos':'neg'}">${esc(t.side)}</td><td data-l="Setup">${t.pl==='ob'?'Order Block':t.pl==='cisd'?'Sweep CISD':esc(t.s)}</td><td data-l="Entry" class="n">${f2(t.entry)}</td><td data-l="Stop" class="n">${f2(t.sl)}</td><td data-l="Target" class="n">${f2(t.tp)}</td><td data-l="Result" class="${t.res==='win'||(t.res==='exit'&&t.r>0)?'pos':t.res==='loss'||(t.res==='exit'&&t.r<0)?'neg':''}">${t.res==='win'?'+'+t.r+'R target':t.res==='exit'?(t.r>0?'+':'')+t.r+'R at 23:00 exit':t.res==='loss'?'−1R stop'+(()=>{const w=t.pl==='cisd'?'':paperWhy(t);return w?`<br><span class="note">Why: ${esc(w)}</span>`:''})():t.dy<today()&&t.pl!=='cisd'?'still open at day end':'open'}</td></tr>`).join('')}
 async function paperLoad(){if(Date.now()-paperAt<5*60e3)return;paperAt=Date.now();
   try{const j=await getJSON('https://raw.githubusercontent.com/dc7gyvsb4c-dot/gold-day-plan/alert-state/last.txt?'+Math.floor(Date.now()/3e5));paperShow(j&&j.paper)}catch(e){$('papsum').textContent='could not load right now'}}
 window.paperShow=paperShow;window.paperLoad=paperLoad;
 // Two plan tabs (Anju 4 Dec): Plan 1 = normal plan, Plan 2 = Dukascopy Order Block plan. Both always run on paper;
 // the tab only chooses what the page shows (signal box, chart lines, Auto trades table). Remembered on this device.
-const PT='gdp-tab';const ptab=()=>ls.get(PT,'n')==='ob'?'ob':'n';
-function ptShow(){const ob=ptab()==='ob';
-  document.querySelectorAll('.ptabs [data-pt]').forEach(b=>b.setAttribute('aria-selected',String((b.dataset.pt==='ob')===ob)));
-  {const r=document.querySelector('.cprules'),q=$('cpobr');if(r)r.hidden=ob;if(q)q.hidden=!ob}
-  ['mtf','shist','lsig'].forEach(i=>{const e=$(i);if(e)e.hidden=ob});
+const PT='gdp-tab';const ptab=()=>{const v=ls.get(PT,'n');return v==='ob'||v==='cs'?v:'n'};
+function ptShow(){const tb=ptab(),ob=tb==='ob',cs=tb==='cs';
+  document.querySelectorAll('.ptabs [data-pt]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.pt===tb)));
+  {const r=document.querySelector('.cprules'),q=$('cpobr');if(r)r.hidden=ob||cs;if(q)q.hidden=!ob}
+  ['mtf','shist','lsig'].forEach(i=>{const e=$(i);if(e)e.hidden=ob||cs});{const c=$('cssig'),ci=$('csinfo');if(c)c.hidden=!cs;if(ci)ci.hidden=!cs}
   const o=$('obsig');if(o){o.hidden=!ob;o.className=ob?'verdict':'note'}const inf=$('obinfo');if(inf)inf.hidden=!ob;
   try{paperShow()}catch(e){}try{drawChart()}catch(e){}}
 document.querySelectorAll('.ptabs [data-pt]').forEach(b=>b.addEventListener('click',()=>{ls.set(PT,b.dataset.pt);ptShow()}));
