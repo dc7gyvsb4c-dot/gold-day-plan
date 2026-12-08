@@ -1,6 +1,6 @@
 # Research only (not part of the page). Is EURUSD better/lower-risk than gold for Plan 3 (Sweep CISD 1H->Daily, 2R)?
-# Dukascopy EURUSD minute files 2012 -> now -> M5, then the same Plan 3 rules (research/cisd.py, breaker body >= 0.5 ATR)
-# with real limit fills on M5. Gold 14y M5 rerun with the same code as a check (should give ~+59R at $0.80).
+# Dukascopy EURUSD hourly files 2012 -> now, same Plan 3 rules (research/cisd.py, breaker body >= 0.5 ATR), limit fills checked on H1 (stop-first).
+# Gold 14y rerun on H1 (from the M5 copy) with the same code, so both are measured the same way.
 import os, sys, json, lzma, struct, datetime as dt, urllib.request, time
 from concurrent.futures import ThreadPoolExecutor
 import pandas as pd, numpy as np
@@ -13,29 +13,42 @@ def fetch(url):
             if getattr(e,"code",0)==404: return b""
             time.sleep(3*(k+1))
     return b""
-def day(ds):
-    raw=fetch(f"{BASE}/{ds.year}/{ds.month-1:02d}/{ds.day:02d}/BID_candles_min_1.bi5")
-    if not raw: return ds,[]
-    b=lzma.decompress(raw); out=[]
-    for i in range(0,len(b)//24*24,24):
-        t,o,c,l,h,v=struct.unpack(">iiiiif",b[i:i+24])
-        if v>0: out.append((ds+dt.timedelta(seconds=t),o/1e5,h/1e5,l/1e5,c/1e5))
-    return ds,out
+def month(ym):
+    y,mo=ym; st=dt.datetime(y,mo+1,1)
+    raw=fetch(f"{BASE}/{y}/{mo:02d}/BID_candles_hour_1.bi5")
+    if raw:
+        b=lzma.decompress(raw); out=[]
+        for i in range(0,len(b)//24*24,24):
+            t,o,c,l,h,v=struct.unpack(">iiiiif",b[i:i+24])
+            if v>0: out.append((st+dt.timedelta(seconds=t),o/1e5,h/1e5,l/1e5,c/1e5))
+        return ym,out
+    out=[]  # running month: daily minute files -> hourly
+    for d in range(1,32):
+        try: ds=dt.datetime(y,mo+1,d)
+        except ValueError: break
+        if ds>now or ds.weekday()==5: continue
+        raw=fetch(f"{BASE}/{y}/{mo:02d}/{d:02d}/BID_candles_min_1.bi5")
+        if not raw: continue
+        b=lzma.decompress(raw)
+        for i in range(0,len(b)//24*24,24):
+            t,o,c,l,h,v=struct.unpack(">iiiiif",b[i:i+24])
+            if v>0: out.append((ds+dt.timedelta(seconds=t),o/1e5,h/1e5,l/1e5,c/1e5))
+    return ym,out
 now=dt.datetime.utcnow()
-days=[dt.datetime(2012,1,1)+dt.timedelta(d) for d in range((now-dt.datetime(2012,1,1)).days+1)]
-days=[d for d in days if d.weekday()!=5]
+months=[(y,m) for y in range(2012,now.year+1) for m in range(12) if dt.datetime(y,m+1,1)<=now]
 rows=[]; miss=[]
-with ThreadPoolExecutor(32) as ex:
-    for ds,r in ex.map(day,days):
+with ThreadPoolExecutor(16) as ex:
+    for ym,r in ex.map(month,months):
         rows+=r
-        if not r and ds.weekday()<5: miss.append(str(ds.date()))
+        if not r: miss.append(ym)
 m=pd.DataFrame(rows,columns=["t","o","h","l","c"]).drop_duplicates("t").set_index("t").sort_index()
 m.index=pd.to_datetime(m.index,utc=True)
-m5=m.resample("5min").agg({"o":"first","h":"max","l":"min","c":"last"}).dropna(); m5.index.name="t"
-os.makedirs("research/out",exist_ok=True); m5.to_csv("research/out/eurusd_m5.csv.gz")
-out={"eur_m5_rows":len(m5),"from":str(m5.index[0]),"to":str(m5.index[-1]),"weekday_days_missing":len(miss),"missing_sample":miss[:40]}
+m5=m.resample("1h").agg({"o":"first","h":"max","l":"min","c":"last"}).dropna(); m5.index.name="t"
+os.makedirs("research/out",exist_ok=True); m5.to_csv("research/out/eurusd_h1.csv.gz")
+out={"eur_h1_rows":len(m5),"from":str(m5.index[0]),"to":str(m5.index[-1]),"months_missing":len(miss),"missing_sample":miss[:40]}
 # sanity: no crazy 5m jumps
-ret=(m5.c/m5.c.shift()-1).abs(); out["m5_jumps_over_1pct"]=int((ret>0.01).sum())
+ret=(m5.c/m5.c.shift()-1).abs(); out["h1_jumps_over_1pct"]=int((ret>0.01).sum())
+x=pd.read_csv('/tmp/xau14.csv.gz',parse_dates=['t']).set_index('t').resample('1h').agg({'o':'first','h':'max','l':'min','c':'last'}).dropna(); x.to_csv('/tmp/xau14h1.csv.gz')
 src=open("research/cisd.py").read().split("if __name__")[0]
 def rep(df,cost,unit,usd_per_unit):
     if df.empty: return {"n":0}
@@ -50,8 +63,8 @@ def rep(df,cost,unit,usd_per_unit):
       "years":{int(k):float(v) for k,v in yr.items()}}
 P3=dict(ltf='1h',htf='1D',htf_off='22h',tps=(2,),be=False,bdisp=.5)
 res={}
-for name,path,costs,u in (("EURUSD","research/out/eurusd_m5.csv.gz",(0.0001,0.00015,0.0002),("pips",(1e4,1000))),
-                           ("XAUUSD","/tmp/xau14.csv.gz",(0.8,1.2),("usd_per_oz",(1,1)))):
+for name,path,costs,u in (("EURUSD","research/out/eurusd_h1.csv.gz",(0.0001,0.00015,0.0002),("pips",(1e4,1000))),
+                           ("XAUUSD","/tmp/xau14h1.csv.gz",(0.8,1.2),("usd_per_oz",(1,1)))):
     if not os.path.exists(path): res[name]="no data"; continue
     g={}; os.environ["M5"]=path; exec(src,g)
     df=g["run"](**P3)
