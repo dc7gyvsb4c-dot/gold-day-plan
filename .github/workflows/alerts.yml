@@ -20,6 +20,7 @@ jobs:
       - run: npm i --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
       - run: python3 -m http.server 8000 >/dev/null 2>&1 &
       - name: watch the page and send alerts
+        env: {TD_KEY: "${{ secrets.TD_KEY }}"}
         run: |
           git config user.name alert-bot && git config user.email alert-bot@users.noreply.github.com
           mkdir -p state; git fetch -q origin alert-state 2>/dev/null && git show origin/alert-state:last.txt > state/last.txt 2>/dev/null || true
@@ -27,7 +28,8 @@ jobs:
           end=$(( $(date +%s) + 330*60 ))
           while [ $(date +%s) -lt $end ]; do
             dow=$(date -u +%u); hr=$(date -u +%H)
-            if [ $dow -le 5 ] && [ $hr -ge 6 ] && [ $hr -le 17 ]; then
+            # 8 Dec: Plan 3 setups come at any hour, so check whenever gold trades (Sun 22:00 UTC to Fri 22:00 UTC)
+            if [ $dow -le 4 ] || { [ $dow -eq 5 ] && [ $hr -le 21 ]; } || { [ $dow -eq 7 ] && [ $hr -ge 22 ]; }; then
               cp state/last.txt /tmp/before.txt 2>/dev/null || : > /tmp/before.txt
               timeout 170 node alerts/notify.js || echo "check failed, retry next round"
               if ! cmp -s state/last.txt /tmp/before.txt; then
