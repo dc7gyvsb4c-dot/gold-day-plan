@@ -369,7 +369,7 @@ html #livep .v,html #shist details,html #lsig .v,html .tvq{background:rgba(255,2
       <div id="obsig" class="note" style="margin-top:8px" hidden></div>
       <div id="cssig" class="verdict" style="margin-top:8px" hidden></div>
       <p id="obinfo" class="note" hidden style="margin:10px 0 0">Plan 2 rules, price sweeps an old swing low (high), then a 1h candle closes above the last swing high (below the last swing low). Limit order at the middle of the last opposite candle before the sweep, only in the discount half (premium half for sells). Stop just past the sweep ($3 or more), target 2R, one trade a day, fill 10:00–20:00 Saudi, close 23:00. Re-tested 7 Dec with real limit fills (2019–2026): 149 trades, 42% won, about +11R after costs, worst drop 21R. Near break-even. Both plans run on paper side by side until 17 Dec; the Auto trades table below shows this plan's trades.</p>
-      <p id="csinfo" class="note" hidden style="margin:10px 0 0">Plan 3 rules (from the "HTF Sweep CISD" indicator, 1h chart with daily candles): price takes out an untaken daily high or low of the last 10 days, then a 1h candle closes back past the open of the run that made the extreme (body at least half an ATR) and past the last swing before it. LIMIT order at that swing candle's close, stop at the swept extreme, target 2R. Valid 60 hours, cancelled if price reaches the target first. One trade at a time, any hour. Tested 8 Dec on Dukascopy 2012–2026 with real limit fills and $0.80 cost: 439 trades (about 2–3 a month), 40% won, +46R, worst drop 15R, 4 small losing years. On 15m or 5m charts the same rules lost money, so only 1h. Paper test next to Plans 1 and 2 until 17 Dec.</p>
+      <p id="csinfo" class="note" hidden style="margin:10px 0 0">Plan 3 rules (from the "HTF Sweep CISD" indicator, 1h chart with daily candles): price takes out an untaken daily high or low of the last 10 days, then a 1h candle closes back past the open of the run that made the extreme (body at least half an ATR) and a strong candle closes past the last swing before it. LIMIT order at that swing candle's close, stop at the swept extreme, target 2R. Valid 60 hours, cancelled if price reaches the target first. One trade at a time, any hour. Tested 8 Dec on Dukascopy 2012–2026 with real limit fills and $0.80 cost: 413 trades (about 2–3 a month), 41% won, +59R, worst drop 10R, 3 small losing years. Checked against the indicator's full code on 8 Dec: our Plan 3 is stricter (it needs the CISD first); the indicator's own default settings made only about +4R in 14 years, so keep our rules. On 15m or 5m charts the same rules lost money, so only 1h. Paper test next to Plans 1 and 2 until 17 Dec.</p>
       <div id="gopop" class="gopop" hidden role="dialog" aria-modal="true" aria-labelledby="goh"><div class="gocard">
         <h3 id="goh">Trade is OK now</h3><span id="goside" class="gside"></span>
         <div id="gotxt" style="margin-bottom:10px"></div>
@@ -1152,9 +1152,9 @@ function obAuto(done,now){let r={tr:[],pend:null};try{r=obScan(done,now)}catch(e
   try{paperShow()}catch(e){}}
 window.obAuto=obAuto;window.obScan=obScan;
 // Plan 3 · Sweep CISD (rebuilt from "HTF Sweep CISD Setups" defaults, 1h chart paired with the daily candle).
-// Dukascopy XAU/USD 2012-2026 (M5 fills, $0.80 cost): 439 trades, 40% won, +46R, worst drop 15R.
+// Dukascopy XAU/USD 2012-2026 (M5 fills, $0.80 cost): 413 trades, 41% won, +59R, worst drop 10R (8 Dec, after the full code check).
 // Rule: price sweeps an untaken daily high/low of the last 10 days -> a 1h candle closes back past the open of the
-// run that made the extreme (body >= 0.5 ATR) and past the last swing before it (the breaker) -> LIMIT order at that
+// run that made the extreme (body >= 0.5 ATR) and a strong candle (body >= 0.5 ATR) closes past the last swing before it (the breaker) -> LIMIT order at that
 // breaker candle's close, stop at the swept extreme (0.25-3 ATR), target 2R. Valid 60 hours, cancelled if price
 // reaches the target first. One trade at a time.
 var cAuto=[],csPend=null;
@@ -1182,7 +1182,8 @@ function cisdScan(b,now){const n=b.length,H=3600e3,D=864e5,out={tr:[],pend:null}
       if(c.lvl===null||x===i)continue;
       if(!c.cisd){if(!(d===1?cl[i]>c.lvl:cl[i]<c.lvl)||Math.abs(cl[i]-op[i])<0.5*A[i])continue;c.cisd=true}
       const pv=d===1?lph:lpl;let p=null;for(let k=pv.length-1;k>=0;k--){if(pv[k]<x&&pv[k]>=x-30){p=pv[k];break}}
-      if(p===null||!(d===1?cl[i]>hi[p]:cl[i]<lo[p]))continue;
+      // breaker candle must be a displacement candle too (body >= 0.5 ATR, as in the indicator's code)
+      if(p===null||!(d===1?cl[i]>hi[p]:cl[i]<lo[p])||(cl[i]-op[i])*d<0.5*A[i])continue;
       const e=cl[p];if(d===1?e<=ext:e>=ext)continue;const risk=Math.abs(e-ext);if(risk<0.25*A[i]||risk>3*A[i])continue;
       const key=d+'|'+Math.round(e*100);ctx[d]=null;if(used.has(key))continue;
       const t0=b[i].t+H;if(t0<busy)continue;used.add(key);
