@@ -33,9 +33,9 @@ async function look(b,practice){const c=await b.newContext();await c.addInitScri
   // Plan 3 = the real-money plan. Only checks on the same data as Anju's phone decide (Twelve Data when the secret is set).
   const csOK=!real.stale&&(!TDK||real.td);
   const cp=real.cs;
-  if(csOK&&cp&&cp.key&&st.csp!==cp.key){const big=cp.risk>20,lim=cp.side==='BUY'?'Buy Limit':'Sell Limit';
+  if(csOK&&cp&&cp.key&&st.csp!==cp.key){const big=cp.risk>30,lim=cp.side==='BUY'?'Buy Limit':'Sell Limit';
     await push(big?`Plan 3 ${cp.side} setup: SKIP (stop $${cp.risk.toFixed(0)})`:`REAL: Plan 3 ${lim} ${cp.entry}`,
-      big?`New Plan 3 setup, but at 0.01 lot the stop costs about $${cp.risk.toFixed(2)} (over $20). Skip it with real money unless you raised your limit on the page.`
+      big?`New Plan 3 setup, but at 0.01 lot the stop costs about $${cp.risk.toFixed(2)} (over $30). Skip it with real money unless you raised your limit on the page.`
          :`MT5: ${lim}, 0.01 lot, price ${cp.entry}, stop loss ${cp.sl}, take profit ${cp.tp}. Risk about $${cp.risk.toFixed(2)}. Open the page to check the price matches your MT5, then place it.`,
       big?'default':'urgent',big?'warning':'rotating_light');st.csp=cp.key}
   const csNew=real.paper.filter(t=>t.pl==='cisd'&&t.res==='open');
