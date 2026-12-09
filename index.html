@@ -370,7 +370,7 @@ html #livep .v,html #shist details,html #lsig .v,html .tvq{background:rgba(255,2
         <div class="actions" style="margin:0;align-items:center"><button class="btn" type="button" id="lgo">Auto-fill live</button><label class="note" style="margin:0"><input type="checkbox" id="lauto" checked style="width:auto;min-height:0;margin-right:6px">Auto-refresh</label><label class="note" style="margin:0"><input type="checkbox" id="lprac" style="width:auto;min-height:0;margin-right:6px;accent-color:#e9b949">Practice mode (demo)</label></div>
       <p class="note" id="pracnote" hidden style="margin:8px 0 0"><b class="warn">Practice mode is on: for your demo account only.</b> 15-minute candles, A/B/C plus 3 extra setups (50 EMA pullback + engulfing, NR7 breakout, FVG return), no-chasing kept, and only in the 1h trend direction (a 15m SELL is skipped while the 1h chart is going up). Up to 4 trades a day, the next one only after the last one closed. Small and quick: stop 1 × 15m ATR, target 1R. Checked on the last 10 weeks of real 15m gold: about 2 trades a day, 62 % wins, +0.19R a trade, worst losing run 6R (without the 1h filter: 3 a day but worst run 8R). A short sample, so it is for practice and finding mistakes, not proof. Real money stays on the normal 1h plan: switch this off for real trades.</p>
       </div>
-      <p class="realnote" id="realnote"><b>One plan: Plan 3 (Sweep CISD).</b> 0.01 lot. Do exactly what the box says. Skip a setup when its stop costs more than your limit (set in <a href="#rsec">My real trades</a>, $30 to start). One trade at a time, and stop for the day after a loss. Tested on 22 years of gold (2003-2026): about 3 setups a month, +108R. Plans 1 and 2 were removed: both lost money over the long test.</p>
+      <p class="realnote" id="realnote"><b>Real money: Plan 3 (Sweep CISD) + one Daily trade at 10:00 Saudi.</b> 0.01 lot. Do exactly what the boxes say. Skip a setup when its stop costs more than your limit (set in <a href="#rsec">My real trades</a>, $30 to start). One trade at a time, and stop for the day after a loss. Tested on 22 years of gold (2003-2026): Plan 3 with the $30 limit about 2 setups a month, +76R; the Daily trade is about break-even. Plans 1 and 2 were removed: both lost money over the long test.</p>
       <div class="ptabs" hidden role="tablist" aria-label="Which plan to show"><button type="button" role="tab" id="pt-cs" data-pt="cs" aria-selected="true">Plan 3 · Sweep CISD<small>✓ Real money · best of 14 years</small></button><button type="button" role="tab" id="pt-ob" data-pt="ob" aria-selected="false">Plan 2 · Order Block<small>Info only · near break-even</small></button><button type="button" role="tab" id="pt-n" data-pt="n" aria-selected="false">Plan 1 · Normal<small>Info only · loses over 14 years</small></button></div>
       <div id="mtf" class="mtf" aria-live="polite"></div>
       <div id="shist"></div>
@@ -416,7 +416,7 @@ html #livep .v,html #shist details,html #lsig .v,html .tvq{background:rgba(255,2
       <form id="rf" novalidate>
         <div class="row">
           <div><label for="rd">Date</label><input id="rd" type="date"></div>
-          <div><label for="rpl">Plan</label><select id="rpl"><option selected>Plan 3 · Sweep CISD</option><option>Plan 2 · Order Block</option><option>Plan 1 · Normal</option><option>Own idea</option></select></div>
+          <div><label for="rpl">Plan</label><select id="rpl"><option selected>Plan 3 · Sweep CISD</option><option>Daily trade</option><option>Plan 2 · Order Block</option><option>Plan 1 · Normal</option><option>Own idea</option></select></div>
           <div><label for="ramt">Amount $ (won or lost)</label><input id="ramt" type="number" step="0.01" min="0" inputmode="decimal" placeholder="e.g. 24.50"></div>
         </div>
         <div class="row"><div style="grid-column:1/-1"><span class="note" style="display:block;margin-bottom:6px">Result</span><div class="wl" role="group" aria-label="Result"><button type="button" data-r="win" aria-pressed="false">✓ Win</button><button type="button" data-r="loss" aria-pressed="false">✗ Loss</button></div></div></div>
@@ -1242,7 +1242,7 @@ function cisdScan(b,now){const n=b.length,H=3600e3,D=864e5,out={tr:[],pend:null}
   if(P.length&&busy!==Infinity){const p=P[P.length-1];if(p.at>=busy)out.pend={key:'CS|'+p.at+'|'+p.side,side:p.side===1?'BUY':'SELL',entry:+p.e.toFixed(2),sl:+p.stp.toFixed(2),tp:+p.tp.toFixed(2),risk:+p.risk.toFixed(2),until:p.until,at:p.at}}
   return out}
 
-// ---------- Daily practice (DEMO only, Anju 9 Dec: one trade every day, but not with real money) ----------
+// ---------- Daily trade (9 Dec: first demo-only; Anju then chose REAL money, 0.01 lot, knowing the 22y test is ~break-even) ----------
 // Trend day trade: direction from the last closed NY day (close > EMA20 > EMA50 = BUY, mirror = SELL, else EMA50 side, weaker),
 // market entry at 10:00 Saudi (07:00 UTC), stop 0.53% of price (about $20), target 2R, close by 23:00 Saudi (20:00 UTC).
 // 22-year test 2003-2026 (cost 0.02%): about break-even (+41R in 4,149 aligned trades, worst drop 54R) -> practice only.
@@ -1258,14 +1258,15 @@ function dpScan(dB,hb,now){const H=3600e3,dc=(dB||[]).filter(x=>(x.e||x.t+864e5)
   if(r.res==='open'&&now>=t20){const b=hb[hb.length-1];r.res='closed';r.r=(b.c-e)*side/risk}
   return r}
 function dpAuto(dB,hb,now){const el=$('dpsig');if(!el)return;let r=null;try{r=dpScan(dB,hb,now)}catch(e){}
-  const L='<b>Daily practice · DEMO account only (not real money):</b> ',sd=x=>x===1?'BUY':'SELL',cl=x=>x===1?'pos':'neg';
+  const L='<b>Daily trade · real money, 0.01 lot:</b> ',dstop=typeof rDayNote==='function'&&rDayNote()!=='',sd=x=>x===1?'BUY':'SELL',cl=x=>x===1?'pos':'neg';
   if(!r){el.innerHTML=L+'not enough daily candles yet.';return}
   if(r.wk){el.innerHTML=L+'weekend, market closed.';return}
+  if(dstop&&!(r.e!=null&&r.res==='open')){el.innerHTML=L+'<b class="neg">STOP for today:</b> you logged a loss today. No new trade; come back tomorrow.';return}
   const w=r.strong?'':' (trend mixed today, weaker trade)';
   el.innerHTML=L+(r.e==null?(now<r.t07?`today at <b>10:00 Saudi</b>: <b class="${cl(r.side)}">${sd(r.side)}</b> at market${w}. Stop about 0.53% of price (about $20 at 0.01 lot), take profit 2× the stop. Close it by 23:00 Saudi.`
-      :`<b class="${cl(r.side)}">${sd(r.side)} now at market</b>${w} in your DEMO account, 0.01 lot. Stop about $${f2((livePx||0)*0.0053)} from your fill, take profit 2× that. Close by 23:00 Saudi.`)
-    :`today <b class="${cl(r.side)}">${sd(r.side)}</b> at ${f2(r.e)} (10:00 Saudi)${w} · stop ${f2(r.sl)} · target ${f2(r.tp)} · `+(r.res==='open'?'<b>still open</b>, close it by 23:00 Saudi.':r.res==='win'?'<b class="pos">target hit (+2R)</b>.':r.res==='loss'?'<b class="neg">stopped out (−1R)</b>.':`closed at 23:00 Saudi (${r.r>=0?'+':''}${r.r.toFixed(2)}R).`))
-    +' <br><small>Tested on 22 years of gold: about break-even, with long losing runs. That is why it is for practice only. Real money stays on Plan 3.</small>'}
+      :now>=r.t07+3600e3?'10:00 Saudi candle not loaded yet; refresh the page. Do not enter late.':!(livePx>0)?`<b class="${cl(r.side)}">${sd(r.side)} now at market</b>${w}, 0.01 lot. Stop 0.53% of price from your fill (about $20), take profit 2× that. Close by 23:00 Saudi.`:`<b class="${cl(r.side)}">${sd(r.side)} now at market</b>${w}. In MT5: ${r.side===1?'Buy':'Sell'} · 0.01 lot · stop loss about ${f2((livePx||0)-r.side*(livePx||0)*0.0053)} · take profit about ${f2((livePx||0)+r.side*2*(livePx||0)*0.0053)} (from your real fill: stop $${f2((livePx||0)*0.0053)} away, target 2× that). Close by 23:00 Saudi.`)
+    :`today <b class="${cl(r.side)}">${sd(r.side)}</b> at ${f2(r.e)} (10:00 Saudi)${w} · stop ${f2(r.sl)} · target ${f2(r.tp)} · `+(r.res==='open'?(now<r.t07+3600e3?`<b>place it now if you haven't</b>: In MT5 ${r.side===1?'Buy':'Sell'} · 0.01 lot · stop loss ${f2(r.sl)} · take profit ${f2(r.tp)}. Close by 23:00 Saudi.`:'<b>still open</b>. If you took it at 10:00, keep stop and target, close by 23:00 Saudi. <b class="neg">If you did not take it, don\'t enter now: this was the 10:00 Saudi trade.</b>'):r.res==='win'?'<b class="pos">target hit (+2R)</b>.':r.res==='loss'?'<b class="neg">stopped out (−1R)</b>.':`closed at 23:00 Saudi (${r.r>=0?'+':''}${r.r.toFixed(2)}R).`))
+    +' <br><small>Tested on 22 years of gold: about break-even (long losing runs; worst drop about 54 stops, about $1,000 at 0.01 lot). Your choice (9 Dec). Stop for the day after a loss.</small>'}
 window.dpScan=dpScan;window.dpAuto=dpAuto;
 // ---------- My real trades (8 Dec: real money from today, Plan 3 only) ----------
 const RK='gdp-real',RX='gdp-maxrisk';let rRes='';
