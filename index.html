@@ -907,7 +907,7 @@ function cStat(obV){const el=$('cstat');if(!el)return;let c='no',h='',m='';const
     else if(csPend){const up=csPend.entry>(px||0);c=csPend.side==='BUY'?'buy':'sell';h=`PLACE IN MT5: ${csPend.side} LIMIT ${f2(csPend.entry)}`;
       m=`Type: ${lim(csPend.side)} · Volume 0.01 · Price ${f2(csPend.entry)} · Stop loss ${f2(csPend.sl)} · Take profit ${f2(csPend.tp)}. Delete it at ${csDay(csPend.until)} Saudi if it has not filled. Setup made ${csDay(csPend.at)} Saudi.${pxs} It fills only if price comes ${up?'UP':'DOWN'} to ${f2(csPend.entry)}. Never ${csPend.side.toLowerCase()} at market. Risk about $${f2(csPend.risk)}, win about $${f2(2*csPend.risk)}.`}
     else if(tdy.length){const t=tdy[tdy.length-1];h=`NO TRADE: today's Plan 3 ${t.side} is finished`;m=`It ${t.res==='win'?'hit the target (+2R)':'was stopped out (−1R)'}. Nothing to place in MT5 now.`}
-    else{h="NO TRADE: don't place anything in MT5";m='No Plan 3 setup right now. They come about 2-3 times a month; your phone gets an alert when one appears.'}}
+    else{h="NO TRADE: don't place anything in MT5";m='No Plan 3 setup right now (Plan 3 comes only about 2 times a month; your phone gets an alert). '+(typeof dpNext==='function'?dpNext():'')}}
   else if(obV){const tt=(oAuto||[]).filter(t=>new Date(t.t+KSA*3600e3).toISOString().slice(0,10)===today()),o=tt.find(t=>t.res==='open');
     if(o){c=o.side==='BUY'?'buy':'sell';h=`Plan 2 ${o.side} is open (filled at ${f2(o.entry)})`;m=`Stop ${f2(o.sl)} · target ${f2(o.tp)}. Do not add a second trade.`}
     else if(obPend){const up=obPend.entry>(px||0);c='wait';h=`WAIT: no entry now`;m=`Plan 2 ${obPend.side} only if price comes ${up?'UP':'DOWN'} to ${f2(obPend.entry)}.${pxs} Use a ${obPend.side} LIMIT order (stop ${f2(obPend.sl)}, target ${f2(obPend.tp)}), valid until ${ksaT(obPend.until)} Saudi. Never ${obPend.side.toLowerCase()} at market.`}
@@ -1257,7 +1257,12 @@ function dpScan(dB,hb,now){const H=3600e3,dc=(dB||[]).filter(x=>(x.e||x.t+864e5)
     if(side===1?b.l<=sl:b.h>=sl){r.res='loss';r.r=-1;break}if(side===1?b.h>=tp:b.l<=tp){r.res='win';r.r=2;break}}
   if(r.res==='open'&&now>=t20){const b=hb[hb.length-1];r.res='closed';r.r=(b.c-e)*side/risk}
   return r}
-function dpAuto(dB,hb,now){const el=$('dpsig');if(!el)return;let r=null;try{r=dpScan(dB,hb,now)}catch(e){}
+// one line for the box above the chart: where the Daily trade stands right now (Saudi time)
+function dpNext(){const r=window.__dpLast,now=Date.now(),k=new Date(now+3*3600e3),wd=k.getUTCDay(),hr=k.getUTCHours();
+  if(r&&!r.wk&&r.e!=null&&r.res==='open')return now<r.t07+3600e3?'Daily trade is ON now: close this chart and see the Daily trade box on the page.':'Today\'s Daily trade (10:00 Saudi) is still running for those who took it; don\'t enter it late.';
+  const nx=(wd===5&&hr>=10)||wd===6||wd===0?'Monday':hr<10?'today':'tomorrow';
+  return `Daily trade: next one ${nx} at 10:00 Saudi (see the Daily trade box on the page, after you close this chart).`}
+function dpAuto(dB,hb,now){const el=$('dpsig');if(!el)return;let r=null;try{r=dpScan(dB,hb,now)}catch(e){}window.__dpLast=r;
   const L='<b>Daily trade · real money, 0.01 lot:</b> ',dstop=typeof rDayNote==='function'&&rDayNote()!=='',sd=x=>x===1?'BUY':'SELL',cl=x=>x===1?'pos':'neg';
   if(!r){el.innerHTML=L+'not enough daily candles yet.';return}
   if(r.wk){el.innerHTML=L+'weekend, market closed.';return}
