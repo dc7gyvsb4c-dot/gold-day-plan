@@ -21,12 +21,13 @@ async function look(b,practice){const c=await b.newContext();await c.addInitScri
   if(mode==='test'){await push('Bismillah Gold: alerts are on','Test message. Price now '+real.px+(real.td?' (Twelve Data)':' (gold token)')+'. '+real.csbox.slice(0,160),'default','white_check_mark');return}
   let st={};try{st=JSON.parse(fs.readFileSync('state/last.txt','utf8'))}catch(e){}if(typeof st!=='object'||!st)st={};
   const fresh=s=>s.key&&!s.stale&&!s.nfp&&s.age>=0&&s.age<(s.key.startsWith('P|')?40:70);
-  if(fresh(real)&&st.real!==real.key){
+  // 9 Dec: single plan (Plan 3). Plan 1 and Plan 2 info pushes are off.
+  if(false&&fresh(real)&&st.real!==real.key){
     await push(`Plan 1 info: ${real.side} gold (not real money)`,`${real.box.replace(/^(BUY|SELL) /,'').split('.')[0]}. Entry about ${real.ent}, stop ${real.sl}, target ${real.tp} (page price; your MT5 may differ by your offset). Check no big news in 30 min, then open the page and compare. Real money follows Plan 3 only.`,'default','information_source');st.real=real.key}
   // Order Block plan (second plan on paper test until 17 Dec): one push when the paper limit order fills today.
   // (Pending limits are shown on the page only: about 8 in 9 never fill, so pushing them would be noise.)
   const obNew=real.paper.filter(t=>t.pl==='ob'&&t.res==='open'&&new Date(t.t+3*3600e3).toISOString().slice(0,10)===real.day);
-  if(obNew.length&&!real.stale&&st.ob!=='T|'+obNew[0].t){const o=obNew[0];
+  if(false&&obNew.length&&!real.stale&&st.ob!=='T|'+obNew[0].t){const o=obNew[0];
     await push(`Plan 2 info: Order Block ${o.side} filled (paper)`,`Paper trade: ${o.side} at ${o.entry}, stop ${o.sl}, target ${o.tp} (2R). Info only: real money follows Plan 3.`,'low','information_source');st.ob='T|'+o.t}
   // Plan 3 Sweep CISD (paper test until 17 Dec): one push when its paper limit order fills (trades can stay open for days)
   // Plan 3 = the real-money plan. Only checks on the same data as Anju's phone decide (Twelve Data when the secret is set).

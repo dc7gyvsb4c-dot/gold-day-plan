@@ -55,7 +55,7 @@ input,select{font:16px "Instrument Sans",sans-serif;color:var(--ink);background:
 input:focus,select:focus,.btn:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-bottom:12px}
 .verdict{display:grid;gap:8px;margin-top:6px}
-.ptabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:14px;padding:4px;border:1px solid var(--line);border-radius:14px;background:rgba(0,0,0,.25)}
+.ptabs[hidden]{display:none!important}.ptabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:14px;padding:4px;border:1px solid var(--line);border-radius:14px;background:rgba(0,0,0,.25)}
 .ptabs button{appearance:none;border:0;border-radius:10px;background:transparent;color:var(--muted,#a9a29a);font:700 14px/1.2 inherit;padding:9px 8px;cursor:pointer;text-align:center}
 .ptabs button small{display:block;font-weight:500;font-size:11px;opacity:.8;margin-top:2px}
 .ptabs button[aria-selected="true"]{background:linear-gradient(180deg,rgba(212,175,55,.28),rgba(212,175,55,.12));color:var(--gold);box-shadow:inset 0 0 0 1px rgba(212,175,55,.45)}
@@ -309,7 +309,7 @@ html #livep .v,html #shist details,html #lsig .v,html .tvq{background:rgba(255,2
     <div class="cphead"><h2>Gold chart</h2><div class="tfb" id="cpseg" role="group" aria-label="Chart view"><button type="button" data-cv="trade" aria-pressed="true">Trade map</button><button type="button" data-cv="tv" aria-pressed="false">TradingView</button></div><button type="button" class="cpx" id="cpx" aria-label="Close chart page">✕</button></div>
     <div id="cptrade">
       <span class="livedot" id="cplive">Live · updates every second</span>
-      <div class="ptabs" role="tablist" aria-label="Which plan to show on the chart"><button type="button" role="tab" data-pt="cs" aria-selected="true">Plan 3 ✓ Real</button><button type="button" role="tab" data-pt="ob" aria-selected="false">Plan 2 · Info</button><button type="button" role="tab" data-pt="n" aria-selected="false">Plan 1 · Info</button></div>
+      <div class="ptabs" hidden role="tablist" aria-label="Which plan to show on the chart"><button type="button" role="tab" data-pt="cs" aria-selected="true">Plan 3 ✓ Real</button><button type="button" role="tab" data-pt="ob" aria-selected="false">Plan 2 · Info</button><button type="button" role="tab" data-pt="n" aria-selected="false">Plan 1 · Info</button></div>
 
       <div class="cptools"><div class="tfb" id="ctf" role="group" aria-label="Chart timeframe"><button type="button" data-ctf="5">5m</button><button type="button" data-ctf="15">15m</button><button type="button" data-ctf="60">1h</button><button type="button" data-ctf="240">4h</button></div><div class="tfb" id="cop" role="group" aria-label="Chart marks"><button type="button" data-op="pat">Patterns</button><button type="button" data-op="lv">Levels</button></div></div>
       <div id="cstat" hidden></div><div id="lwc" hidden style="position:relative"><div id="obtag" hidden></div></div>
@@ -370,8 +370,8 @@ html #livep .v,html #shist details,html #lsig .v,html .tvq{background:rgba(255,2
         <div class="actions" style="margin:0;align-items:center"><button class="btn" type="button" id="lgo">Auto-fill live</button><label class="note" style="margin:0"><input type="checkbox" id="lauto" checked style="width:auto;min-height:0;margin-right:6px">Auto-refresh</label><label class="note" style="margin:0"><input type="checkbox" id="lprac" style="width:auto;min-height:0;margin-right:6px;accent-color:#e9b949">Practice mode (demo)</label></div>
       <p class="note" id="pracnote" hidden style="margin:8px 0 0"><b class="warn">Practice mode is on: for your demo account only.</b> 15-minute candles, A/B/C plus 3 extra setups (50 EMA pullback + engulfing, NR7 breakout, FVG return), no-chasing kept, and only in the 1h trend direction (a 15m SELL is skipped while the 1h chart is going up). Up to 4 trades a day, the next one only after the last one closed. Small and quick: stop 1 × 15m ATR, target 1R. Checked on the last 10 weeks of real 15m gold: about 2 trades a day, 62 % wins, +0.19R a trade, worst losing run 6R (without the 1h filter: 3 a day but worst run 8R). A short sample, so it is for practice and finding mistakes, not proof. Real money stays on the normal 1h plan: switch this off for real trades.</p>
       </div>
-      <p class="realnote" id="realnote"><b>Real money: take only Plan 3 setups.</b> 0.01 lot. Skip a setup when its stop costs more than your limit (set in <a href="#rsec">My real trades</a>, $20 to start). One trade at a time, and stop for the day after a loss. Plans 1 and 2 stay here as information only.</p>
-      <div class="ptabs" role="tablist" aria-label="Which plan to show"><button type="button" role="tab" id="pt-cs" data-pt="cs" aria-selected="true">Plan 3 · Sweep CISD<small>✓ Real money · best of 14 years</small></button><button type="button" role="tab" id="pt-ob" data-pt="ob" aria-selected="false">Plan 2 · Order Block<small>Info only · near break-even</small></button><button type="button" role="tab" id="pt-n" data-pt="n" aria-selected="false">Plan 1 · Normal<small>Info only · loses over 14 years</small></button></div>
+      <p class="realnote" id="realnote"><b>One plan: Plan 3 (Sweep CISD).</b> 0.01 lot. Do exactly what the box says. Skip a setup when its stop costs more than your limit (set in <a href="#rsec">My real trades</a>, $20 to start). One trade at a time, and stop for the day after a loss. Tested on 22 years of gold (2003-2026): about 3 setups a month, +108R. Plans 1 and 2 were removed: both lost money over the long test.</p>
+      <div class="ptabs" hidden role="tablist" aria-label="Which plan to show"><button type="button" role="tab" id="pt-cs" data-pt="cs" aria-selected="true">Plan 3 · Sweep CISD<small>✓ Real money · best of 14 years</small></button><button type="button" role="tab" id="pt-ob" data-pt="ob" aria-selected="false">Plan 2 · Order Block<small>Info only · near break-even</small></button><button type="button" role="tab" id="pt-n" data-pt="n" aria-selected="false">Plan 1 · Normal<small>Info only · loses over 14 years</small></button></div>
       <div id="mtf" class="mtf" aria-live="polite"></div>
       <div id="shist"></div>
       <div id="lsig" class="verdict" style="margin-top:12px"></div>
@@ -1325,7 +1325,8 @@ async function paperLoad(){if(Date.now()-paperAt<5*60e3)return;paperAt=Date.now(
 window.paperShow=paperShow;window.paperLoad=paperLoad;
 // Two plan tabs (Anju 4 Dec): Plan 1 = normal plan, Plan 2 = Dukascopy Order Block plan. Both always run on paper;
 // the tab only chooses what the page shows (signal box, chart lines, Auto trades table). Remembered on this device.
-const PT='gdp-tab';if(!ls.get('gdp-real1',false)){ls.set(PT,'cs');ls.set('gdp-real1',true)}const ptab=()=>{const v=ls.get(PT,'cs');return v==='ob'||v==='n'?v:'cs'};
+const PT='gdp-tab';if(!ls.get('gdp-real1',false)){ls.set(PT,'cs');ls.set('gdp-real1',true)}// Anju 9 Dec: ONE plan only. Plan 2 lost over 22 years (-21R) and Plan 1 lost over 14; merging them lowered profit. Tabs hidden.
+const ptab=()=>'cs';
 function ptShow(){const tb=ptab(),ob=tb==='ob',cs=tb==='cs';
   document.querySelectorAll('.ptabs [data-pt]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.pt===tb)));
   {const r=document.querySelector('.cprules'),q=$('cpobr');if(r)r.hidden=ob||cs;if(q)q.hidden=!ob}
@@ -1363,7 +1364,7 @@ function sigVeto(){const el=$('lsig');if(!el||!sigBox)return;const nw=newsWin(),
   if(!dayDone()&&!feedStale&&!nw&&!cd)goPop();else goHide()}
 // "Trade is OK now" popup: once per signal, only within 60 min of the signal candle closing
 function goHide(){const p=$('gopop');if(p&&!p.hidden)p.hidden=true}
-function goPop(){if(!sigKey||Date.now()-sigT>60*60e3||ls.get('gdp-gopop')===sigKey)return;if(!/^P\|/.test(sigKey)&&ptab()!=='n')return;
+function goPop(){if(!sigKey||Date.now()-sigT>60*60e3||ls.get('gdp-gopop')===sigKey)return;if(ptab()!=='n')return;
   $('goside').textContent=sigSide;$('goside').className='gside '+(sigSide==='BUY'?'buy':'sell');
   $('goh').textContent=/^P\|/.test(sigKey)?'Practice trade (demo)':'Plan 1 signal (info only)';$('gotxt').innerHTML=/^P\|/.test(sigKey)?`A practice setup fired on the 15m chart at ${ksaT(sigT)} Saudi. Take it on your demo account, then log it in the journal.`:`Plan 1 setup at ${ksaT(sigT)} Saudi. Information only: real money follows Plan 3.${sigGr}`;
   try{ticket()}catch(e){}$('gotpl').textContent=$('tTpl').textContent;$('goent').textContent=$('ent').value;$('gosl').textContent=$('tSl').textContent;$('gotp').textContent=$('tTp').textContent;$('golot').textContent=$('tLots').textContent+' lot';
