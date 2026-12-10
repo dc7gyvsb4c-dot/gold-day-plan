@@ -378,6 +378,7 @@ html #livep .v,html #shist details,html #lsig .v,html .tvq{background:rgba(255,2
       <div id="obsig" class="note" style="margin-top:8px" hidden></div>
       <div id="cssig" class="verdict" style="margin-top:8px" hidden></div>
       <div id="dpsig" class="note" style="margin-top:8px"></div>
+      <div id="ptsig" class="note" style="margin-top:8px"></div>
       <p id="obinfo" class="note" hidden style="margin:10px 0 0">Plan 2 rules, price sweeps an old swing low (high), then a 1h candle closes above the last swing high (below the last swing low). Limit order at the middle of the last opposite candle before the sweep, only in the discount half (premium half for sells). Stop just past the sweep ($3 or more), target 2R, one trade a day, fill 10:00–20:00 Saudi, close 23:00. Re-tested 7 Dec with real limit fills (2019–2026): 149 trades, 42% won, about +11R after costs, worst drop 21R. Near break-even. Both plans run on paper side by side until 17 Dec; the Auto trades table below shows this plan's trades.</p>
       <p id="csinfo" class="note" hidden style="margin:10px 0 0">Plan 3 rules (from the "HTF Sweep CISD" indicator, 1h chart with daily candles): price takes out an untaken daily high or low of the last 10 days, then a 1h candle closes back past the open of the run that made the extreme (body at least half an ATR) and a strong candle closes past the last swing before it. LIMIT order at that swing candle's close, stop at the swept extreme, target 2R. Valid 60 hours, cancelled if price reaches the target first. One trade at a time, any hour. Tested 8 Dec on Dukascopy 2012–2026 with real limit fills and $0.80 cost: 413 trades (about 2–3 a month), 41% won, +59R, worst drop 10R, 3 small losing years. Checked against the indicator's full code on 8 Dec: our Plan 3 is stricter (it needs the CISD first); the indicator's own default settings made only about +4R in 14 years, so keep our rules. On 15m or 5m charts the same rules lost money, so only 1h. Real-money plan from 8 Dec. Re-checked 8 Dec on the last 7 months of Twelve Data XAU/USD: 20 setups, 40% won, +4R, like the long test, but gold moves so much now that 16 of the 20 stops were over $20 at 0.01 lot.</p>
       <div id="gopop" class="gopop" hidden role="dialog" aria-modal="true" aria-labelledby="goh"><div class="gocard">
@@ -416,7 +417,7 @@ html #livep .v,html #shist details,html #lsig .v,html .tvq{background:rgba(255,2
       <form id="rf" novalidate>
         <div class="row">
           <div><label for="rd">Date</label><input id="rd" type="date"></div>
-          <div><label for="rpl">Plan</label><select id="rpl"><option selected>Plan 3 · Sweep CISD</option><option>Daily trade</option><option>Plan 2 · Order Block</option><option>Plan 1 · Normal</option><option>Own idea</option></select></div>
+          <div><label for="rpl">Plan</label><select id="rpl"><option selected>Plan 3 · Sweep CISD</option><option>Daily trade</option><option>Pattern trade</option><option>Plan 2 · Order Block</option><option>Plan 1 · Normal</option><option>Own idea</option></select></div>
           <div><label for="ramt">Amount $ (won or lost)</label><input id="ramt" type="number" step="0.01" min="0" inputmode="decimal" placeholder="e.g. 24.50"></div>
         </div>
         <div class="row"><div style="grid-column:1/-1"><span class="note" style="display:block;margin-bottom:6px">Result</span><div class="wl" role="group" aria-label="Result"><button type="button" data-r="win" aria-pressed="false">✓ Win</button><button type="button" data-r="loss" aria-pressed="false">✗ Loss</button></div></div></div>
@@ -908,6 +909,10 @@ function cStat(obV){const el=$('cstat');if(!el)return;let c='no',h='',m='';const
       m=w.e==null?`10:00 Saudi Daily trade: ${S} at market, 0.01 lot. Price not loaded yet; refresh the page for stop and target.`
         :`Type: ${S==='BUY'?'Buy':'Sell'} (market) · Volume 0.01 · Stop loss ${f2(w.sl)} · Take profit ${f2(w.tp)}. ${w.fixed?`10:00 Saudi price was ${f2(w.e)}.`:`Levels from price now ${f2(w.e)}; set them from your real fill: stop $${f2(w.risk)} away, target 2× that.`} Risk about $${f2(w.risk)}, win about $${f2(2*w.risk)}. Close it by 23:00 Saudi if still open. Only until 10:59 Saudi; after that don't enter late.${w.strong?'':' Trend mixed today (weaker trade).'}`
         +(csPend&&csPend.risk<=cap?` Plan 3 ${lim(csPend.side)} ${f2(csPend.entry)} is also waiting: see it after this.`:'')}
+    else if(typeof ptWin==='function'&&ptWin()&&!dstop){const w=ptWin();c='buy';
+      // 10 Dec (Anju: no missed trades): tested chart pattern broke on the last closed 1h candle
+      h=`PLACE IN MT5 NOW: Pattern trade BUY (market)`;
+      m=`${w.name} broke up at ${ksaT(w.t)} Saudi. Type: Buy (market) · Volume 0.01 · Stop loss ${f2(w.sl)} · Take profit ${f2(w.tp)}. Break price ${f2(w.entry)}.${pxs} Only until ${ksaT(w.t+3600e3)} Saudi; after that don't enter late. Risk about $${f2(w.risk)}, win about $${f2(w.tp-w.entry)}. Close it after 48 hours if neither is hit.`}
     else if(csPend&&dstop){c='stop';h='STOP for today: no new real trade';m=`You logged a loss today. Leave the Plan 3 ${csPend.side} LIMIT ${f2(csPend.entry)} alone and come back tomorrow.`}
     else if(csPend&&csPend.risk>cap){c='stop';h=`DON'T PLACE: stop too big ($${f2(csPend.risk)})`;m=`Plan 3 ${lim(csPend.side)} ${f2(csPend.entry)}, stop ${f2(csPend.sl)}, made ${csDay(csPend.at)} Saudi. At 0.01 lot the stop costs about $${f2(csPend.risk)}, more than your $${f2(cap)} limit. Skip it.`}
     else if(csPend){const up=csPend.entry>(px||0);c=csPend.side==='BUY'?'buy':'sell';h=`PLACE IN MT5: ${csPend.side} LIMIT ${f2(csPend.entry)}`;
@@ -1057,7 +1062,7 @@ async function liveRun(force){if(busy)return;busy=true;$('lgo').disabled=true;$(
     if(key){try{autoOff=last.c-await rawTick()}catch(e){autoOff=null}}else autoOff=null;yC=y.c;
     livePx=last.c;hBars=hb;renderJ();chartLv={pdh:y.h,pdl:y.l};drawChart();offNote();$('lpx').textContent=last.c.toFixed(2);try{tqTick(last.c,null)}catch(e){}const ch=last.c-y.c;$('lchg').textContent=`${ch>=0?'+':''}${ch.toFixed(2)} (${(ch/y.c*100).toFixed(2)}%) vs yesterday`;$('lchg').className=ch>=0?'pos':'neg';
     $('lsrc').textContent=`${H.src} · updated ${ksaT(now)} Saudi · yesterday = candle of ${new Date(y.t).toISOString().slice(0,10)}`;
-    if(pracOn())await pracRun(vals,t07,now,hb);else{pAtr=0;signals(done,vals,t07);realAuto(done,vals,t07,now)}obAuto(done,now);csAuto(done,now);try{dpAuto(daily.b,done,now)}catch(e){}lastAuto=null;plan();liveEnt();ticket();save();mtfRun(daily.b,hb);sigHist(daily.b,hb,now);longHist(daily.b,now);
+    if(pracOn())await pracRun(vals,t07,now,hb);else{pAtr=0;signals(done,vals,t07);realAuto(done,vals,t07,now)}obAuto(done,now);csAuto(done,now);try{dpAuto(daily.b,done,now)}catch(e){}try{patAuto(done,now)}catch(e){}lastAuto=null;plan();liveEnt();ticket();save();mtfRun(daily.b,hb);sigHist(daily.b,hb,now);longHist(daily.b,now);
   liveFails=0;$('lsrc').className='note'}catch(e){liveFails++;const why=e&&e.name==='AbortError'?'timeout':(e&&e.message)||'blocked';
     $('lsrc').textContent=liveFails<=3?`Live data failed (${why}). Trying again in 15 seconds (${liveFails}/3)…`:`Live data failed (${why}). The internet here may be blocking the gold price site. Try Wi-Fi/mobile data, tap Refresh, or type the numbers by hand below.`;$('lsrc').className='note warn';
     if(liveFails<=3)setTimeout(()=>liveRun(true),15000)}
@@ -1297,6 +1302,37 @@ function dpPop(w){const k='DP|'+today();if(!w||w.e==null||ls.get('gdp-dppop')===
   try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.value=.08;o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+.35)}catch(e){}
   try{navigator.vibrate&&navigator.vibrate(300)}catch(e){}}
 window.dpScan=dpScan;window.dpAuto=dpAuto;
+// ---------- Pattern trade (10 Dec 2026: Anju chose real money, 0.01 lot) ----------
+// Double bottom, Bull flag, Triple bottom on closed 1h candles (patterns.js realScan, the exact code of the 22-year test:
+// 310 trades 2003-2026, 44% won, +78R, worst drop 13.6R; checked on 300-candle windows 2024-26: same 51 trades as full history).
+// Buy at market when a 1h candle closes through the line; only during the next hour (later entry is not tested).
+var ptR={tr:[],wait:[]};
+function ptWin(){const o=(ptR.tr||[]).filter(t=>!t.big).slice(-1)[0],now=Date.now();if(!o||o.res!=='open'||now>=o.t+3600e3)return null;return o}
+window.ptWin=ptWin;
+function patAuto(done,now){const el=$('ptsig');if(!el)return;if(!window.GPat){setTimeout(()=>patAuto(done,now),1500);return}
+  const cap=typeof rCap==='function'?rCap():30;try{ptR=GPat.realScan(done,now,cap)}catch(e){ptR={tr:[],wait:[]}}
+  const L='<b>Pattern trade · real money, 0.01 lot (BUY only):</b> ',dstop=typeof rDayNote==='function'&&rDayNote()!=='',
+    last=(ptR.tr||[]).slice(-1)[0],w=ptWin(),cd=typeof csDay==='function'?csDay:ksaT;let h='';
+  if(w&&dstop)h=`${L}<b class="neg">STOP for today:</b> you logged a loss today, so skip the ${esc(w.name)} BUY.`;
+  else if(w)h=`${L}<b class="pos">${esc(w.name)}: BUY now at market</b> (broke at ${ksaT(w.t)} Saudi). In MT5: Buy · 0.01 lot · stop loss ${f2(w.sl)} · take profit ${f2(w.tp)}. Risk about $${f2(w.risk)}. <b>Only until ${ksaT(w.t+3600e3)} Saudi</b>, then don't enter late. Close after 48 hours if neither is hit.`;
+  else if(last&&last.big&&now-last.t<6*3600e3)h=`${L}<b class="neg">SKIP · ${esc(last.name)} BUY ${f2(last.entry)}</b> stop ${f2(last.sl)}: at 0.01 lot it costs about $${f2(last.risk)}, more than your $${f2(cap)} limit.`;
+  else if(last&&!last.big&&last.res==='open')h=`${L}${esc(last.name)} BUY from ${cd(last.t)} Saudi at ${f2(last.entry)} is still running (stop ${f2(last.sl)}, target ${f2(last.tp)}). <b class="neg">If you did not take it, don't enter now.</b>`;
+  else{const wt=(ptR.wait||[]).filter(x=>!x.big).slice(-1)[0];
+    h=L+(wt?`watching a <b>${esc(wt.name)}</b>: BUY only if a 1h candle closes above about ${f2(wt.e)} (stop about ${f2(wt.sl)}). The page and your phone will say PLACE when it happens.`:'no pattern right now (about 1 a month). Your phone gets an alert when one breaks.')
+      +(last&&!last.big&&last.res!=='open'&&now-last.end<3*864e5?` Last one: ${esc(last.name)} ${cd(last.t)} Saudi, ${last.res==='win'?'<b class="pos">target hit</b>':last.res==='loss'?'<b class="neg">stopped out</b>':'closed after 48h ('+(last.r>=0?'+':'')+last.r.toFixed(2)+'R)'}.`:'')}
+  el.innerHTML=h+' <br><small>Tested on 22 years of 1h gold: 44% won, +78 stops profit, worst drop 13.6 stops. Stop for the day after a loss.</small>';
+  const on=!!w&&!dstop;el.style.border=on?'2px solid #d4af37':'';el.style.padding=on?'12px 14px':'';el.style.borderRadius=on?'12px':'';
+  if(on)try{ptPop(w)}catch(e){}}
+function ptPop(w){const k='PT|'+w.t;if(ls.get('gdp-ptpop')===k||!$('gopop'))return;
+  $('goside').textContent='BUY';$('goside').className='gside buy';$('goh').textContent='REAL: Pattern trade ('+w.name+')';
+  $('gotxt').innerHTML=`Place it in MT5 now at market (until ${ksaT(w.t+3600e3)} Saudi). Close after 48 hours if stop or target is not hit.`;
+  $('gotpl').textContent='Take profit';$('goent').textContent=f2(w.entry)+' (market)';$('gosl').textContent=f2(w.sl);$('gotp').textContent=f2(w.tp);$('golot').textContent='0.01 lot';
+  {const g=document.querySelector('#gopop .gnote');if(g)g.textContent='You place the order yourself in MT5 (Buy, market, 0.01 lot). Don\'t enter late. Stop for the day after a loss.'}$('gogo').hidden=true;
+  $('gopop').hidden=false;ls.set('gdp-ptpop',k);
+  try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.value=.08;o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+.35)}catch(e){}
+  try{navigator.vibrate&&navigator.vibrate(300)}catch(e){}}
+window.patAuto=patAuto;
+
 // ---------- My real trades (8 Dec: real money from today, Plan 3 only) ----------
 const RK='gdp-real',RX='gdp-maxrisk';let rRes='';
 // 9 Dec: Anju ok with a $30 loss; default cap $30 (22y test: +76R vs +16R at $20). Old saved $20 moves to $30 once.
