@@ -28,6 +28,8 @@ jobs:
           end=$(( $(date +%s) + 330*60 ))
           while [ $(date +%s) -lt $end ]; do
             dow=$(date -u +%u); hr=$(date -u +%H)
+            # 10 Dec: use the newest page and alert code every round (a run lasts 5.5 h; new signals must not wait for the next run)
+            git fetch -q origin main && git checkout -q FETCH_HEAD -- index.html patterns.js alerts vendor 2>/dev/null || true
             # 8 Dec: Plan 3 setups come at any hour, so check whenever gold trades (Sun 22:00 UTC to Fri 22:00 UTC)
             if [ $dow -le 4 ] || { [ $dow -eq 5 ] && [ $hr -le 21 ]; } || { [ $dow -eq 7 ] && [ $hr -ge 22 ]; }; then
               cp state/last.txt /tmp/before.txt 2>/dev/null || : > /tmp/before.txt
