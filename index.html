@@ -902,6 +902,12 @@ function cStat(obV){const el=$('cstat');if(!el)return;let c='no',h='',m='';const
       tdy=(cAuto||[]).filter(t=>t.res!=='open'&&new Date(t.t+KSA*3600e3).toISOString().slice(0,10)===today()),lim=s=>s==='BUY'?'Buy Limit':'Sell Limit';
     // Anju 9 Dec: one clear box that says exactly what to type in MT5, or clearly that an old setup must NOT be taken
     if(o){c='stop';h=`DON'T TAKE: old Plan 3 ${o.side} (already filled)`;m=`This was a ${lim(o.side)} made ${csDay(o.o||o.t)} Saudi. It filled ${csDay(o.t)} Saudi at ${f2(o.entry)}. Too late now, do not open it.${pxs} Only if your limit was already in MT5 before it filled: keep stop ${f2(o.sl)} and take profit ${f2(o.tp)}.`}
+    else if(typeof dpWin==='function'&&dpWin()&&!dstop){const w=dpWin(),S=w.side===1?'BUY':'SELL';c=w.side===1?'buy':'sell';
+      // Anju 10 Dec: the Daily trade must show here as PLACE IN MT5 at 10:00 Saudi, with exact levels
+      h=`PLACE IN MT5 NOW: Daily trade ${S} (market)`;
+      m=w.e==null?`10:00 Saudi Daily trade: ${S} at market, 0.01 lot. Price not loaded yet; refresh the page for stop and target.`
+        :`Type: ${S==='BUY'?'Buy':'Sell'} (market) · Volume 0.01 · Stop loss ${f2(w.sl)} · Take profit ${f2(w.tp)}. ${w.fixed?`10:00 Saudi price was ${f2(w.e)}.`:`Levels from price now ${f2(w.e)}; set them from your real fill: stop $${f2(w.risk)} away, target 2× that.`} Risk about $${f2(w.risk)}, win about $${f2(2*w.risk)}. Close it by 23:00 Saudi if still open. Only until 10:59 Saudi; after that don't enter late.${w.strong?'':' Trend mixed today (weaker trade).'}`
+        +(csPend&&csPend.risk<=cap?` Plan 3 ${lim(csPend.side)} ${f2(csPend.entry)} is also waiting: see it after this.`:'')}
     else if(csPend&&dstop){c='stop';h='STOP for today: no new real trade';m=`You logged a loss today. Leave the Plan 3 ${csPend.side} LIMIT ${f2(csPend.entry)} alone and come back tomorrow.`}
     else if(csPend&&csPend.risk>cap){c='stop';h=`DON'T PLACE: stop too big ($${f2(csPend.risk)})`;m=`Plan 3 ${lim(csPend.side)} ${f2(csPend.entry)}, stop ${f2(csPend.sl)}, made ${csDay(csPend.at)} Saudi. At 0.01 lot the stop costs about $${f2(csPend.risk)}, more than your $${f2(cap)} limit. Skip it.`}
     else if(csPend){const up=csPend.entry>(px||0);c=csPend.side==='BUY'?'buy':'sell';h=`PLACE IN MT5: ${csPend.side} LIMIT ${f2(csPend.entry)}`;
@@ -1258,7 +1264,14 @@ function dpScan(dB,hb,now){const H=3600e3,dc=(dB||[]).filter(x=>(x.e||x.t+864e5)
   if(r.res==='open'&&now>=t20){const b=hb[hb.length-1];r.res='closed';r.r=(b.c-e)*side/risk}
   return r}
 // one line for the box above the chart: where the Daily trade stands right now (Saudi time)
+// 10 Dec fix: the 10:00-10:59 Saudi hour is the entry window even before the 10:00 candle has closed (r.e is null then)
+function dpWin(){const r=window.__dpLast,now=Date.now();if(!r||r.wk||!(now>=r.t07&&now<r.t07+3600e3))return null;
+  if(r.e!=null)return r.res==='open'?{side:r.side,strong:r.strong,e:r.e,sl:r.sl,tp:r.tp,risk:r.risk,fixed:true}:null;
+  const px=livePx;if(!(px>0))return {side:r.side,strong:r.strong,e:null};const risk=px*0.0053;
+  return {side:r.side,strong:r.strong,e:px,sl:px-r.side*risk,tp:px+r.side*2*risk,risk,fixed:false}}
+window.dpWin=dpWin;
 function dpNext(){const r=window.__dpLast,now=Date.now(),k=new Date(now+3*3600e3),wd=k.getUTCDay(),hr=k.getUTCHours();
+  if(dpWin())return 'Daily trade is ON now (10:00 Saudi): see the box above.';
   if(r&&!r.wk&&r.e!=null&&r.res==='open')return now<r.t07+3600e3?'Daily trade is ON now: close this chart and see the Daily trade box on the page.':'Today\'s Daily trade (10:00 Saudi) is still running for those who took it; don\'t enter it late.';
   const nx=(wd===5&&hr>=10)||wd===6||wd===0?'Monday':hr<10?'today':'tomorrow';
   return `Daily trade: next one ${nx} at 10:00 Saudi (see the Daily trade box on the page, after you close this chart).`}
@@ -1271,7 +1284,18 @@ function dpAuto(dB,hb,now){const el=$('dpsig');if(!el)return;let r=null;try{r=dp
   el.innerHTML=L+(r.e==null?(now<r.t07?`today at <b>10:00 Saudi</b>: <b class="${cl(r.side)}">${sd(r.side)}</b> at market${w}. Stop about 0.53% of price (about $20 at 0.01 lot), take profit 2× the stop. Close it by 23:00 Saudi.`
       :now>=r.t07+3600e3?'10:00 Saudi candle not loaded yet; refresh the page. Do not enter late.':!(livePx>0)?`<b class="${cl(r.side)}">${sd(r.side)} now at market</b>${w}, 0.01 lot. Stop 0.53% of price from your fill (about $20), take profit 2× that. Close by 23:00 Saudi.`:`<b class="${cl(r.side)}">${sd(r.side)} now at market</b>${w}. In MT5: ${r.side===1?'Buy':'Sell'} · 0.01 lot · stop loss about ${f2((livePx||0)-r.side*(livePx||0)*0.0053)} · take profit about ${f2((livePx||0)+r.side*2*(livePx||0)*0.0053)} (from your real fill: stop $${f2((livePx||0)*0.0053)} away, target 2× that). Close by 23:00 Saudi.`)
     :`today <b class="${cl(r.side)}">${sd(r.side)}</b> at ${f2(r.e)} (10:00 Saudi)${w} · stop ${f2(r.sl)} · target ${f2(r.tp)} · `+(r.res==='open'?(now<r.t07+3600e3?`<b>place it now if you haven't</b>: In MT5 ${r.side===1?'Buy':'Sell'} · 0.01 lot · stop loss ${f2(r.sl)} · take profit ${f2(r.tp)}. Close by 23:00 Saudi.`:'<b>still open</b>. If you took it at 10:00, keep stop and target, close by 23:00 Saudi. <b class="neg">If you did not take it, don\'t enter now: this was the 10:00 Saudi trade.</b>'):r.res==='win'?'<b class="pos">target hit (+2R)</b>.':r.res==='loss'?'<b class="neg">stopped out (−1R)</b>.':`closed at 23:00 Saudi (${r.r>=0?'+':''}${r.r.toFixed(2)}R).`))
-    +' <br><small>Tested on 22 years of gold: about break-even (long losing runs; worst drop about 54 stops, about $1,000 at 0.01 lot). Your choice (9 Dec). Stop for the day after a loss.</small>'}
+    +' <br><small>Tested on 22 years of gold: about break-even (long losing runs; worst drop about 54 stops, about $1,000 at 0.01 lot). Your choice (9 Dec). Stop for the day after a loss.</small>';
+  const dw=typeof dpWin==='function'?dpWin():null,on=!!dw&&!dstop;el.style.border=on?'2px solid #d4af37':'';el.style.padding=on?'12px 14px':'';el.style.borderRadius=on?'12px':'';
+  if(on)try{dpPop(dw)}catch(e){}}
+// 10 Dec: popup + beep once a day when the 10:00 Saudi Daily trade window opens (page open), same card as the trade popup
+function dpPop(w){const k='DP|'+today();if(!w||w.e==null||ls.get('gdp-dppop')===k||!$('gopop'))return;const S=w.side===1?'BUY':'SELL';
+  $('goside').textContent=S;$('goside').className='gside '+(S==='BUY'?'buy':'sell');$('goh').textContent='REAL: Daily trade 10:00 Saudi';
+  $('gotxt').innerHTML=`Place it in MT5 now at market (until 10:59 Saudi). ${w.fixed?'':'Stop and target are from the price now: set them from your real fill (stop $'+f2(w.risk)+' away, target 2× that).'} Close by 23:00 Saudi if still open.`;
+  $('gotpl').textContent='Take profit (2R)';$('goent').textContent=(w.fixed?'':'about ')+f2(w.e)+' (market)';$('gosl').textContent=f2(w.sl);$('gotp').textContent=f2(w.tp);$('golot').textContent='0.01 lot';
+  {const g=document.querySelector('#gopop .gnote');if(g)g.textContent='You place the order yourself in MT5 (market order, 0.01 lot). One Daily trade a day; after 10:59 Saudi don\'t enter late. Stop for the day after a loss.'}$('gogo').hidden=true;
+  $('gopop').hidden=false;ls.set('gdp-dppop',k);
+  try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.value=.08;o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+.35)}catch(e){}
+  try{navigator.vibrate&&navigator.vibrate(300)}catch(e){}}
 window.dpScan=dpScan;window.dpAuto=dpAuto;
 // ---------- My real trades (8 Dec: real money from today, Plan 3 only) ----------
 const RK='gdp-real',RX='gdp-maxrisk';let rRes='';
@@ -1376,6 +1400,7 @@ function goPop(){if(!sigKey||Date.now()-sigT>60*60e3||ls.get('gdp-gopop')===sigK
   $('goside').textContent=sigSide;$('goside').className='gside '+(sigSide==='BUY'?'buy':'sell');
   $('goh').textContent=/^P\|/.test(sigKey)?'Practice trade (demo)':'Plan 1 signal (info only)';$('gotxt').innerHTML=/^P\|/.test(sigKey)?`A practice setup fired on the 15m chart at ${ksaT(sigT)} Saudi. Take it on your demo account, then log it in the journal.`:`Plan 1 setup at ${ksaT(sigT)} Saudi. Information only: real money follows Plan 3.${sigGr}`;
   try{ticket()}catch(e){}$('gotpl').textContent=$('tTpl').textContent;$('goent').textContent=$('ent').value;$('gosl').textContent=$('tSl').textContent;$('gotp').textContent=$('tTp').textContent;$('golot').textContent=$('tLots').textContent+' lot';
+  {const g=document.querySelector('#gopop .gnote');if(g)g.textContent='All safety checks pass: not chasing, no news window, no break needed, daily stop not hit, live price fresh. You place the order yourself in MT5. If price has already run far, skip it.'}$('gogo').hidden=false;
   $('gopop').hidden=false;ls.set('gdp-gopop',sigKey);
   try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.value=.08;o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+.35)}catch(e){}
   try{navigator.vibrate&&navigator.vibrate(300)}catch(e){}}
