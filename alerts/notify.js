@@ -16,6 +16,19 @@ async function look(b,practice){const c=await b.newContext();await c.addInitScri
     ent:document.getElementById('ent').value,sl:document.getElementById('tSl').textContent,tp:document.getElementById('tTp').textContent,
     grade:/A-grade/.test(sigGr)?'A-grade':/B-grade/.test(sigGr)?'B-grade':'',
     paper:[...((typeof pAuto!=='undefined'&&Array.isArray(pAuto))?pAuto:[]),...((typeof oAuto!=='undefined'&&Array.isArray(oAuto))?oAuto:[]),...((typeof cAuto!=='undefined'&&Array.isArray(cAuto))?cAuto:[])],ob:(typeof obPend!=='undefined')?obPend:null,cs:(typeof csPend!=='undefined')?csPend:null,csbox:((document.getElementById('cssig')||{}).innerText||'').replace(/\s+/g,' ').trim(),src:(document.getElementById('lsrc')||{}).textContent||'',dp:(typeof dpWin==='function')?dpWin():null,pt:(typeof ptWin==='function')?ptWin():null,day:new Date(Date.now()+3*3600e3).toISOString().slice(0,10)}));
+  // 10 Dec (Anju: every signal the page shows must reach the phone, they decide): chart patterns (1h, same scan as the chart)
+  // and Pattern-trade skips. Labelled INFO / SKIP so real signals stay clear.
+  s.info=await p.evaluate(()=>{const out=[],now=Date.now(),f=x=>(+x).toFixed(2);try{
+    const b=(typeof hBars!=='undefined'?hBars:[]).filter(x=>x.t+3600e3<=now);if(!window.GPat||b.length<60)return out;
+    const S=GPat.scanPage(b),n=b.length-1,A=GPat.atr(b),R=GPat.REAL||{};
+    S.pats.forEach(p=>{const st=(GPat.STATS[p.type]||{}).v,tag=st==='ok'?'tested: held up':st==='mixed'?'tested: weak':'tested: lost or broke even';
+      if(p.res.st==='waiting'&&n-p.born<=2){const w=GPat.plan(p,A,n+1,A[n]);
+        out.push({k:'F|'+p.type+'|'+b[p.last].t,title:`INFO: ${p.name} forming (1h)`,msg:`Not a trade yet. ${w?`${w.side===1?'BUY':'SELL'} only if a 1h candle closes ${w.side===1?'above':'below'} ${f(w.e)}, stop ${f(w.sl)} ($${f(w.risk)} at 0.01 lot), target ${f(w.tp)}.`:'Waits for a close outside its lines.'} ${p.type in R?'If it breaks, the page gives a REAL Pattern trade alert.':'Chart info only, '+tag+'. You decide.'}`})}
+      if(p.res.st==='trade'&&!(p.type in R)&&p.res.j>=n-1){const r=p.res;
+        out.push({k:'B|'+p.type+'|'+b[r.j].t,title:`INFO only: ${p.name} broke ${r.side===1?'up':'down'} (not tested as a real trade)`,msg:`${r.side===1?'BUY':'SELL'} at ${f(r.e)}, stop ${f(r.sl)} ($${f(Math.abs(r.e-r.sl))} at 0.01 lot), target ${f(r.tp)}. Not part of the real plan (${tag}). Look at the page and decide yourself.`})}});
+    const pr=(typeof ptR!=='undefined'&&ptR.tr)||[],l=pr[pr.length-1];
+    if(l&&l.big&&now-l.t<3600e3)out.push({k:'PS|'+l.t,title:`Pattern trade SKIP: stop $${f(l.risk)}`,msg:`${l.name} BUY ${f(l.entry)}, stop ${f(l.sl)}, target ${f(l.tp)}. At 0.01 lot the stop costs about $${f(l.risk)}, over your limit. Skip it unless you raised your limit.`})
+  }catch(e){}return out}).catch(()=>[]);
   await c.close();s.td=/Twelve Data/.test(s.src)&&!/failed/.test(s.src);console.log(practice?'PRACTICE':'REAL',JSON.stringify({...s,src:s.src.slice(0,60)}));return s}
 (async()=>{const b=await chromium.launch();const real=await look(b,false);await b.close();
   if(mode==='test'){await push('Bismillah Gold: alerts are on','Test message. Price now '+real.px+(real.td?' (Twelve Data)':' (gold token)')+'. '+real.csbox.slice(0,160),'default','white_check_mark');return}
@@ -49,6 +62,10 @@ async function look(b,practice){const c=await b.newContext();await c.addInitScri
   const csNew=real.paper.filter(t=>t.pl==='cisd'&&t.res==='open');
   if(csOK&&csNew.length&&st.cs!=='C|'+csNew[0].t){const o=csNew[0];
     await push(`Plan 3 ${o.side} filled at ${o.entry}`,`Your limit should be filled now: ${o.side} at ${o.entry}, stop ${o.sl}, target ${o.tp} (2R). It stays open until stop or target. Check it in MT5.`,'high','bell');st.cs='C|'+o.t}
+  // every other signal the page shows: once each (INFO / SKIP labels), only on fresh data
+  if(!real.stale&&Array.isArray(real.info)){st.info=Array.isArray(st.info)?st.info:[];
+    for(const x of real.info.slice(0,4)){if(st.info.includes(x.k))continue;await push(x.title,x.msg,'default','information_source');st.info.push(x.k)}
+    st.info=st.info.slice(-80)}
   // auto (paper) trades of the normal plan and the Order Block plan: keep every trade the page took today, update results, keep 60 days
   if(real.day&&real.paper.length){st.paper=st.paper||{};const old=st.paper[real.day]||[];
     real.paper.forEach(t=>{const dy=new Date(t.t+3*3600e3).toISOString().slice(0,10),o=st.paper[dy]=st.paper[dy]||(dy===real.day?old:[]);const i=o.findIndex(x=>x.t===t.t&&(x.pl||'')===(t.pl||''));if(i>=0)o[i]=t;else o.push(t)});st.paper[real.day]=st.paper[real.day]||old;
