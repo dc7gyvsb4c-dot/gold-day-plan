@@ -15,7 +15,7 @@ async function look(b,practice){const c=await b.newContext();await c.addInitScri
     nfp:document.getElementById('nfp').checked,box:document.getElementById('lsig').innerText.replace(/\s+/g,' ').trim(),
     ent:document.getElementById('ent').value,sl:document.getElementById('tSl').textContent,tp:document.getElementById('tTp').textContent,
     grade:/A-grade/.test(sigGr)?'A-grade':/B-grade/.test(sigGr)?'B-grade':'',
-    paper:[...((typeof pAuto!=='undefined'&&Array.isArray(pAuto))?pAuto:[]),...((typeof oAuto!=='undefined'&&Array.isArray(oAuto))?oAuto:[]),...((typeof cAuto!=='undefined'&&Array.isArray(cAuto))?cAuto:[])],ob:(typeof obPend!=='undefined')?obPend:null,cs:(typeof csPend!=='undefined')?csPend:null,csbox:((document.getElementById('cssig')||{}).innerText||'').replace(/\s+/g,' ').trim(),src:(document.getElementById('lsrc')||{}).textContent||'',dp:(typeof dpWin==='function')?dpWin():null,day:new Date(Date.now()+3*3600e3).toISOString().slice(0,10)}));
+    paper:[...((typeof pAuto!=='undefined'&&Array.isArray(pAuto))?pAuto:[]),...((typeof oAuto!=='undefined'&&Array.isArray(oAuto))?oAuto:[]),...((typeof cAuto!=='undefined'&&Array.isArray(cAuto))?cAuto:[])],ob:(typeof obPend!=='undefined')?obPend:null,cs:(typeof csPend!=='undefined')?csPend:null,csbox:((document.getElementById('cssig')||{}).innerText||'').replace(/\s+/g,' ').trim(),src:(document.getElementById('lsrc')||{}).textContent||'',dp:(typeof dpWin==='function')?dpWin():null,pt:(typeof ptWin==='function')?ptWin():null,day:new Date(Date.now()+3*3600e3).toISOString().slice(0,10)}));
   await c.close();s.td=/Twelve Data/.test(s.src)&&!/failed/.test(s.src);console.log(practice?'PRACTICE':'REAL',JSON.stringify({...s,src:s.src.slice(0,60)}));return s}
 (async()=>{const b=await chromium.launch();const real=await look(b,false);await b.close();
   if(mode==='test'){await push('Bismillah Gold: alerts are on','Test message. Price now '+real.px+(real.td?' (Twelve Data)':' (gold token)')+'. '+real.csbox.slice(0,160),'default','white_check_mark');return}
@@ -42,6 +42,10 @@ async function look(b,practice){const c=await b.newContext();await c.addInitScri
   const dw=real.dp;
   if(!real.stale&&dw&&dw.e!=null&&st.dp!=='DP|'+real.day){const S=dw.side===1?'BUY':'SELL',f=x=>(+x).toFixed(2);
     await push(`REAL: Daily trade ${S} now (10:00 Saudi)`,`MT5: ${S==='BUY'?'Buy':'Sell'} at market, 0.01 lot. Price about ${f(dw.e)}, stop loss ${f(dw.sl)}, take profit ${f(dw.tp)} (stop $${f(dw.risk)} from your fill, target 2x). Only until 10:59 Saudi; close by 23:00 Saudi.`,'urgent','rotating_light');st.dp='DP|'+real.day}
+  // 10 Dec: Pattern trade (real money, 0.01 lot, BUY): push once per pattern break, during the hour after the 1h candle closed
+  const pw=real.pt;
+  if(!real.stale&&pw&&st.pt!=='PT|'+pw.t){const f=x=>(+x).toFixed(2),until=new Date(pw.t+3600e3+3*3600e3).toISOString().slice(11,16);
+    await push(`REAL: Pattern trade BUY now (${pw.name})`,`MT5: Buy at market, 0.01 lot. Break price ${f(pw.entry)}, stop loss ${f(pw.sl)}, take profit ${f(pw.tp)}. Risk about $${f(pw.risk)}. Only until ${until} Saudi, don't enter late. Close after 48 hours if neither is hit.`,'urgent','rotating_light');st.pt='PT|'+pw.t}
   const csNew=real.paper.filter(t=>t.pl==='cisd'&&t.res==='open');
   if(csOK&&csNew.length&&st.cs!=='C|'+csNew[0].t){const o=csNew[0];
     await push(`Plan 3 ${o.side} filled at ${o.entry}`,`Your limit should be filled now: ${o.side} at ${o.entry}, stop ${o.sl}, target ${o.tp} (2R). It stays open until stop or target. Check it in MT5.`,'high','bell');st.cs='C|'+o.t}

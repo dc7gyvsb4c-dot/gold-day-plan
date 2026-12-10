@@ -103,6 +103,23 @@ function plan(pt,A,j,a){if(pt.trig===-1)return null;const r=ruleOf(pt.type),s=pt
   if(!(risk>0))return null;return{side:s,e,sl,tp:r.tgt==='mm'?e+s*Math.max(pt.ht,risk):e+s*r.tgt*risk,risk}}
 // What the chart page shows: all patterns from the 2 ATR zigzag, flags from the 1.5 ATR one (the sizes they were tested at)
 function scanPage(b){const a=scan(b,{k:2}),f=scan(b,{k:1.5});a.pats=a.pats.filter(p=>!/flag/.test(p.type)).concat(f.pats.filter(p=>/flag/.test(p.type))).sort((x,y)=>x.last-y.last);return a}
-const api={K,STATS,atr,zigzag,detect,play,plan,levels,scan,scanPage,lineAt};
+// 10 Dec 2026 (Anju chose real money): the 3 patterns that held up on 22 years of 1h gold (2003-2026, cost 0.02% of price,
+// stop <= ~$30, one trade at a time, 48h max): Double bottom, Bull flag, Triple bottom = 310 trades, 44% won, +78R, worst drop 13.6R.
+// Entry = close of the 1h candle that breaks the line (market), stop/target = the tested rule, exit after 48 candles if neither hit.
+const REAL={dbot:2,tbot:2,bflag:1.5};
+function realScan(b,now,cap){const H=3600e3,out={tr:[],wait:[]};if(!b||b.length<60)return out;const A=atr(b),N=b.length-1,all=[];
+  for(const k of [2,1.5]){const P=zigzag(b,A,k).piv,seen=new Set();
+    for(let m=4;m<=P.length;m++){const sub=P.slice(Math.max(0,m-7),m);
+      detect(sub,A[sub[sub.length-1].c]).forEach(pt=>{if(REAL[pt.type]!==k||seen.has(pt.key))return;seen.add(pt.key);
+        const r=play(pt,b,A,pt.born,N,ruleOf(pt.type));
+        if(r.st==='trade')all.push({pt,r});else if(r.st==='waiting'&&N-pt.last<=60){const w=plan(pt,A,N+1,A[N]);if(w)out.wait.push({type:pt.type,name:pt.name,e:w.e,sl:w.sl,tp:w.tp,risk:w.risk,big:w.risk>cap})}})}}
+  all.sort((x,y)=>x.r.j-y.r.j);let busy=-1;
+  all.forEach(({pt,r})=>{if(r.j<=busy)return;const t=b[r.j].t+H,big=r.risk>cap;
+    const o={pl:'pat',type:pt.type,name:pt.name,side:'BUY',t,entry:+r.e.toFixed(2),sl:+r.sl.toFixed(2),tp:+r.tp.toFixed(2),risk:r.risk,big,res:'open',r:0};
+    if(!big){let j=r.j+1;for(;j<=Math.min(N,r.j+48);j++){const x=b[j];if(x.l<=r.sl){o.res='loss';o.r=-1;break}if(x.h>=r.tp){o.res='win';o.r=(r.tp-r.e)/r.risk;break}}
+      if(o.res==='open'&&r.j+48<=N){j=r.j+48;o.res='closed';o.r=(b[j].c-r.e)/r.risk}o.end=o.res==='open'?null:b[Math.min(j,N)].t+H;busy=o.res==='open'?N:Math.min(j,N)}
+    out.tr.push(o)});
+  return out}
+const api={K,STATS,REAL,atr,zigzag,detect,play,plan,levels,scan,scanPage,lineAt,realScan};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GPat=api;
 })(typeof window!=='undefined'?window:this);
