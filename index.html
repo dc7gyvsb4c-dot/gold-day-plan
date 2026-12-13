@@ -1309,7 +1309,7 @@ window.dpScan=dpScan;window.dpAuto=dpAuto;
 var ptR={tr:[],wait:[]};
 function ptWin(){const o=(ptR.tr||[]).filter(t=>!t.big).slice(-1)[0],now=Date.now();if(!o||o.res!=='open'||now>=o.t+3600e3)return null;return o}
 window.ptWin=ptWin;
-function patAuto(done,now){const el=$('ptsig');if(!el)return;if(!window.GPat){setTimeout(()=>patAuto(done,now),1500);return}
+function patAuto(done,now){window.hBars=done;/* 13 Dec: phone alerts read the closed 1h candles here (chart pattern INFO pushes) */const el=$('ptsig');if(!el)return;if(!window.GPat){setTimeout(()=>patAuto(done,now),1500);return}
   const cap=typeof rCap==='function'?rCap():30;try{ptR=GPat.realScan(done,now,cap)}catch(e){ptR={tr:[],wait:[]}}
   const L='<b>Pattern trade · real money, 0.01 lot (BUY only):</b> ',dstop=typeof rDayNote==='function'&&rDayNote()!=='',
     last=(ptR.tr||[]).slice(-1)[0],w=ptWin(),cd=typeof csDay==='function'?csDay:ksaT;let h='';
