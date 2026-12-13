@@ -14,7 +14,12 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.11"}
       - run: pip install yfinance pandas numpy
-      - run: PYTHONPATH=research python research/${{ inputs.script }} ${{ inputs.mode }}
+      - name: run the backtest
+        env: {SCRIPT: "${{ inputs.script }}", MODE: "${{ inputs.mode }}"}
+        run: |
+          case "$SCRIPT" in *[!A-Za-z0-9_.-]*|.*) echo "bad script name"; exit 1;; esac
+          case "$MODE" in *[!A-Za-z0-9_.-]*) echo "bad mode"; exit 1;; esac
+          PYTHONPATH=research python "research/$SCRIPT" $MODE
       - name: save result on a separate branch (not the page)
         run: |
           cp research/result.json /tmp/result.json
