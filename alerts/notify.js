@@ -3,7 +3,7 @@
 // Plan 1 and Plan 2 pushes stay as low-priority info. With the TD_KEY secret, the first check after each hour close uses
 // Twelve Data XAU/USD (same data as Anju's phone) and only those checks decide Plan 3 pushes; other checks use the free gold token feed.
 const {chromium}=require('playwright');const fs=require('fs');
-const TOPIC='gdp-gold-6b4c233034c8',PAGE='https://dc7gyvsb4c-dot.github.io/gold-day-plan/',mode=process.argv[2]||'';
+const TOPIC=(process.env.NTFY_TOPIC||'gdp-gold-6b4c233034c8').trim(),PAGE='https://dc7gyvsb4c-dot.github.io/gold-day-plan/',mode=process.argv[2]||'';
 async function push(title,msg,prio,tags){const r=await fetch('https://ntfy.sh/'+TOPIC,{method:'POST',body:msg,headers:{Title:title,Priority:prio,Tags:tags,Click:PAGE}});console.log('ntfy',r.status)}
 const TDK=(process.env.TD_KEY||'').trim(),useTD=!!TDK&&(new Date().getUTCMinutes()<10||mode==='test');
 async function look(b,practice){const c=await b.newContext();await c.addInitScript(v=>{try{localStorage.setItem('gdp-practice',v)}catch(e){}},practice?'true':'false');

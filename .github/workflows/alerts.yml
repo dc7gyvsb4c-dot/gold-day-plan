@@ -20,7 +20,7 @@ jobs:
       - run: npm i --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
       - run: python3 -m http.server 8000 >/dev/null 2>&1 &
       - name: watch the page and send alerts
-        env: {TD_KEY: "${{ secrets.TD_KEY }}"}
+        env: {TD_KEY: "${{ secrets.TD_KEY }}", NTFY_TOPIC: "${{ secrets.NTFY_TOPIC }}"}
         run: |
           git config user.name alert-bot && git config user.email alert-bot@users.noreply.github.com
           mkdir -p state; git fetch -q origin alert-state 2>/dev/null && git show origin/alert-state:last.txt > state/last.txt 2>/dev/null || true
