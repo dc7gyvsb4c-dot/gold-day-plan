@@ -9,6 +9,9 @@ async function push(title,msg,prio,tags){let f=[];try{f=JSON.parse(fs.readFileSy
   f.push({at:new Date().toISOString(),title,msg,prio});fs.mkdirSync('state',{recursive:true});fs.writeFileSync('state/feed.json',JSON.stringify(f.slice(-200)));
   try{const r=await fetch('https://ntfy.sh/'+TOPIC,{method:'POST',body:msg,headers:{Title:title,Priority:prio,Tags:tags,Click:PAGE}});console.log('ntfy',r.status)}catch(e){console.log('ntfy failed',e.message)}}
 const TDK=(process.env.TD_KEY||'').trim(),useTD=!!TDK&&(new Date().getUTCMinutes()<10||mode==='test');
+// 13 Dec (Anju: alerts as Claude app notifications, own tone): every push is also kept in state/feed.json (last 50).
+// An hourly Claude scheduled task reads it from the alert-state branch and sends the new REAL / Plan 3 ones as Claude notifications.
+const feed=[],_push=push;push=async(t,m,p,g)=>{feed.push({at:new Date().toISOString(),title:t,msg:m,prio:p});return _push(t,m,p,g)};
 async function look(b,practice){const c=await b.newContext();await c.addInitScript(v=>{try{localStorage.setItem('gdp-practice',v)}catch(e){}},practice?'true':'false');
   if(useTD)await c.addInitScript(k=>{try{localStorage.setItem('gdp-tdkey',JSON.stringify(k))}catch(e){}},TDK);
   const p=await c.newPage();await p.goto('http://localhost:8000/index.html');
@@ -78,6 +81,8 @@ async function look(b,practice){const c=await b.newContext();await c.addInitScri
     Object.keys(st.paper).sort().slice(0,-60).forEach(k=>delete st.paper[k])}
   st.hb={at:new Date().toISOString(),px:real.px,real:real.box.slice(0,160)};
   fs.mkdirSync('state',{recursive:true});fs.writeFileSync('state/last.txt',JSON.stringify(st));
+  if(feed.length){let fd=[];try{fd=JSON.parse(fs.readFileSync('state/feed.json','utf8'))}catch(e){}if(!Array.isArray(fd))fd=[];
+    fs.writeFileSync('state/feed.json',JSON.stringify(fd.concat(feed).slice(-50)))}
   // one spoken sentence for the iPhone 'Hey Bond' shortcut (Get Contents of URL -> Speak Text)
   const hm=new Date(Date.now()+3*3600e3).toISOString().slice(11,16),pt=(st.paper&&st.paper[real.day])||[],tr=pt.filter(t=>t.pl==='1h');
   fs.writeFileSync('state/say.txt',`Forex trade status at ${hm} Saudi time. Gold is ${real.px}. ${real.csbox.replace(/\s+/g,' ').slice(0,260)} Auto trades today: ${tr.length?tr.map(t=>`${t.side} at ${t.entry}, ${t.res==='open'?'still open':t.res==='win'?'won':t.res==='loss'?'stopped out':'closed'}`).join('; '):'none'}.`)})();
