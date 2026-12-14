@@ -4,7 +4,10 @@
 // Twelve Data XAU/USD (same data as Anju's phone) and only those checks decide Plan 3 pushes; other checks use the free gold token feed.
 const {chromium}=require('playwright');const fs=require('fs');
 const TOPIC='gdp-gold-6b4c233034c8',PAGE='https://dc7gyvsb4c-dot.github.io/gold-day-plan/',mode=process.argv[2]||'';
-async function push(title,msg,prio,tags){const r=await fetch('https://ntfy.sh/'+TOPIC,{method:'POST',body:msg,headers:{Title:title,Priority:prio,Tags:tags,Click:PAGE}});console.log('ntfy',r.status)}
+// 14 Dec: every push is also written to state/feed.json (alert-state branch); Anju's Claude notification tasks read it.
+async function push(title,msg,prio,tags){let f=[];try{f=JSON.parse(fs.readFileSync('state/feed.json','utf8'))}catch(e){}if(!Array.isArray(f))f=[];
+  f.push({at:new Date().toISOString(),title,msg,prio});fs.mkdirSync('state',{recursive:true});fs.writeFileSync('state/feed.json',JSON.stringify(f.slice(-200)));
+  try{const r=await fetch('https://ntfy.sh/'+TOPIC,{method:'POST',body:msg,headers:{Title:title,Priority:prio,Tags:tags,Click:PAGE}});console.log('ntfy',r.status)}catch(e){console.log('ntfy failed',e.message)}}
 const TDK=(process.env.TD_KEY||'').trim(),useTD=!!TDK&&(new Date().getUTCMinutes()<10||mode==='test');
 async function look(b,practice){const c=await b.newContext();await c.addInitScript(v=>{try{localStorage.setItem('gdp-practice',v)}catch(e){}},practice?'true':'false');
   if(useTD)await c.addInitScript(k=>{try{localStorage.setItem('gdp-tdkey',JSON.stringify(k))}catch(e){}},TDK);

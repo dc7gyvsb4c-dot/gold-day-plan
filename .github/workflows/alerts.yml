@@ -24,6 +24,7 @@ jobs:
         run: |
           git config user.name alert-bot && git config user.email alert-bot@users.noreply.github.com
           mkdir -p state; git fetch -q origin alert-state 2>/dev/null && git show origin/alert-state:last.txt > state/last.txt 2>/dev/null || true
+          git show origin/alert-state:feed.json > state/feed.json 2>/dev/null || rm -f state/feed.json
           if [ "${{ inputs.mode }}" = "test" ]; then node alerts/notify.js test; exit 0; fi
           end=$(( $(date +%s) + 330*60 ))
           while [ $(date +%s) -lt $end ]; do
@@ -35,10 +36,12 @@ jobs:
               cp state/last.txt /tmp/before.txt 2>/dev/null || : > /tmp/before.txt
               timeout 170 node alerts/notify.js || echo "check failed, retry next round"
               if ! cmp -s state/last.txt /tmp/before.txt; then
-                ( cd /tmp && rm -rf st && mkdir st && cd st && git init -q && cp $GITHUB_WORKSPACE/state/last.txt last.txt && (cp $GITHUB_WORKSPACE/state/say.txt say.txt 2>/dev/null || true) && git add -A && git -c user.name=alert-bot -c user.email=alert-bot@users.noreply.github.com commit -qm "last alert" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:alert-state ) || true
+                ( cd /tmp && rm -rf st && mkdir st && cd st && git init -q && cp $GITHUB_WORKSPACE/state/last.txt last.txt && (cp $GITHUB_WORKSPACE/state/say.txt say.txt 2>/dev/null || true) && (cp $GITHUB_WORKSPACE/state/feed.json feed.json 2>/dev/null || true) && git add -A && git -c user.name=alert-bot -c user.email=alert-bot@users.noreply.github.com commit -qm "last alert" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:alert-state ) || true
               fi
             fi
-            sleep 300
+            # 14 Dec: the Daily trade opens at 07:00 UTC (10:00 Saudi): never sleep past it, check at 07:00:20 sharp
+            nxt=$(( $(date +%s) + 300 )); t7=$(date -u -d "$(date -u +%F) 07:00:20" +%s)
+            if [ $(date +%s) -lt $t7 ] && [ $nxt -gt $t7 ]; then sleep $(( t7 - $(date +%s) )); else sleep 300; fi
           done
       - name: start the next run
         if: always() && inputs.mode != 'test'
