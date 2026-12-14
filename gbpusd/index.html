@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bismillah GBP/USD · Demo</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="icon" href="../icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="GBP/USD Demo">
+<meta name="theme-color" content="#0a0c11">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Same look as the Bismillah Gold page (its stylesheet is copied in below by the build step). */
+/* VOICE work: a trader's daily rule card for gold, shown to a friend too
+   IDEA a bullion desk's day sheet: clock, rules, ticket, log
+   PICTURE a 24h Saudi-time session band with the live "now" marker and entry window
+   COLOUR white / near-black, bullion gold leads, green buy, red sell
+   TYPE Sofia Sans Condensed 800 + Instrument Sans
+   LAYOUT laptop: title + status over full-width session band, then plan builder | ticket, rules, journal; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0c11);--ink:light-dark(#17140c,#f3ecda);--mut:light-dark(#6b6352,#b3a98f);--line:light-dark(#e8e0cc,#262a33);--zone:light-dark(#fbf5e4,#141821);--gold:light-dark(#a87400,#e6b740);--goldf:light-dark(#f3d47a,#6e5413);--buy:light-dark(#0f7a50,#3fd49a);--sell:light-dark(#c42a2a,#ff7a7a);--on:light-dark(#17140c,#13110b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font:800 clamp(40px,6vw,64px)/1 "Sofia Sans Condensed",sans-serif;letter-spacing:-.02em;margin:0}
+h2{font:800 28px/1.1 "Sofia Sans Condensed",sans-serif;margin:0 0 12px}
+h3{font-size:17px;margin:0 0 6px}
+.lede{color:var(--mut);margin:8px 0 0;max-width:60ch}
+.top{display:flex;flex-wrap:wrap;gap:16px 32px;justify-content:space-between;align-items:end}
+.clock{text-align:right}
+.clock b{font:800 44px/1 "Sofia Sans Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.clock span{display:block;color:var(--mut);font-size:14px}
+.status{display:inline-block;margin-top:6px;padding:6px 12px;border-radius:999px;font-weight:600;font-size:15px;background:var(--zone);border:1px solid var(--line)}
+.status.go{background:var(--gold);color:#fff;border-color:var(--gold)}
+.status.stop{background:var(--sell);color:#fff;border-color:var(--sell)}
+.sess{position:relative;height:118px;margin-top:22px}
+.sess svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px "Instrument Sans",sans-serif;fill:var(--mut);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border-radius:8px;font:600 15px "Instrument Sans",sans-serif;text-decoration:none;border:1px solid var(--gold);background:var(--gold);color:#fff;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--gold)}
+.btn:hover{filter:brightness(1.07)}
+.grid2{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:880px){.grid2{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)}}
+.panel{border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--bg)}
+.fill{background:var(--zone);border-color:transparent}
+label{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}
+input,select{font:16px "Instrument Sans",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;min-height:44px;font-variant-numeric:tabular-nums}
+input:focus,select:focus,.btn:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-bottom:12px}
+.verdict{display:grid;gap:8px;margin-top:6px}
+.ptabs[hidden]{display:none!important}.ptabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:14px;padding:4px;border:1px solid var(--line);border-radius:14px;background:rgba(0,0,0,.25)}
+.ptabs button{appearance:none;border:0;border-radius:10px;background:transparent;color:var(--muted,#a9a29a);font:700 14px/1.2 inherit;padding:9px 8px;cursor:pointer;text-align:center}
+.ptabs button small{display:block;font-weight:500;font-size:11px;opacity:.8;margin-top:2px}
+.ptabs button[aria-selected="true"]{background:linear-gradient(180deg,rgba(212,175,55,.28),rgba(212,175,55,.12));color:var(--gold);box-shadow:inset 0 0 0 1px rgba(212,175,55,.45)}
+.ptabs button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#obsig.verdict{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.22);font-size:15px;color:var(--ink)}
+.v{display:flex;gap:10px;align-items:baseline;padding:10px 12px;border-radius:8px;background:var(--zone)}
+.v b{min-width:5.5em;white-space:nowrap}
+.v.buy b{color:var(--buy)}.v.sell b{color:var(--sell)}.v.no b{color:var(--mut)}
+.ticket{font-variant-numeric:tabular-nums}
+.ticket .side{font:800 40px/1 "Sofia Sans Condensed",sans-serif}
+.ticket dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:14px 0 0}
+.ticket dt{color:var(--mut)}
+.ticket dd{margin:0;font-weight:600;text-align:right;white-space:nowrap}
+.ticket .lots{font:800 34px/1 "Sofia Sans Condensed",sans-serif;color:var(--gold)}
+.sum{font-size:14px;color:var(--mut);margin:12px 0 0}
+.warn{color:var(--sell);font-size:14px;font-weight:600}
+.rules{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.rules ol{margin:0;padding-left:20px}
+.rules li{margin-bottom:4px}
+.stats{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));margin-bottom:16px}
+.st{background:var(--zone);border-radius:8px;padding:10px 12px}
+.st span{display:block;font-size:13px;color:var(--mut)}
+.st b{font:800 26px/1.1 "Sofia Sans Condensed",sans-serif;white-space:nowrap}
+.pos{color:var(--buy)}.neg{color:var(--sell)}
+.honest{border-left:4px solid var(--gold);padding:4px 0 4px 14px;margin:0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;border-bottom:1px solid var(--line);padding:8px 6px;white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:8px 6px;font-variant-numeric:tabular-nums}
+td.n{text-align:right;white-space:nowrap}
+.x{border:0;background:none;color:var(--mut);cursor:pointer;min-height:36px;font:14px "Instrument Sans"}
+.empty{padding:20px;text-align:center;color:var(--mut);background:var(--zone);border-radius:8px}
+.note{font-size:14px;color:var(--mut)}
+.err{color:var(--sell);font-size:14px}
+[hidden]{display:none!important}
+.chartw{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:10px 10px 4px}
+.lvl{display:grid;gap:8px;margin-top:10px}.lv{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;padding:10px 12px;border-radius:8px;background:var(--zone);font-size:15px}
+#cstat{margin:0 0 8px;padding:9px 12px;border-radius:12px;font:600 14px/1.35 "Instrument Sans",system-ui,sans-serif;color:#fff;border:1px solid rgba(255,255,255,.12)}#cstat small{display:block;font-weight:500;font-size:12px;opacity:.85;margin-top:2px}#cstat.wait{background:rgba(230,180,60,.16);border-color:rgba(230,180,60,.5)}#cstat.no{background:rgba(255,255,255,.06)}#cstat.stop{background:rgba(235,87,87,.16);border-color:rgba(235,87,87,.6)}#cstat.buy{background:#0f8f7c}#cstat.sell{background:#a3243b}
+#obtag{position:absolute;z-index:3;pointer-events:none;padding:5px 9px;border-radius:7px;font:600 12px/1.35 "Instrument Sans",system-ui,sans-serif;color:#fff;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.45)}#obtag small{display:block;font-weight:500;opacity:.85;font-size:10.5px}
+.tvq{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:6px 10px 8px;background:rgba(127,127,127,.05)}
+#tvq{min-height:0}.tvqf{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.linkb{border:0;background:none;color:var(--gold);font:600 14px "Instrument Sans",system-ui,sans-serif;cursor:pointer;padding:6px 0}
+.livedot{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--buy)}.livedot::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--buy);animation:lp 1.6s infinite}
+@keyframes lp{50%{opacity:.25}}@media (prefers-reduced-motion:reduce){.livedot::before{animation:none}}
+.tvw{padding:12px}.tvhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.tvhead b{font-size:15px}.tvhead .note{display:block;margin-top:2px}
+.tfb{display:flex;gap:4px;background:rgba(127,127,127,.12);border-radius:999px;padding:3px}
+.tfb button{border:0;background:none;color:inherit;font:600 13px/1 system-ui,sans-serif;padding:7px 11px;border-radius:999px;cursor:pointer;min-width:38px}
+.tfb button[aria-pressed=true]{background:linear-gradient(180deg,#f0c75a,#c9971f);color:#1b1406}
+.tvfoot{display:flex;justify-content:flex-end;margin-top:6px}.tvfoot a{font-size:13px}
+#chart{display:block;width:100%;height:clamp(300px,58vh,560px)}#lwc{width:100%;height:clamp(340px,62vh,640px);border-radius:10px;overflow:hidden;touch-action:none}.cptools{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 8px}#patinfo ul{margin:4px 0 6px;padding-left:18px}#patinfo li{margin:4px 0}#patinfo:empty{display:none}
+.cptab{position:fixed;right:0;top:46%;z-index:900;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 7px;border:0;border-radius:12px 0 0 12px;background:linear-gradient(180deg,#f0c75a,#c9971f);color:#1b1406;font:700 12px "Instrument Sans",system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.35);cursor:pointer}
+.cptab span{writing-mode:vertical-rl;transform:rotate(180deg);letter-spacing:.06em}
+html.gone .cptab{display:none}
+.cpanel{position:fixed;inset:0;z-index:1000;perspective:1600px;background:rgba(0,0,0,.45)}
+.cpanel[hidden]{display:none}
+.cpage{position:absolute;inset:0;overflow:auto;background:var(--bg);color:var(--ink);padding:14px 14px 24px;transform-origin:0 50%;transform:rotateY(-92deg);transition:transform .55s cubic-bezier(.2,.8,.2,1),box-shadow .55s;box-shadow:-30px 0 60px rgba(0,0,0,.5)}
+.cpanel.open .cpage{transform:none;box-shadow:0 0 0 rgba(0,0,0,0)}
+@media (prefers-reduced-motion:reduce){.cpage{transition:none}}
+@media (min-width:900px){.cpage{left:auto;width:min(860px,92vw);border-left:1px solid var(--line)}}
+.cphead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.cphead h2{margin:0;font-size:19px}
+.cpx{border:1px solid var(--line);background:none;color:var(--ink);border-radius:999px;width:40px;height:40px;font-size:18px;cursor:pointer}
+.cpinfo{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 8px;font-size:14px}.pmap{flex-basis:100%;border:1px solid var(--line);border-radius:10px;padding:8px 10px}.pmap ul{margin:4px 0 0;padding-left:18px}.pmap li{margin:2px 0}
+.cpbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+#tvbox2{flex:1;min-height:0;height:auto}
+.cpanel.tvmode .cpage{background:#131722;color:#d1d4dc;padding:0;display:flex;flex-direction:column;overflow:hidden;height:100%;height:100dvh}
+.cpanel.tvmode .cphead{padding:8px 12px;margin:0;border-bottom:1px solid #2a2e39;background:#131722}
+.cpanel.tvmode .cphead h2{font:600 15px -apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,system-ui,sans-serif;color:#d1d4dc}
+.cpanel.tvmode #cpseg{background:#1e222d}.cpanel.tvmode #cpseg button{color:#b2b5be;font-family:-apple-system,BlinkMacSystemFont,Roboto,system-ui,sans-serif}
+.cpanel.tvmode #cpseg button[aria-pressed=true]{background:#2962ff;color:#fff}
+.cpanel.tvmode .cpx{border-color:#2a2e39;color:#d1d4dc;width:36px;height:36px}
+.cpanel.tvmode #cptv{flex:1;display:flex;flex-direction:column;min-height:0}
+#cptv[hidden]{display:none!important}
+.tvbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 12px;border-bottom:1px solid #2a2e39;background:#131722;flex-wrap:wrap}
+.tvsym{font:700 14px -apple-system,BlinkMacSystemFont,Roboto,system-ui,sans-serif;color:#d1d4dc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.tvsym span{color:#787b86;font-weight:400}
+.tvtf{display:flex;gap:2px}.tvtf button{border:0;background:none;color:#b2b5be;font:600 13px -apple-system,BlinkMacSystemFont,Roboto,system-ui,sans-serif;padding:6px 9px;border-radius:4px;cursor:pointer}
+.tvtf button:hover{background:#2a2e39}.tvtf button[aria-pressed=true]{background:#2a2e39;color:#2962ff}
+#chart text{font:12px "Instrument Sans",system-ui,sans-serif;fill:var(--mut)}
+.gopop{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.6)}
+.gopop[hidden]{display:none}
+.realnote{margin:14px 0 0;padding:10px 12px;border-radius:12px;border:1px solid rgba(212,175,55,.45);background:rgba(212,175,55,.10);font-size:14px;line-height:1.45}
+.realnote a{color:var(--gold)}
+.wl{display:flex;gap:8px}.wl button{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:inherit;font:700 16px/1 inherit;cursor:pointer}
+.wl button[data-r="win"][aria-pressed="true"]{background:rgba(46,160,67,.28);border-color:var(--buy);color:var(--buy)}
+.wl button[data-r="loss"][aria-pressed="true"]{background:rgba(220,60,60,.25);border-color:var(--sell);color:var(--sell)}
+.wl button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.rdel{appearance:none;border:1px solid var(--line);background:transparent;color:var(--mut);border-radius:8px;padding:4px 10px;cursor:pointer;min-height:32px}
+.rdel[data-arm]{color:var(--sell);border-color:var(--sell)}
+.gocard{width:100%;max-width:380px;border-radius:18px;padding:20px;background:linear-gradient(160deg,rgba(28,24,14,.96),rgba(10,10,12,.97));border:1px solid #e6b740;box-shadow:0 0 0 1px rgba(230,183,64,.25),0 18px 50px rgba(0,0,0,.6);color:#f3ecda;font:15px/1.45 "Instrument Sans",system-ui,sans-serif;animation:gopin .25s ease-out}
+@keyframes gopin{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
+.gocard h3{margin:0 0 4px;font-size:22px;color:#e6b740}
+.gocard .gside{display:inline-block;padding:3px 12px;border-radius:999px;font-weight:700;margin:6px 0 10px}
+.gocard .gside.buy{background:#3fd49a;color:#06140d}.gocard .gside.sell{background:#ff7a7a;color:#1a0606}
+.gocard dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 10px;font-variant-numeric:tabular-nums}
+.gocard dt{color:#b3a98f}.gocard dd{margin:0;font-weight:600;text-align:right}
+.gocard .gnote{font-size:13px;color:#b3a98f;margin:0 0 14px}
+.gocard .gbtn{display:flex;gap:10px}.gocard .gbtn button{flex:1}
+#gone{display:none}html.gone #gone{display:flex;position:fixed;inset:0;z-index:99999;background:#000;color:#777;align-items:center;justify-content:center;text-align:center;font:16px/1.5 system-ui,sans-serif;padding:24px}
+html.gone body>*:not(#gone){display:none!important}html.gone body::before,html.gone body::after{display:none}
+html.guest #jsec,html.guest #viewgo,html.guest .owner-only{display:none!important}
+.mtf{margin-top:12px}.mtf .tfs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.mtf .tf{border:1px solid var(--line);border-radius:8px;padding:4px 9px;font-size:14px}
+.mtf .tf.b{border-color:var(--buy);color:var(--buy)}.mtf .tf.s{border-color:var(--sell);color:var(--sell)}
+.why{margin:6px 0 0 18px;padding:0}#lrev b,#lrev summary{white-space:normal;overflow-wrap:anywhere}.why li{margin:3px 0}
+.al{border:1px solid var(--sell);border-left-width:4px;border-radius:10px;padding:12px 14px;margin:12px 0;font-size:15px;line-height:1.45}
+.al.ok{border-color:var(--buy)}.al.mid{border-color:#e0b341}
+.al b{display:block;margin-bottom:2px}.al .btn{margin-top:8px;min-height:40px}
+@media(max-width:600px){.clock{text-align:left}.clock span.thm{margin-left:0}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mut);font-size:13px}}
+
+/* ===== theme: samurai backdrop, glass panels, gold buttons (light + dark) ===== */
+html{background:var(--bg);scroll-behavior:smooth}
+body{background:transparent!important;position:relative;isolation:isolate}
+body::before,body::after{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none}
+body::before{background:url(../bg.jpg) center 20%/cover no-repeat;filter:saturate(.9)}
+body::after{z-index:-1;background:linear-gradient(180deg,rgba(250,246,236,.72) 0%,rgba(250,246,236,.84) 40%,rgba(250,246,236,.93) 100%)}
+.panel{background:rgba(255,252,244,.80);border-color:rgba(168,116,0,.20);box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 18px 40px -22px rgba(60,40,0,.35);-webkit-backdrop-filter:blur(12px) saturate(1.1);backdrop-filter:blur(12px) saturate(1.1);transition:box-shadow .3s,border-color .3s}
+.st,.v{background:rgba(251,245,228,.85);border:1px solid rgba(168,116,0,.10)}
+.chartw{background:rgba(255,255,255,.7)}
+h1{background:linear-gradient(180deg,#6b4a00,#b8871c 70%,#d9a935);-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn{background:linear-gradient(180deg,#f6dc8f 0%,#dcae45 45%,#b8871c 100%);border:1px solid #a87a16;color:#1b1406;border-radius:10px;letter-spacing:.01em;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -1px 0 rgba(0,0,0,.12),0 8px 22px -12px rgba(184,135,28,.8);transition:transform .15s ease,box-shadow .25s ease,filter .25s ease,background-color .25s ease}
+.btn:hover{transform:translateY(-1px);filter:brightness(1.06);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 12px 26px -12px rgba(184,135,28,.9)}
+.btn:active{transform:translateY(0);filter:brightness(.97)}
+.btn:focus-visible{outline:2px solid #d9a935;outline-offset:2px}
+.btn.ghost{background:rgba(212,165,55,.08);color:#8a6200;border-color:rgba(184,135,28,.55);box-shadow:none}
+.btn.ghost:hover{background:rgba(212,165,55,.18)}
+input,select{transition:border-color .2s,box-shadow .2s}
+input:focus,select:focus{outline:none;border-color:#c9971f;box-shadow:0 0 0 3px rgba(212,165,55,.22)}
+#lpx{transition:color .35s ease}
+.panel{animation:rise .5s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.panel{animation:none}.btn{transition:none}html{scroll-behavior:auto}}
+.clock span.thm{display:flex;width:max-content;margin-left:auto;border:1px solid rgba(184,135,28,.5);border-radius:999px;padding:3px;gap:2px;margin-top:8px;background:rgba(212,165,55,.06)}
+@media(max-width:600px){.clock span.thm{margin-left:0}}
+.thm button{border:0;background:none;color:var(--mut);font:600 13px "Instrument Sans",sans-serif;padding:6px 12px;border-radius:999px;cursor:pointer;min-height:32px;transition:background .2s,color .2s}
+.thm button[aria-pressed=true]{background:linear-gradient(180deg,#f0c75a,#c9971f);color:#1b1406}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) body::before{filter:grayscale(.25) brightness(.5) contrast(1.05)}:root:not([data-theme=light]) body::after{background:radial-gradient(900px 480px at 80% -10%,rgba(230,183,64,.14),transparent 60%),linear-gradient(180deg,rgba(8,9,13,.70) 0%,rgba(8,9,13,.84) 45%,rgba(8,9,13,.94) 100%)}:root:not([data-theme=light]) .panel{background:rgba(16,19,26,.78);border-color:rgba(230,183,64,.18);box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 18px 40px -18px rgba(0,0,0,.85)}:root:not([data-theme=light]) .st,:root:not([data-theme=light]) .v{background:rgba(22,26,35,.85);border-color:rgba(255,255,255,.06)}:root:not([data-theme=light]) input,:root:not([data-theme=light]) select{background:rgba(9,11,16,.9);border-color:#2a2f3b}:root:not([data-theme=light]) .chartw{background:rgba(7,9,13,.9);border-color:#20242e}:root:not([data-theme=light]) h1{background-image:linear-gradient(180deg,#fff6dc,#e6b740 70%,#c9971f)}:root:not([data-theme=light]) .btn.ghost{color:#e6b740;background:rgba(230,183,64,.07)}:root:not([data-theme=light]) .btn.ghost:hover{background:rgba(230,183,64,.16)}}
+:root[data-theme=dark] body::before{filter:grayscale(.25) brightness(.5) contrast(1.05)}:root[data-theme=dark] body::after{background:radial-gradient(900px 480px at 80% -10%,rgba(230,183,64,.14),transparent 60%),linear-gradient(180deg,rgba(8,9,13,.70) 0%,rgba(8,9,13,.84) 45%,rgba(8,9,13,.94) 100%)}:root[data-theme=dark] .panel{background:rgba(16,19,26,.78);border-color:rgba(230,183,64,.18);box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 18px 40px -18px rgba(0,0,0,.85)}:root[data-theme=dark] .st,:root[data-theme=dark] .v{background:rgba(22,26,35,.85);border-color:rgba(255,255,255,.06)}:root[data-theme=dark] input,:root[data-theme=dark] select{background:rgba(9,11,16,.9);border-color:#2a2f3b}:root[data-theme=dark] .chartw{background:rgba(7,9,13,.9);border-color:#20242e}:root[data-theme=dark] h1{background-image:linear-gradient(180deg,#fff6dc,#e6b740 70%,#c9971f)}:root[data-theme=dark] .btn.ghost{color:#e6b740;background:rgba(230,183,64,.07)}:root[data-theme=dark] .btn.ghost:hover{background:rgba(230,183,64,.16)}
+
+/* ===== Obsidian black & gold look ===== */
+:root{--gold:light-dark(#a87400,#e9b949)}
+h1{font:700 clamp(40px,7vw,64px)/1.05 "Playfair Display",Georgia,"Times New Roman",serif;letter-spacing:-.01em}
+h1::after{content:" ♛";font-size:.5em;vertical-align:.45em;-webkit-text-fill-color:#e9b949;color:#e9b949}
+.lede b.x{color:var(--gold)}
+.clock{display:grid;grid-template-columns:max-content 1fr;column-gap:16px;align-items:center;text-align:left}
+.clock b{font:800 64px/1 "Sofia Sans Condensed",sans-serif;padding-right:16px;border-right:1px solid rgba(233,185,73,.25)}
+.clock #local{grid-column:2;font-size:15px}
+.clock .status{grid-column:1/-1;justify-self:start;margin-top:14px}
+.clock span.thm{grid-column:1/-1;margin-left:0!important;margin-top:14px}
+.status{background:rgba(233,185,73,.06);border-color:rgba(233,185,73,.35)}
+#lpx{font:800 46px/1.05 "Sofia Sans Condensed",sans-serif!important;letter-spacing:-.01em}
+#livep .top>div>.note:first-child::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#2fd47f;margin-right:8px;box-shadow:0 0 10px #2fd47f;vertical-align:1px}
+#livep{position:relative;overflow:hidden}
+#spark{position:absolute;top:12px;right:14px;width:42%;max-width:240px;height:40px;pointer-events:none;opacity:.85}
+.mtf .tf{border-radius:10px;padding:6px 12px;font-weight:600}
+.mtf .tf.b{background:rgba(47,212,127,.08)}.mtf .tf.s{background:rgba(255,90,90,.08)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#07070a;--zone:#121216;--line:#26231c}
+ :root:not([data-theme=light]) h1{background:linear-gradient(180deg,#fbeab0,#e9b949 55%,#b9861f);-webkit-background-clip:text;background-clip:text;color:transparent}
+ :root:not([data-theme=light]) .clock b{background:linear-gradient(180deg,#fbeab0,#d9a935);-webkit-background-clip:text;background-clip:text;color:transparent}
+ :root:not([data-theme=light]) .panel{background:linear-gradient(180deg,rgba(24,23,22,.88),rgba(9,9,11,.92));border:1px solid rgba(233,185,73,.16);border-radius:18px;box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 24px 50px -24px rgba(0,0,0,.9),0 0 0 1px rgba(0,0,0,.4)}}
+:root[data-theme=dark]{--bg:#07070a;--zone:#121216;--line:#26231c}
+:root[data-theme=dark] h1{background:linear-gradient(180deg,#fbeab0,#e9b949 55%,#b9861f);-webkit-background-clip:text;background-clip:text;color:transparent}
+:root[data-theme=dark] .clock b{background:linear-gradient(180deg,#fbeab0,#d9a935);-webkit-background-clip:text;background-clip:text;color:transparent}
+:root[data-theme=dark] .panel{background:linear-gradient(180deg,rgba(24,23,22,.88),rgba(9,9,11,.92));border:1px solid rgba(233,185,73,.16);border-radius:18px;box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 24px 50px -24px rgba(0,0,0,.9)}
+
+/* ===== liquid glass buttons (black & gold) ===== */
+.status{display:inline-flex!important;align-items:center;gap:12px;padding:12px 18px!important;border-radius:999px!important;font:600 16px "Instrument Sans",system-ui,sans-serif!important;color:var(--ink)!important;
+ background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.04) 48%,rgba(255,255,255,.02) 52%,rgba(255,255,255,.06))!important;border:1px solid rgba(255,255,255,.16)!important;
+ box-shadow:0 1px 0 rgba(255,255,255,.28) inset,0 -1px 0 rgba(0,0,0,.35) inset,0 10px 30px -12px rgba(0,0,0,.8)!important;-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6)}
+.status::before{content:"";width:20px;height:20px;flex:none;border:2px solid currentColor;border-radius:4px;background:linear-gradient(currentColor,currentColor) 0 4px/100% 2px no-repeat}
+.status::after{content:"›";font-size:24px;line-height:1;margin-left:6px;opacity:.8}
+.status.go{color:#7ff0bb!important;border-color:rgba(47,212,127,.45)!important}.status.stop{color:#ff8b8b!important;border-color:rgba(255,90,90,.45)!important}
+.clock span.thm{padding:5px!important;gap:4px!important;border-radius:999px!important;border:1px solid rgba(255,255,255,.14)!important;
+ background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.03))!important;box-shadow:0 1px 0 rgba(255,255,255,.22) inset,0 10px 30px -14px rgba(0,0,0,.8);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6)}
+.thm button{border-radius:999px!important;padding:9px 16px!important;font-weight:600}
+.thm button[aria-pressed=true]{background:radial-gradient(120% 90% at 50% 0%,#ffeeb0 0%,#f0c75a 40%,#c9971f 100%)!important;color:#1b1406!important;box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 -2px 4px rgba(120,80,0,.35) inset,0 6px 16px -4px rgba(233,185,73,.55)!important}
+.btn{border-radius:14px!important;position:relative;overflow:hidden}
+.btn:not(.ghost){background:radial-gradient(140% 100% at 50% 0%,#fff1bd 0%,#f0c75a 38%,#c9971f 78%,#a77a12 100%)!important;color:#1b1406!important;border:1px solid rgba(255,230,150,.6)!important;
+ box-shadow:0 1px 0 rgba(255,255,255,.75) inset,0 -3px 6px rgba(110,70,0,.35) inset,0 10px 24px -8px rgba(233,185,73,.55)!important}
+.btn:not(.ghost)::after{content:"";position:absolute;left:3%;right:3%;top:1px;height:46%;border-radius:13px 13px 50% 50%;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0));pointer-events:none}
+#lgo::before{content:"";width:0;height:0;border-left:13px solid currentColor;border-top:8px solid transparent;border-bottom:8px solid transparent;margin-right:10px}
+.btn.ghost{background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.03))!important;color:var(--ink)!important;border:1px solid rgba(255,255,255,.16)!important;
+ box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 8px 22px -12px rgba(0,0,0,.8)!important;-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5)}
+#lauto{accent-color:#e9b949;width:20px!important;height:20px}
+.mtf .tf{border-radius:999px!important;padding:7px 14px!important;background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02));box-shadow:0 1px 0 rgba(255,255,255,.14) inset}
+.cptab{border-radius:16px 0 0 16px!important;background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.03))!important;color:#e9b949!important;border:1px solid rgba(233,185,73,.45)!important;border-right:0!important;
+ box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 10px 28px -10px rgba(0,0,0,.9)!important;-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5)}
+
+/* ===== black & gold background, compact phone sizes, liquid glass cards ===== */
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) body::before{background:#050507 url(../bg-space.jpg) center center/cover no-repeat!important;filter:none!important}
+ :root:not([data-theme=light]) body::after{background:linear-gradient(180deg,rgba(5,5,7,0) 0%,rgba(5,5,7,.25) 40%,rgba(5,5,7,.6) 100%)!important}}
+:root[data-theme=dark] body::before{background:#050507 url(../bg-space.jpg) center center/cover no-repeat!important;filter:none!important}
+:root[data-theme=dark] body::after{background:linear-gradient(180deg,rgba(5,5,7,0) 0%,rgba(5,5,7,.25) 40%,rgba(5,5,7,.6) 100%)!important}
+.panel{border-radius:22px!important;background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.02) 40%,rgba(255,255,255,.015))!important;border:1px solid rgba(255,255,255,.10)!important;
+ box-shadow:0 1px 0 rgba(255,236,180,.22) inset,0 0 0 1px rgba(0,0,0,.35),0 24px 50px -26px rgba(0,0,0,.95)!important;-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5)}
+#livep .v,#shist details,#lsig .v,.tvq{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.015))!important;border:1px solid rgba(255,255,255,.09)!important;border-radius:16px!important;box-shadow:0 1px 0 rgba(255,236,180,.14) inset}
+#sess rect:first-child{fill:rgba(255,255,255,.06);stroke:rgba(255,255,255,.12)}
+@media (max-width:600px){
+ body{font-size:15px}
+ h1{font-size:40px!important}
+ .lede{font-size:15px;line-height:1.45}
+ .clock b{font-size:54px!important}.clock #local{font-size:13px}
+ .status{font-size:15px!important;padding:10px 16px!important}
+ .thm button{font-size:14px!important;padding:7px 14px!important}
+ #lpx{font-size:40px!important}
+ .panel{padding:16px!important}
+ .note{font-size:13px}
+ .btn{min-height:42px;padding:9px 16px;font-size:15px}
+ .mtf .tf{font-size:13px;padding:5px 12px!important}
+ h2{font-size:22px}
+ .sess{height:108px}
+}
+.sess{height:126px!important}@media(max-width:600px){.sess{margin-right:26px}}#sess text{paint-order:stroke;stroke:rgba(0,0,0,.65);stroke-width:3px}
+
+/* ===== photo background (sharp, no blur) ===== */
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) body::before{background:#050507 url(../bg-space.jpg) center center/cover no-repeat!important;filter:none!important}
+ :root:not([data-theme=light]) body::after{background:linear-gradient(180deg,rgba(0,0,0,.10),rgba(0,0,0,.18) 60%,rgba(0,0,0,.30))!important}}
+:root[data-theme=dark] body::before{background:#050507 url(../bg-space.jpg) center center/cover no-repeat!important;filter:none!important}
+:root[data-theme=dark] body::after{background:linear-gradient(180deg,rgba(0,0,0,.10),rgba(0,0,0,.18) 60%,rgba(0,0,0,.30))!important}
+html .panel{background:linear-gradient(180deg,rgba(14,14,18,.62),rgba(6,6,9,.70))!important}
+html #livep .v,html #shist details,html #lsig .v,html .tvq{background:rgba(255,255,255,.05)!important}
+.bism{margin:0 0 6px;font:400 24px/1.2 Georgia,"Times New Roman",serif;color:#fff;letter-spacing:.01em;opacity:.92}
+.thm{display:none!important}
+/* ===== GBP/USD demo page additions ===== */
+h1::after{content:none!important}
+.demo{display:inline-flex;align-items:center;gap:8px;margin:10px 0 0;padding:6px 14px;border-radius:999px;font:800 15px/1.2 "Sofia Sans Condensed",sans-serif;letter-spacing:.08em;color:#1b1406;background:linear-gradient(180deg,#9fe7ff,#3fb6e6);border:1px solid #2a8fb8}
+.demobar{margin-top:14px;padding:12px 14px;border-radius:14px;border:1px dashed rgba(63,182,230,.6);background:rgba(63,182,230,.08);font-size:15px}
+.demobar b{color:#7fd6f5}
+.back{color:var(--gold);font-weight:600;text-decoration:none;font-size:15px}
+.sig{display:grid;gap:6px;margin-top:12px;padding:14px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05)}
+.sig .big{font:800 30px/1.1 "Sofia Sans Condensed",sans-serif}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;font-variant-numeric:tabular-nums}
+.kv dt{color:var(--mut)}.kv dd{margin:0;font-weight:600}
+.chartbox{height:300px;margin-top:12px;border-radius:12px;overflow:hidden}
+@media(max-width:600px){.chartbox{height:260px}}
+.prog{height:12px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;margin:8px 0 4px}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,#3fb6e6,#9fe7ff);border-radius:999px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
+.stats div{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
+.stats b{display:block;font:800 26px/1.1 "Sofia Sans Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.stats span{font-size:13px;color:var(--mut)}
+.tw{overflow-x:auto;margin-top:10px}
+.tw table{font-size:14px;min-width:520px}
+.tw th,.tw td{padding:8px 6px;border-bottom:1px solid rgba(255,255,255,.08);text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tw th{color:var(--mut);font-weight:500}
+.tw select{min-height:34px;padding:4px 6px;font-size:14px;width:auto}
+.tw button{background:none;border:0;color:var(--sell);cursor:pointer;font-size:14px;padding:4px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg label{display:flex;align-items:center;gap:6px;margin:0;padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.14);cursor:pointer;color:var(--ink)}
+.seg input{width:auto;min-height:0}
+.ok{color:var(--buy)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:10px 16px;border-radius:12px;background:#1d1d22;border:1px solid rgba(233,185,73,.4);color:#f3ecda;font-size:15px;z-index:50;max-width:90vw}
+details summary{cursor:pointer}
+</style>
+</head>
+<body>
+<section class="band">
+  <div class="wrap">
+    <a class="back" href="../">‹ Bismillah Gold page</a>
+    <div class="top" style="margin-top:10px">
+      <div>
+                <h1>Bismillah GBP/USD</h1>
+        <span class="demo">DEMO · TEST MODE</span>
+        <p class="lede">Plan 3 (Sweep CISD) on GBP/USD. Demo account only, 0.01 lot. Log every demo trade below. After 30 trades, compare with the test numbers before any real money.</p>
+      </div>
+      <div class="clock"><b id="ksa">--:--</b><span id="local">Saudi time</span><span class="status" id="status">Demo only</span></div>
+    </div>
+
+    <div class="demobar"><b>Demo money only.</b> The 2020-2026 test on GBP/USD was weak: +35R in 269 trades, but +23R of that came in 2026 alone, and with double costs it falls close to zero. Real money stays on gold. Use this page on a demo account until you have 30 logged trades.</div>
+
+    <div class="panel" id="livep" style="margin-top:18px">
+      <div class="top" style="align-items:center">
+        <div><span class="note">Live GBP/USD (1h candles)</span>
+          <div><b id="lpx">–</b> <span id="lchg" style="font-weight:600"></span></div>
+          <span class="note" id="lsrc">Connecting…</span>
+          <div class="err" id="lerr" aria-live="polite"></div></div>
+        <div class="actions" style="margin:0"><button class="btn" type="button" id="lgo">Refresh</button></div>
+      </div>
+      <div id="sig" class="sig" aria-live="polite"><span class="note">Loading Plan 3…</span></div>
+      <div id="chart" class="chartbox" aria-label="GBP/USD 1h chart with Plan 3 levels"></div>
+      <p class="note" style="margin:6px 0 0">Chart: last 10 days of 1h candles. Dashed lines show the current Plan 3 order (entry, stop, target).</p>
+      <details style="margin-top:12px"><summary class="note">Data settings</summary>
+        <div class="row" style="margin-top:10px">
+          <div><label for="tdkey">Twelve Data API key (the same key as the gold page)</label><input id="tdkey" type="password" autocomplete="off" placeholder="Paste once; saved on this device only"></div>
+          <div><label for="cap">Skip a setup if the stop costs more than ($, at 0.01 lot)</label><input id="cap" type="number" inputmode="decimal" min="1" step="1"></div>
+        </div>
+        <p class="note">This page reads the Twelve Data key you already saved on the gold page (same phone, same browser). GBP/USD has no free keyless feed, so without the key the page can't show prices. At 0.01 lot, 1 pip on GBP/USD is about $0.10.</p>
+      </details>
+    </div>
+
+    <div class="panel" id="logp" style="margin-top:16px">
+      <h2>My demo trades · 30-trade test</h2>
+      <div class="prog" aria-hidden="true"><i id="pbar" style="width:0"></i></div>
+      <p class="note" id="ptxt" style="margin:0">0 of 30 trades logged.</p>
+      <div class="stats">
+        <div><b id="s-n">0</b><span>closed trades</span></div>
+        <div><b id="s-w">–</b><span>win rate (test: 39%)</span></div>
+        <div><b id="s-r">0R</b><span>total R</span></div>
+        <div><b id="s-a">–</b><span>average R per trade (test: +0.13R)</span></div>
+        <div><b id="s-d">$0</b><span>demo profit / loss</span></div>
+      </div>
+      <p id="verdict" class="note"></p>
+
+      <h3 style="margin-top:18px">Add a demo trade</h3>
+      <div class="row">
+        <div><label>Side</label><div class="seg"><label><input type="radio" name="fside" value="BUY" checked>BUY</label><label><input type="radio" name="fside" value="SELL">SELL</label></div></div>
+        <div><label for="fdate">Date (Saudi)</label><input id="fdate" type="date"></div>
+      </div>
+      <div class="row">
+        <div><label for="fent">Entry</label><input id="fent" type="number" step="0.00001" inputmode="decimal" placeholder="1.27000"></div>
+        <div><label for="fsl">Stop loss</label><input id="fsl" type="number" step="0.00001" inputmode="decimal"></div>
+        <div><label for="ftp">Take profit</label><input id="ftp" type="number" step="0.00001" inputmode="decimal"></div>
+      </div>
+      <div class="row">
+        <div><label for="fres">Result</label><select id="fres"><option value="open">Still open</option><option value="win">Target hit (win)</option><option value="loss">Stop hit (loss)</option><option value="be">Closed at entry (0)</option><option value="man">Closed by hand</option></select></div>
+        <div><label for="fexit">Exit price (only if closed by hand)</label><input id="fexit" type="number" step="0.00001" inputmode="decimal"></div>
+        <div><label for="fnote">Note</label><input id="fnote" type="text" placeholder="e.g. filled late, news"></div>
+      </div>
+      <div class="actions"><button class="btn" type="button" id="fadd">Save trade</button><button class="btn ghost" type="button" id="fpre">Fill from Plan 3 box</button></div>
+      <p class="err" id="ferr"></p>
+
+      <div class="tw"><table><thead><tr><th>Date</th><th>Side</th><th>Entry</th><th>Stop</th><th>Target</th><th>Result</th><th>R</th><th>$</th><th></th></tr></thead><tbody id="tbody"></tbody></table></div>
+      <p class="note" id="tempty">No demo trades yet. When Plan 3 shows an order, place it in your MT5 demo account, then tap "Fill from Plan 3 box" and save.</p>
+      <div class="actions"><button class="btn ghost" type="button" id="fcsv">Copy log (CSV)</button></div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <h2>What Plan 3 did lately on GBP/USD</h2>
+      <p class="note" style="margin:0">Worked out by the page from the last ~5 weeks of 1h candles (not your demo log). Useful to check the page sees the same setups as your chart.</p>
+      <div class="tw"><table><thead><tr><th>Filled (Saudi)</th><th>Side</th><th>Entry</th><th>Stop</th><th>Target</th><th>Result</th></tr></thead><tbody id="rbody"></tbody></table></div>
+      <p class="note" id="rempty"></p>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <h2>Plan 3 rules (same as gold)</h2>
+      <ol class="note" style="margin:0;padding-left:20px;display:grid;gap:6px">
+        <li>Price takes out an untaken daily high or low of the last 10 days (days start 01:00 Saudi).</li>
+        <li>A 1h candle closes back past the open of the move that made that extreme, with a strong body (at least half an ATR).</li>
+        <li>A strong 1h candle closes past the last swing before the sweep.</li>
+        <li>Place a LIMIT order at that swing candle's close. Stop at the swept extreme, target 2R.</li>
+        <li>The order is valid for 60 hours. Cancel it if price reaches the target first.</li>
+        <li>One trade at a time. 0.01 lot on demo.</li>
+      </ol>
+      <h3 style="margin-top:16px">Test numbers (Twelve Data 1h, Mar 2020 to Dec 2026, 1.4 pip cost)</h3>
+      <p class="note" style="margin:0">269 trades, 39% won, +35R total, worst drop 17R, longest losing run 12. +23R of it came in 2026. With double costs about +23R, and without 2026 about +2R. Gold Plan 3 in the same years: +40R, worst drop 8R, no losing year. Gold and GBP/USD both move on USD news, so a loss on both on the same news day can happen.</p>
+    </div>
+    <p class="note" style="margin-top:16px">Not financial advice. You place every order yourself in MT5. Check the price on your MT5 chart before placing.</p>
+  </div>
+</section>
+<div id="toast" hidden role="status"></div>
+<script src="../vendor/lightweight-charts-4.2.3.js"></script>
+<script>
+const $=id=>document.getElementById(id),H=3600e3,D=864e5,KSA=3;
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const f5=x=>(+x).toFixed(5),f2=x=>(+x).toFixed(2),pips=x=>(Math.abs(x)*1e4).toFixed(1);
+const ksaDay=t=>new Date(t+KSA*H).toISOString().slice(0,10),today=()=>ksaDay(Date.now());
+const ksaT=t=>new Date(t+KSA*H).toISOString().slice(11,16);
+const ksaDT=t=>{const d=new Date(t+KSA*H);return d.toUTCString().slice(0,3)+' '+d.toISOString().slice(8,10)+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getUTCMonth()]+' '+d.toISOString().slice(11,16)};
+function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.k);toast.k=setTimeout(()=>t.hidden=true,2500)}
+function clock(){const now=Date.now();$('ksa').textContent=ksaT(now);const d=new Date(now),dow=d.getUTCDay(),hr=d.getUTCHours();
+  const shut=dow===6||(dow===0&&hr<22)||(dow===5&&hr>=22);$('status').textContent=shut?'Market closed (weekend) · demo':'Market open · demo only';$('status').className='status'+(shut?' stop':'')}
+clock();setInterval(clock,20000);
+
+// ---------- settings ----------
+const LK='gdp-tdkey',CK='gbp-cap',LOG='gbp-demo-log';
+$('tdkey').value=ls.get(LK,'');$('tdkey').addEventListener('change',()=>{ls.set(LK,$('tdkey').value.trim());run(true)});
+const cap=()=>{const v=+ls.get(CK,10);return v>0?v:10};$('cap').value=cap();
+$('cap').addEventListener('change',()=>{const v=+$('cap').value;if(v>0)ls.set(CK,v);$('cap').value=cap();show()});
+
+// ---------- data: Twelve Data GBP/USD 1h (UTC) ----------
+async function getJSON(url,ms){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),ms||15000);try{const r=await fetch(url,{signal:ac.signal,cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(tm)}}
+// weekend candles some feeds send flat (FX is shut Fri 22:00 to Sun 22:00 UTC): drop them so the ATR stays right
+function wk(t){const d=new Date(t),w=d.getUTCDay(),h=d.getUTCHours();return w===6||(w===0&&h<21)||(w===5&&h>=22)}
+async function loadBars(){const key=$('tdkey').value.trim();if(!key)throw new Error('nokey');
+  const j=await getJSON(`https://api.twelvedata.com/time_series?symbol=GBP/USD&interval=1h&outputsize=900&timezone=UTC&apikey=${encodeURIComponent(key)}`);
+  if(j.status!=='ok'||!Array.isArray(j.values))throw new Error(String(j.message||'Twelve Data error').slice(0,140));
+  return j.values.map(v=>({t:Date.parse(v.datetime.replace(' ','T')+'Z'),o:+v.open,h:+v.high,l:+v.low,c:+v.close})).reverse().filter(x=>x.t>0&&!(wk(x.t)&&x.h-x.l<0.00005))}
+
+// ---------- Plan 3 · Sweep CISD: the gold page's cisdScan, unchanged rules; only prices are rounded to 5 decimals for GBP/USD ----------
+function cisdScan(b,now){const n=b.length,out={tr:[],pend:null};if(n<40)return out;
+  const hi=b.map(x=>x.h),lo=b.map(x=>x.l),op=b.map(x=>x.o),cl=b.map(x=>x.c),A=new Array(n).fill(NaN);
+  for(let i=1,a=null;i<n;i++){const tr=Math.max(hi[i]-lo[i],Math.abs(hi[i]-cl[i-1]),Math.abs(lo[i]-cl[i-1]));a=a===null?tr:a+(tr-a)/14;A[i]=a}
+  const dk=t=>Math.floor((t+2*H)/D),days=[],Dh=[],Dl=[],hid=new Array(n);
+  for(let i=0;i<n;i++){const k=dk(b[i].t);if(!days.length||days[days.length-1]!==k){days.push(k);Dh.push(hi[i]);Dl.push(lo[i])}else{const j=days.length-1;Dh[j]=Math.max(Dh[j],hi[i]);Dl[j]=Math.min(Dl[j],lo[i])}hid[i]=days.length-1}
+  const PL=3,ph=new Array(n).fill(false),pl=new Array(n).fill(false);
+  for(let i=PL;i<n-PL;i++){let mx=-Infinity,mn=Infinity,cx=0,cn=0;for(let j=i-PL;j<=i+PL;j++){if(hi[j]>mx){mx=hi[j];cx=1}else if(hi[j]===mx)cx++;if(lo[j]<mn){mn=lo[j];cn=1}else if(lo[j]===mn)cn++}
+    ph[i]=hi[i]===mx&&cx===1;pl[i]=lo[i]===mn&&cn===1}
+  const tk={},ctx={1:null,'-1':null},used=new Set(),lph=[],lpl=[],P=[];let cur=-1,busy=-Infinity;
+  for(let i=1;i<n;i++){if(hid[i]<1)continue;
+    if(hid[i]!==cur){cur=hid[i];tk[cur-1]={l:false,h:false};for(const k in tk)if(+k<cur-10)delete tk[k]}
+    const j=i-PL;if(j>=0&&ph[j])lph.push(j);if(j>=0&&pl[j])lpl.push(j);
+    for(const k in tk){const q=tk[k];
+      if(!q.l&&lo[i]<Dl[k]){q.l=true;const c=ctx[1];if(!c||i-c.start>120)ctx[1]={start:i,last:i};else c.last=i}
+      if(!q.h&&hi[i]>Dh[k]){q.h=true;const c=ctx[-1];if(!c||i-c.start>120)ctx[-1]={start:i,last:i};else c.last=i}}
+    for(const d of [1,-1]){const c=ctx[d];if(!c)continue;
+      if(i-c.last>36||i-c.start>120){ctx[d]=null;continue}
+      let x=c.start;for(let k=c.start+1;k<=i;k++)if(d===1?lo[k]<lo[x]:hi[k]>hi[x])x=k;const ext=d===1?lo[x]:hi[x];
+      if(!c.cisd||c.x!==x){c.x=x;c.cisd=false;const opp=k=>d===1?cl[k]<op[k]:cl[k]>op[k];let r=x;if(!opp(r))r--;
+        while(r-1>=Math.max(0,x-30)&&opp(r-1))r--;c.lvl=r>=0&&opp(r)?op[r]:null}
+      if(c.lvl===null||x===i)continue;
+      if(!c.cisd){if(!(d===1?cl[i]>c.lvl:cl[i]<c.lvl)||Math.abs(cl[i]-op[i])<0.5*A[i])continue;c.cisd=true}
+      const pv=d===1?lph:lpl;let p=null;for(let k=pv.length-1;k>=0;k--){if(pv[k]<x&&pv[k]>=x-30){p=pv[k];break}}
+      if(p===null||!(d===1?cl[i]>hi[p]:cl[i]<lo[p])||(cl[i]-op[i])*d<0.5*A[i])continue;
+      const e=cl[p];if(d===1?e<=ext:e>=ext)continue;const risk=Math.abs(e-ext);if(risk<0.25*A[i]||risk>3*A[i])continue;
+      const key=d+'|'+Math.round(e*1e5);ctx[d]=null;if(used.has(key))continue;
+      const t0=b[i].t+H;if(t0<busy)continue;used.add(key);
+      const tp=e+d*2*risk,texp=t0+60*H;let f=-1,k=i+1,gone=false;
+      for(;k<n&&b[k].t<texp;k++){if(d===1?lo[k]<=e:hi[k]>=e){f=k;break}if(d===1?hi[k]>=tp:lo[k]<=tp){gone=true;break}}
+      if(f<0){if(!gone&&k>=n&&now<texp)P.push({i,side:d,e,stp:ext,risk,tp,until:texp,at:t0});continue}
+      const ent=d===1?Math.min(e,op[f]):Math.max(e,op[f]);let res='open',r=0,te=null;
+      if(d===1?lo[f]<=ext:hi[f]>=ext){res='loss';r=(ext-ent)*d/risk;te=b[f].t}
+      else for(let m=f+1;m<n;m++){if(d===1?lo[m]<=ext:hi[m]>=ext){res='loss';r=(ext-ent)*d/risk;te=b[m].t;break}if(d===1?hi[m]>=tp:lo[m]<=tp){res='win';r=(tp-ent)*d/risk;te=b[m].t;break}}
+      busy=te===null?Infinity:te;
+      out.tr.push({t:b[f].t,o:t0,side:d===1?'BUY':'SELL',entry:+e.toFixed(5),sl:+ext.toFixed(5),tp:+tp.toFixed(5),res,r:+r.toFixed(2),te})}}
+  if(P.length&&busy!==Infinity){const p=P[P.length-1];if(p.at>=busy)out.pend={key:'CS|'+p.at+'|'+p.side,side:p.side===1?'BUY':'SELL',entry:+p.e.toFixed(5),sl:+p.stp.toFixed(5),tp:+p.tp.toFixed(5),risk:+p.risk.toFixed(5),until:p.until,at:p.at}}
+  return out}
+
+// ---------- page state ----------
+let bars=[],scan={tr:[],pend:null},busyRun=false,chart=null,cs=null,lines=[],lastOk=0;
+const usd=dp=>Math.abs(dp)*1000; // 0.01 lot = 1,000 GBP; GBP/USD is quoted in USD
+function show(){const el=$('sig'),o=scan.tr.find(t=>t.res==='open'),p=scan.pend,L='<span class="note">Plan 3 · Sweep CISD · demo</span>';
+  if(!bars.length){return}
+  if(o){el.innerHTML=`${L}<span class="big ${o.side==='BUY'?'pos':'neg'}">${o.side} already filled</span>
+    <span>Filled ${ksaDT(o.t)} Saudi at ${f5(o.entry)}. Too late to enter now. If you placed the limit before it filled, keep this stop and target in MT5 demo.</span>
+    <dl class="kv"><dt>Stop loss</dt><dd>${f5(o.sl)} (${pips(o.entry-o.sl)} pips, about $${f2(usd(o.entry-o.sl))})</dd><dt>Take profit</dt><dd>${f5(o.tp)} (2R)</dd></dl>`;fillSrc={side:o.side,entry:o.entry,sl:o.sl,tp:o.tp,t:o.t};return}
+  if(p){const risk=usd(p.risk),big=risk>cap(),lim=p.side==='BUY'?'Buy Limit':'Sell Limit';
+    el.innerHTML=`${L}<span class="big ${big?'neg':p.side==='BUY'?'pos':'neg'}">${big?'SKIP · ':''}${p.side} LIMIT ${f5(p.entry)}</span>
+    <span>${big?`At 0.01 lot this stop costs about $${f2(risk)}, more than your $${f2(cap())} limit. Skip it.`:`In MT5 demo: <b>${lim}</b> · 0.01 lot · price ${f5(p.entry)}.`}</span>
+    <dl class="kv"><dt>Stop loss</dt><dd>${f5(p.sl)} (${pips(p.risk)} pips, about $${f2(risk)})</dd><dt>Take profit</dt><dd>${f5(p.tp)} (2R, about $${f2(2*risk)})</dd><dt>Cancel at</dt><dd>${ksaDT(p.until)} Saudi if not filled, or if price reaches ${f5(p.tp)} first</dd></dl>`;fillSrc={side:p.side,entry:p.entry,sl:p.sl,tp:p.tp,t:p.at};return}
+  const last=scan.tr[scan.tr.length-1];fillSrc=null;
+  el.innerHTML=`${L}<span class="big">No setup now</span><span>About 3 setups a month on GBP/USD, so most days show nothing. Open this page a few times a day, or ask for a phone alert.${last?` Last one: ${last.side} at ${f5(last.entry)}, filled ${ksaDT(last.t)} Saudi, ${last.res==='win'?'target hit (+2R)':last.res==='loss'?'stopped out (−1R)':'open'}.`:''}</span>`}
+let fillSrc=null;
+function drawChart(){if(!window.LightweightCharts||!bars.length)return;const box=$('chart');
+  if(!chart){chart=LightweightCharts.createChart(box,{layout:{background:{type:'solid',color:'transparent'},textColor:'#b3a98f'},grid:{vertLines:{color:'rgba(255,255,255,.04)'},horzLines:{color:'rgba(255,255,255,.04)'}},
+    rightPriceScale:{borderColor:'rgba(255,255,255,.12)'},timeScale:{borderColor:'rgba(255,255,255,.12)',timeVisible:true,secondsVisible:false},localization:{timeFormatter:t=>ksaDT(t*1000),priceFormatter:p=>p.toFixed(5)},handleScroll:true,handleScale:true});
+    cs=chart.addCandlestickSeries({upColor:'#3fd49a',downColor:'#ff7a7a',borderVisible:false,wickUpColor:'#3fd49a',wickDownColor:'#ff7a7a',priceFormat:{type:'price',precision:5,minMove:0.00001}});
+    new ResizeObserver(()=>chart.applyOptions({width:box.clientWidth,height:box.clientHeight})).observe(box)}
+  const v=bars.slice(-240).map(x=>({time:Math.floor(x.t/1000),open:x.o,high:x.h,low:x.l,close:x.c}));cs.setData(v);
+  lines.forEach(l=>cs.removePriceLine(l));lines=[];
+  if(fillSrc){const add=(price,color,title)=>lines.push(cs.createPriceLine({price,color,lineWidth:2,lineStyle:2,axisLabelVisible:true,title}));
+    add(fillSrc.entry,'#e9b949','Entry');add(fillSrc.sl,'#ff7a7a','Stop');add(fillSrc.tp,'#3fd49a','Target')}
+  chart.timeScale().setVisibleLogicalRange({from:Math.max(0,v.length-120),to:v.length+3})}
+function recent(){const rows=scan.tr.slice(-12).reverse();
+  $('rbody').innerHTML=rows.map(t=>`<tr><td>${ksaDT(t.t)}</td><td class="${t.side==='BUY'?'pos':'neg'}">${t.side}</td><td>${f5(t.entry)}</td><td>${f5(t.sl)}</td><td>${f5(t.tp)}</td><td class="${t.res==='win'?'pos':t.res==='loss'?'neg':''}">${t.res==='win'?'Win +2R':t.res==='loss'?'Loss −1R':'Open'}</td></tr>`).join('');
+  $('rempty').textContent=rows.length?'':'No Plan 3 trades in this window yet.'}
+async function run(force){if(busyRun)return;busyRun=true;$('lgo').disabled=true;$('lerr').textContent='';
+  try{const b=await loadBars(),now=Date.now();bars=b;const done=b.filter(x=>x.t+H<=now);scan=cisdScan(done,now);
+    const last=b[b.length-1],prevDay=b.filter(x=>x.t<=last.t-24*H).pop();$('lpx').textContent=f5(last.c);
+    if(prevDay){const ch=last.c-prevDay.c;$('lchg').textContent=(ch>=0?'+':'−')+pips(ch)+' pips 24h';$('lchg').className=ch>=0?'pos':'neg'}
+    lastOk=now;$('lsrc').textContent=`Twelve Data GBP/USD · updated ${ksaT(now)} Saudi · last candle ${ksaT(last.t)}`;
+    show();drawChart();recent()}
+  catch(e){const m=e&&e.message==='nokey'?'No Twelve Data key on this phone yet. Open "Data settings" below and paste the same key as on the gold page.':`Live data failed (${e&&e.name==='AbortError'?'timeout':(e&&e.message)||'blocked'}). Tap Refresh to try again.`;
+    $('lerr').textContent=m;$('lsrc').textContent=lastOk?`Last good update ${ksaT(lastOk)} Saudi`:'No data yet';if(!bars.length)$('sig').innerHTML='<span class="note">Plan 3 needs live candles to work.</span>';
+    if(e&&e.message==='nokey')document.querySelector('details').open=true}
+  finally{busyRun=false;$('lgo').disabled=false}}
+$('lgo').addEventListener('click',()=>run(true));
+setInterval(()=>{if(document.visibilityState!=='hidden')run(false)},180000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastOk>170000)run(false)});
+
+// ---------- demo trade log (saved on this device) ----------
+const logAll=()=>{const a=ls.get(LOG,[]);return Array.isArray(a)?a:[]};
+function rOf(t){const risk=Math.abs(t.entry-t.sl);if(!(risk>0))return 0;const d=t.side==='BUY'?1:-1;
+  if(t.res==='win')return (t.tp-t.entry)*d/risk;if(t.res==='loss')return -1;if(t.res==='be')return 0;if(t.res==='man'&&t.exit>0)return (t.exit-t.entry)*d/risk;return null}
+function usdOf(t){const d=t.side==='BUY'?1:-1;const x=t.res==='win'?t.tp:t.res==='loss'?t.sl:t.res==='be'?t.entry:t.res==='man'&&t.exit>0?t.exit:null;return x==null?null:(x-t.entry)*d*1000}
+const RES={open:'Open',win:'Win',loss:'Loss',be:'Break-even',man:'By hand'};
+function renderLog(){const a=logAll().sort((x,y)=>(y.d||'').localeCompare(x.d||'')||(y.at||0)-(x.at||0)),cl=a.filter(t=>rOf(t)!=null),n=cl.length;
+  $('tbody').innerHTML=a.map(t=>{const r=rOf(t),u=usdOf(t);return `<tr><td>${t.d||''}</td><td class="${t.side==='BUY'?'pos':'neg'}">${t.side}</td><td>${f5(t.entry)}</td><td>${f5(t.sl)}</td><td>${f5(t.tp)}</td>
+    <td><select data-id="${t.at}" aria-label="Result">${Object.keys(RES).map(k=>`<option value="${k}"${k===t.res?' selected':''}>${RES[k]}</option>`).join('')}</select></td>
+    <td class="${r>0?'pos':r<0?'neg':''}">${r==null?'–':(r>0?'+':'')+r.toFixed(2)}</td><td class="${u>0?'pos':u<0?'neg':''}">${u==null?'–':(u<0?'−$':'$')+f2(Math.abs(u))}</td><td><button type="button" data-del="${t.at}" aria-label="Delete trade">✕</button></td></tr>`}).join('');
+  $('tempty').hidden=a.length>0;
+  const w=cl.filter(t=>rOf(t)>0).length,tr=cl.reduce((s,t)=>s+rOf(t),0),tu=cl.reduce((s,t)=>s+usdOf(t),0);
+  $('s-n').textContent=n;$('s-w').textContent=n?Math.round(100*w/n)+'%':'–';$('s-r').textContent=(tr>0?'+':'')+tr.toFixed(1)+'R';$('s-r').className=tr>0?'pos':tr<0?'neg':'';
+  $('s-a').textContent=n?(tr/n>0?'+':'')+(tr/n).toFixed(2)+'R':'–';$('s-d').textContent=(tu<0?'−$':'$')+f2(Math.abs(tu));$('s-d').className=tu>0?'pos':tu<0?'neg':'';
+  $('pbar').style.width=Math.min(100,100*n/30)+'%';$('ptxt').textContent=`${n} of 30 closed demo trades${a.length>n?`, plus ${a.length-n} still open`:''}.`;
+  $('verdict').innerHTML=n<30?`Keep going on demo. ${30-n} more closed trades to go before comparing.`
+    :(w/n>0.35&&tr>0)?'<b class="ok">30 trades done: win rate above 35% and profit above zero.</b> Now it is worth talking about a small real test. Ask before you switch.'
+    :'<b class="neg">30 trades done, but the result is below the bar (35% wins and profit above zero).</b> Stay on gold only.'}
+$('tbody').addEventListener('change',e=>{const id=+e.target.dataset.id;if(!id)return;const a=logAll(),t=a.find(x=>x.at===id);if(!t)return;t.res=e.target.value;
+  if(t.res==='man'&&!(t.exit>0)){const v=parseFloat(prompt('Exit price for this trade?','')||'');if(v>0)t.exit=v;else t.res='open'}ls.set(LOG,a);renderLog()});
+$('tbody').addEventListener('click',e=>{const id=+e.target.dataset.del;if(!id)return;if(!confirm('Delete this demo trade?'))return;ls.set(LOG,logAll().filter(x=>x.at!==id));renderLog()});
+$('fdate').value=today();
+$('fpre').addEventListener('click',()=>{if(!fillSrc){toast('No Plan 3 order on the page right now.');return}
+  document.querySelector(`input[name=fside][value=${fillSrc.side}]`).checked=true;$('fent').value=f5(fillSrc.entry);$('fsl').value=f5(fillSrc.sl);$('ftp').value=f5(fillSrc.tp);$('fdate').value=today();toast('Filled from the Plan 3 box. Check it matches your MT5.')});
+$('fadd').addEventListener('click',()=>{const side=document.querySelector('input[name=fside]:checked').value,entry=+$('fent').value,sl=+$('fsl').value,tp=+$('ftp').value,res=$('fres').value,exit=+$('fexit').value;$('ferr').textContent='';
+  if(!(entry>0&&sl>0&&tp>0)){$('ferr').textContent='Type the entry, stop loss and take profit.';return}
+  if(side==='BUY'?!(sl<entry&&tp>entry):!(sl>entry&&tp<entry)){$('ferr').textContent=side==='BUY'?'For a BUY the stop is below the entry and the target above it.':'For a SELL the stop is above the entry and the target below it.';return}
+  if(res==='man'&&!(exit>0)){$('ferr').textContent='Type the exit price for a trade closed by hand.';return}
+  const a=logAll();a.push({at:Date.now(),d:$('fdate').value||today(),side,entry,sl,tp,res,exit:exit>0?exit:null,note:$('fnote').value.trim()});ls.set(LOG,a);
+  ['fent','fsl','ftp','fexit','fnote'].forEach(k=>$(k).value='');$('fres').value='open';renderLog();toast('Demo trade saved.')});
+$('fcsv').addEventListener('click',async()=>{const a=logAll(),rows=[['date','side','entry','stop','target','result','exit','R','usd','note'],...a.map(t=>[t.d,t.side,t.entry,t.sl,t.tp,t.res,t.exit||'',rOf(t)==null?'':rOf(t).toFixed(2),usdOf(t)==null?'':usdOf(t).toFixed(2),(t.note||'').replace(/[,\n]/g,' ')])].map(r=>r.join(',')).join('\n');
+  try{await navigator.clipboard.writeText(rows);toast('Log copied. Paste it anywhere.')}catch(e){prompt('Copy your log:',rows)}});
+renderLog();run(true);
+</script>
+</body>
+</html>
