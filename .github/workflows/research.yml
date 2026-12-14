@@ -1,23 +1,41 @@
 name: research-backtest
+# research-forex branch only (15 Dec 2026): the forex pair test. Anju asked to start it after 11:00 Saudi (08:00 UTC),
+# after that day's 10:00 Daily trade alert, so two wait jobs hold it until then (one GitHub job can run at most 6 hours).
+# Results go to the research-forex-results branch, never to research-results, main or alert-state.
 on:
   workflow_dispatch:
     inputs:
       mode: {default: ''}
-      script: {default: 'bt.py'}
+      script: {default: 'fx22.py'}
 permissions:
   contents: write
+env:
+  START: "2026-12-15T08:00:00Z"
 jobs:
-  bt:
+  wait:
     runs-on: ubuntu-latest
+    timeout-minutes: 358
     steps:
+      - run: |
+          s=$(( $(date -d "$START" +%s) - $(date +%s) )); if [ $s -gt 20880 ]; then s=20880; fi
+          if [ $s -gt 0 ]; then sleep $s; fi
+  bt:
+    needs: wait
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - run: |
+          s=$(( $(date -d "$START" +%s) - $(date +%s) ))
+          if [ $s -gt 0 ]; then sleep $s; fi
+          date -u
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.11"}
-      - run: pip install yfinance pandas numpy
+      - run: pip install pandas numpy
       - run: PYTHONPATH=research python research/${{ inputs.script }} ${{ inputs.mode }}
-      - name: save result on a separate branch (not the page)
+      - name: save result on research-forex-results (not the page)
+        if: always()
         run: |
-          cp research/result.json /tmp/result.json
+          mkdir -p /tmp/o; cp research/result.json /tmp/o/ 2>/dev/null || true
           git config user.name research-bot && git config user.email research-bot@users.noreply.github.com
-          git checkout --orphan research-results && git rm -rqf . && cp /tmp/result.json result.json
-          git add result.json && git commit -qm "backtest result" && git push -f origin research-results
+          git checkout --orphan research-forex-results && git rm -rqf . && cp /tmp/o/* . && git add -A && git commit -qm "forex pair backtest result" && git push -f origin research-forex-results
