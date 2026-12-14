@@ -54,6 +54,9 @@ async function look(b,practice){const c=await b.newContext();await c.addInitScri
       big?`New Plan 3 setup, but at 0.01 lot the stop costs about $${cp.risk.toFixed(2)} (over $30). Skip it with real money unless you raised your limit on the page.`
          :`MT5: ${lim}, 0.01 lot, price ${cp.entry}, stop loss ${cp.sl}, take profit ${cp.tp}. Risk about $${cp.risk.toFixed(2)}. Open the page to check the price matches your MT5, then place it.`,
       big?'default':'urgent',big?'warning':'rotating_light');st.csp=cp.key}
+  // 14 Dec: one-time live TEST through the real path (feed.json -> Claude notification task, and ntfy), asked by Anju
+  if(Date.now()>=Date.parse('2026-12-14T03:05:00Z')&&Date.now()<Date.parse('2026-12-14T06:30:00Z')&&st.test!=='T1'){
+    await push('TEST, NOT A TRADE: Bismillah Gold alerts work',`Test only, do not trade. Sent ${new Date(Date.now()+3*3600e3).toISOString().slice(11,16)} Saudi by the live alert checker. Gold ${real.px}. If you see this, the 10:00 Daily trade alert will come the same way.`,'default','white_check_mark');st.test='T1'}
   // 10 Dec: Daily trade (real money, 0.01 lot): push once per day as soon as the 10:00 Saudi window is open (any data source)
   const dw=real.dp;
   if(!real.stale&&dw&&dw.e!=null&&st.dp!=='DP|'+real.day){const S=dw.side===1?'BUY':'SELL',f=x=>(+x).toFixed(2);
