@@ -14,7 +14,7 @@
 <meta name="theme-color" content="#0a0c11">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Instrument+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
 <style>
 /* VOICE work: a trader's daily rule card for gold, shown to a friend too
    IDEA a bullion desk's day sheet: clock, rules, ticket, log
@@ -278,6 +278,118 @@ html .panel{background:linear-gradient(180deg,rgba(14,14,18,.62),rgba(6,6,9,.70)
 html #livep .v,html #shist details,html #lsig .v,html .tvq{background:rgba(255,255,255,.05)!important}
 .bism{margin:0 0 6px;font:400 24px/1.2 Georgia,"Times New Roman",serif;color:#fff;letter-spacing:.01em;opacity:.92}
 .thm{display:none!important}
+
+/* ===== premium look (22 Dec 2026): calmer backdrop, satin gold, editorial type. Look only, no logic ===== */
+:root{--gold:#d9b566;--ink:#f4efe4;--mut:#aaa294;--line:rgba(255,255,255,.09);--zone:#131317;--buy:#4fd1a0;--sell:#f28482;--hair:rgba(217,181,102,.24);--serif:"Playfair Display",Georgia,"Times New Roman",serif;--sans:"Instrument Sans",system-ui,sans-serif}
+html{background:#08080a}
+html:root[data-theme=dark] body::after{background:linear-gradient(180deg,rgba(8,8,10,.30) 0%,rgba(8,8,10,.52) 45%,rgba(8,8,10,.74) 100%)!important}
+body{font-family:var(--sans);-webkit-font-smoothing:antialiased}
+::selection{background:rgba(217,181,102,.35)}
+
+/* header */
+html h1{font:600 clamp(42px,7vw,68px)/1.04 var(--serif)!important;letter-spacing:-.015em;background:linear-gradient(175deg,#fdf3d3 8%,#e3c079 52%,#a98239)!important;-webkit-background-clip:text!important;background-clip:text!important;padding-bottom:.08em}
+h1::after{font-size:.38em;vertical-align:.8em;margin-left:.1em;-webkit-text-fill-color:#d9b566}
+.lede{color:#c9c1b1;margin-top:10px;line-height:1.55;text-wrap:pretty}
+html .clock b{font:500 60px/1 var(--sans);letter-spacing:-.03em;padding-right:18px;border-right-color:var(--hair);background:none!important;-webkit-text-fill-color:#f8f3e8;color:#f8f3e8}
+.clock #local{line-height:1.4}
+.status{font-weight:500!important;background:rgba(16,16,19,.78)!important;border:1px solid var(--hair)!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+.status::before{width:9px;height:9px;border:0;border-radius:50%;background:currentColor;opacity:.9}
+.status::after{display:none}
+#sess text{letter-spacing:-.01em}
+
+/* cards */
+h2{font:600 26px/1.2 var(--serif);letter-spacing:-.005em;margin-bottom:14px;color:#f7efdd}
+h3{font-weight:600;color:#f7efdd}
+html .panel,html .panel.fill{padding:24px;border-radius:24px!important;border:1px solid rgba(255,255,255,.075)!important;background:linear-gradient(180deg,rgba(23,22,24,.95),rgba(13,13,15,.96))!important;box-shadow:0 1px 0 rgba(244,218,155,.2) inset,0 30px 60px -34px #000!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+html #livep{border-color:var(--hair)!important}
+.note{line-height:1.55}
+
+/* live price */
+#livep .top{gap:18px 32px}
+#lpx{display:block;font:500 clamp(54px,8vw,68px)/1 var(--sans)!important;letter-spacing:-.035em!important;font-variant-numeric:tabular-nums;margin:12px 0 10px;color:#fbf7ee}
+#lchg{font-variant-numeric:tabular-nums}
+#livep .top>div>.note:first-child::before{background:var(--buy);box-shadow:0 0 0 4px rgba(79,209,160,.16);margin:0 10px 0 4px}
+#spark{top:20px;right:22px;width:34%;height:34px;opacity:.7}
+
+/* buttons: flat satin gold, no gloss */
+html .btn{border-radius:999px!important;min-height:46px;padding:11px 20px;letter-spacing:0;font-weight:600;transition:filter .2s,background-color .2s,transform .1s}
+html .btn:not(.ghost){background:linear-gradient(180deg,#ecd08d,#cfa652)!important;border:0!important;color:#1d1505!important;box-shadow:0 1px 0 rgba(255,255,255,.45) inset!important}
+.btn:not(.ghost)::after{display:none}
+html .btn.ghost{background:rgba(255,255,255,.045)!important;border:1px solid rgba(255,255,255,.14)!important;color:var(--ink)!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+.btn:hover{transform:none}.btn:active{transform:scale(.98)}
+#lgo::before{border-left-width:10px;border-top-width:6px;border-bottom-width:6px}
+.linkb,.realnote a,.note a{color:var(--gold);text-underline-offset:3px}
+
+/* signal boxes */
+.realnote{padding:16px 18px;border-radius:18px;border:1px solid rgba(217,181,102,.2);background:rgba(217,181,102,.055);color:#d8d0c0;line-height:1.6}
+.realnote b{color:#f7efdd}
+#cssig.verdict{margin-top:14px!important;padding:18px;border:1px solid rgba(217,181,102,.42);border-radius:18px;background:linear-gradient(180deg,rgba(217,181,102,.1),rgba(217,181,102,.03));line-height:1.6}
+#cssig>b:first-child{font-weight:600;color:#d8d0c0;font-size:14px}
+#cssig>b:nth-child(2):is(.pos,.neg){font:600 25px/1.25 var(--sans);letter-spacing:-.02em}
+#csday>br:first-child{display:none}
+#dpsig,#ptsig{margin-top:12px!important;padding:16px 18px;border:1px solid rgba(255,255,255,.08);border-radius:18px;background:rgba(255,255,255,.025);line-height:1.6}
+#dpsig:empty,#ptsig:empty{display:none}
+#csinfo{padding:0 4px;color:#8f887b;line-height:1.6}
+html #livep .v,html #shist details,html #lsig .v,html .tvq{background:rgba(255,255,255,.03)!important;border-color:rgba(255,255,255,.08)!important;box-shadow:none;border-radius:18px!important}
+.tvq{padding:12px 14px}
+
+/* tiles and lists */
+.stats{gap:10px}
+html .st,html .v{background:rgba(255,255,255,.032)!important;border:1px solid rgba(255,255,255,.065)!important;border-radius:16px}
+.st{padding:14px 16px}
+.st b{font:500 27px/1.2 var(--sans);letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+#rstats .st:first-child{grid-column:1/-1;border-color:var(--hair)!important}
+#rstats .st:first-child b{font-size:42px;line-height:1.15}
+.v{padding:14px 16px}
+.lv,.pmap,.chartw,.empty{border-radius:16px}
+.empty{background:rgba(255,255,255,.025);border:1px dashed rgba(255,255,255,.12)}
+.al{border-left-width:1px;border-radius:16px;padding:14px 16px;background:rgba(255,255,255,.025)}
+th{font-weight:500}
+
+/* forms */
+label{margin-bottom:6px}
+html input:not([type=checkbox]),html select{min-height:48px;padding:11px 14px;border-radius:14px;background-color:rgba(4,4,6,.6)!important;border:1px solid rgba(255,255,255,.11)!important}
+html input:not([type=checkbox]):focus,html select:focus{border-color:var(--gold)!important;box-shadow:0 0 0 3px rgba(217,181,102,.2)}
+input[type=checkbox]{accent-color:#d9b566;width:20px!important;height:20px;vertical-align:-4px;margin-left:0}
+.row{gap:14px;margin-bottom:14px}
+.wl button{min-height:50px;border-radius:14px;font:600 16px/1 var(--sans);background:rgba(255,255,255,.035);border-color:rgba(255,255,255,.11)}
+
+/* order ticket */
+.ticket .side{font:500 46px/1.1 var(--sans);letter-spacing:-.04em;margin-top:6px}
+.ticket dl{gap:0;margin-top:14px}
+.ticket dt,.ticket dd{padding:11px 0;border-bottom:1px solid rgba(255,255,255,.065);line-height:1.4}
+.ticket dt:last-of-type,.ticket dd:last-of-type{border-bottom:0}
+.ticket .lots{font:600 28px/1 var(--sans);letter-spacing:-.01em;margin-right:3px}
+
+/* chart tab and chart page */
+html .cptab{padding:14px 7px;gap:8px;font-size:0;border-radius:14px 0 0 14px!important;background:rgba(18,17,18,.94)!important;border-color:var(--hair)!important;color:var(--gold)!important;box-shadow:0 12px 30px -10px #000!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+.cptab::before{content:"";width:16px;height:14px;background:linear-gradient(currentColor,currentColor) 0 100%/3px 6px no-repeat,linear-gradient(currentColor,currentColor) 6px 100%/3px 14px no-repeat,linear-gradient(currentColor,currentColor) 12px 100%/3px 10px no-repeat}
+.cptab span{font:600 11px var(--sans);letter-spacing:.1em}
+.cpanel:not(.tvmode) .cpage{background:#0a0a0c}
+.cphead h2{font-size:22px}
+.tfb{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.07)}
+.tfb button{font-family:var(--sans)}
+.tfb button[aria-pressed=true]{background:linear-gradient(180deg,#ecd08d,#cfa652);color:#1d1505}
+#lwc{border-radius:18px;border:1px solid rgba(255,255,255,.08)}
+#cstat{border-radius:16px;padding:12px 14px}
+
+/* trade popup */
+.gocard{border-radius:26px;padding:26px 24px;background:linear-gradient(180deg,#1c1a18,#0e0e10);border-color:rgba(217,181,102,.55);box-shadow:0 1px 0 rgba(244,218,155,.3) inset,0 40px 90px -20px #000}
+.gocard h3{font:600 26px/1.2 var(--serif);color:#efd59a}
+.gocard dl{gap:10px 12px;margin:14px 0 16px}
+.gocard .gbtn .btn{justify-content:center}
+
+@media (max-width:600px){
+ .band{padding-top:max(26px,env(safe-area-inset-top,0px))}
+ html h1{font-size:46px!important}
+ .clock b{font-size:58px!important}
+ html .panel,html .panel.fill{padding:20px 18px!important}
+ h2{font-size:25px}
+ .cphead h2{font-size:21px}
+ #lpx{font-size:58px!important}
+ .note{font-size:13.5px}
+ .actions .btn{font-size:15px}
+}
 </style>
 </head>
 <body>
