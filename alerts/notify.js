@@ -18,7 +18,7 @@ async function look(b,practice){const c=await b.newContext();await c.addInitScri
     nfp:document.getElementById('nfp').checked,box:document.getElementById('lsig').innerText.replace(/\s+/g,' ').trim(),
     ent:document.getElementById('ent').value,sl:document.getElementById('tSl').textContent,tp:document.getElementById('tTp').textContent,
     grade:/A-grade/.test(sigGr)?'A-grade':/B-grade/.test(sigGr)?'B-grade':'',
-    paper:[...((typeof pAuto!=='undefined'&&Array.isArray(pAuto))?pAuto:[]),...((typeof oAuto!=='undefined'&&Array.isArray(oAuto))?oAuto:[]),...((typeof cAuto!=='undefined'&&Array.isArray(cAuto))?cAuto:[])],ob:(typeof obPend!=='undefined')?obPend:null,cs:(typeof csPend!=='undefined')?csPend:null,csbox:((document.getElementById('cssig')||{}).innerText||'').replace(/\s+/g,' ').trim(),src:(document.getElementById('lsrc')||{}).textContent||'',dp:(typeof dpWin==='function')?dpWin():null,pt:(typeof ptWin==='function')?ptWin():null,day:new Date(Date.now()+3*3600e3).toISOString().slice(0,10)}));
+    paper:[...((typeof pAuto!=='undefined'&&Array.isArray(pAuto))?pAuto:[]),...((typeof oAuto!=='undefined'&&Array.isArray(oAuto))?oAuto:[]),...((typeof cAuto!=='undefined'&&Array.isArray(cAuto))?cAuto:[])],ob:(typeof obPend!=='undefined')?obPend:null,cs:(typeof csPend!=='undefined')?csPend:null,csbox:((document.getElementById('cssig')||{}).innerText||'').replace(/\s+/g,' ').trim(),src:(document.getElementById('lsrc')||{}).textContent||'',dp:(typeof dpWin==='function')?dpWin():null,mh:window.MKT_HOL||{},dpl:(()=>{const r=window.__dpLast;return r&&r.e!=null?{side:r.side,e:r.e,sl:r.sl,tp:r.tp,res:r.res,cby:r.cby}:null})(),pt:(typeof ptWin==='function')?ptWin():null,day:new Date(Date.now()+3*3600e3).toISOString().slice(0,10)}));
   // 10 Dec (Anju: every signal the page shows must reach the phone, they decide): chart patterns (1h, same scan as the chart)
   // and Pattern-trade skips. Labelled INFO / SKIP so real signals stay clear.
   s.info=await p.evaluate(()=>{const out=[],now=Date.now(),f=x=>(+x).toFixed(2);try{
@@ -36,6 +36,27 @@ async function look(b,practice){const c=await b.newContext();await c.addInitScri
 (async()=>{const b=await chromium.launch();const real=await look(b,false);await b.close();
   if(mode==='test'){await push('Bismillah Gold: alerts are on','Test message. Price now '+real.px+(real.td?' (Twelve Data)':' (gold token)')+'. '+real.csbox.slice(0,160),'default','white_check_mark');return}
   let st={};try{st=JSON.parse(fs.readFileSync('state/last.txt','utf8'))}catch(e){}if(typeof st!=='object'||!st)st={};
+  // 25 Dec: gold holiday hours (table MKT_HOL in index.html, Exness server time = UTC). 24 Dec gold closed 18:45 UTC while the alerts said
+  // close by 23:00 Saudi, and on closed days the free gold-token feed still moves, so no trade pushes at all on a closed day.
+  const MH=real.mh||{},now=Date.now(),dU=new Date(now).toISOString().slice(0,10),hd=MH[dU],closed=!!(hd&&hd.x),f2=x=>(+x).toFixed(2),
+    sHM=t=>new Date(t+3*3600e3).toISOString().slice(11,16);
+  if(closed){real.cs=null;real.pt=null;real.dp=null;real.info=[];
+    if(now>=Date.parse(dU+'T06:59:00Z')&&st.hol!==dU){await push(`REAL: Daily trade NONE today: gold market closed (${hd.n})`,`No trade today, don't place anything. Gold reopens ${hd.ro||'next trading day'}. Alerts keep running.`,'default','no_entry');st.hol=dU}}
+  // close warning ~45 min before an early close, or before the normal close (21:58 UTC) when the next weekday is closed
+  {const nd=new Date(now);let nx=null;for(let i=1;i<5;i++){const d=new Date(Date.UTC(nd.getUTCFullYear(),nd.getUTCMonth(),nd.getUTCDate()+i)),w=d.getUTCDay();if(w===0||w===6)continue;nx=MH[d.toISOString().slice(0,10)]||null;break}
+   const cl=closed?null:hd&&hd.cl?Date.parse(dU+'T'+hd.cl+':00Z'):nx&&nx.x?Date.parse(dU+'T21:58:00Z'):null;
+   const nxt=Object.keys(MH).sort().find(k=>k>dU&&MH[k].x),ro=nxt?MH[nxt]:null;
+   if(cl&&now>=cl-45*6e4&&now<cl&&st.clw!==dU){const d=real.dpl,dOpen=d&&(d.res==='open'||d.res==='closed'),/* 'closed' = the plan's time exit: still to be closed in MT5 */c3=real.paper.find(t=>t.pl==='cisd'&&t.res==='open');
+     const parts=[];if(dOpen)parts.push(`Close your Daily trade ${d.side===1?'BUY':'SELL'} (entry ${f2(d.e)}) in MT5 now, before ${sHM(cl)} Saudi.`);
+     if(c3)parts.push(`Plan 3 ${c3.side} from ${c3.entry} is still open: it stays open over the holiday${ro?' until '+ro.ro:''} unless you close it now.`);
+     if(!parts.length)parts.push('No plan trade is open on the page. Check MT5 for anything you still hold.');
+     await push(`REAL: Gold market closes at ${sHM(cl)} Saudi today`,`${parts.join(' ')} Gold is closed${ro?' until '+ro.ro+' ('+ro.n+')':''}.`,dOpen||c3?'urgent':'high','alarm_clock');st.clw=dU;
+     if(dOpen&&ro&&ro.rt)st.hold={k:'H|'+dU,day:dU,side:d.side,e:d.e,sl:d.sl,tp:d.tp,rt:ro.rt}}}
+  // 24 Dec 2026: Anju's Daily SELL could not be closed before the early close; remind them when gold reopens
+  if(!st.hold&&st.holdDone!=='H|2026-12-24'&&dU<='2026-12-28')st.hold={k:'H|2026-12-24',day:'2026-12-24',side:-1,e:3653.80,sl:3673.17,tp:3615.07,rt:'2026-12-27T23:05:00Z'};
+  if(st.hold&&now>=Date.parse(st.hold.rt)&&st.holdDone!==st.hold.k){const h=st.hold,S=h.side===1?'BUY':'SELL';
+    await push(`REAL: Gold is open again: close your ${S} from ${h.day.slice(8)} Dec`,`Gold reopened at ${sHM(Date.parse(h.rt))} Saudi. Your Daily trade ${S} from ${h.day} (entry ${f2(h.e)}, stop ${f2(h.sl)}, take profit ${f2(h.tp)}) was meant to close the same day: close it now in MT5 if it is still open. Gold now about ${real.px}.`,'urgent','rotating_light');
+    st.holdDone=h.k;delete st.hold}
   const fresh=s=>s.key&&!s.stale&&!s.nfp&&s.age>=0&&s.age<(s.key.startsWith('P|')?40:70);
   // 9 Dec: single plan (Plan 3). Plan 1 and Plan 2 info pushes are off.
   if(false&&fresh(real)&&st.real!==real.key){
@@ -47,7 +68,7 @@ async function look(b,practice){const c=await b.newContext();await c.addInitScri
     await push(`Plan 2 info: Order Block ${o.side} filled (paper)`,`Paper trade: ${o.side} at ${o.entry}, stop ${o.sl}, target ${o.tp} (2R). Info only: real money follows Plan 3.`,'low','information_source');st.ob='T|'+o.t}
   // Plan 3 Sweep CISD (paper test until 17 Dec): one push when its paper limit order fills (trades can stay open for days)
   // Plan 3 = the real-money plan. Only checks on the same data as Anju's phone decide (Twelve Data when the secret is set).
-  const csOK=!real.stale&&(!TDK||real.td);
+  const csOK=!closed&&!real.stale&&(!TDK||real.td);
   const cp=real.cs;
   if(csOK&&cp&&cp.key&&st.csp!==cp.key){const big=cp.risk>30,lim=cp.side==='BUY'?'Buy Limit':'Sell Limit';
     await push(big?`Plan 3 ${cp.side} setup: SKIP (stop $${cp.risk.toFixed(0)})`:`REAL: Plan 3 ${lim} ${cp.entry}`,
@@ -60,7 +81,7 @@ async function look(b,practice){const c=await b.newContext();await c.addInitScri
   // 10 Dec: Daily trade (real money, 0.01 lot): push once per day as soon as the 10:00 Saudi window is open (any data source)
   const dw=real.dp;
   if(!real.stale&&dw&&dw.e!=null&&st.dp!=='DP|'+real.day){const S=dw.side===1?'BUY':'SELL',f=x=>(+x).toFixed(2);
-    await push(`REAL: Daily trade ${S} now (10:00 Saudi)`,`MT5: ${S==='BUY'?'Buy':'Sell'} at market, 0.01 lot. Price about ${f(dw.e)}, stop loss ${f(dw.sl)}, take profit ${f(dw.tp)} (stop $${f(dw.risk)} from your fill, target 2x). Only until 10:59 Saudi; close by 23:00 Saudi.`,'urgent','rotating_light');st.dp='DP|'+real.day}
+    await push(`REAL: Daily trade ${S} now (10:00 Saudi)`,`MT5: ${S==='BUY'?'Buy':'Sell'} at market, 0.01 lot. Price about ${f(dw.e)}, stop loss ${f(dw.sl)}, take profit ${f(dw.tp)} (stop $${f(dw.risk)} from your fill, target 2x). Only until 10:59 Saudi; close by ${dw.cby||'23:00'} Saudi.${dw.cby&&dw.cby!=='23:00'?' Gold closes early today.':''}`,'urgent','rotating_light');st.dp='DP|'+real.day}
   // 10 Dec: Pattern trade (real money, 0.01 lot, BUY): push once per pattern break, during the hour after the 1h candle closed
   const pw=real.pt;
   if(!real.stale&&pw&&st.pt!=='PT|'+pw.t){const f=x=>(+x).toFixed(2),until=new Date(pw.t+3600e3+3*3600e3).toISOString().slice(11,16);
@@ -76,7 +97,7 @@ async function look(b,practice){const c=await b.newContext();await c.addInitScri
   if(real.day&&real.paper.length){st.paper=st.paper||{};const old=st.paper[real.day]||[];
     real.paper.forEach(t=>{const dy=new Date(t.t+3*3600e3).toISOString().slice(0,10),o=st.paper[dy]=st.paper[dy]||(dy===real.day?old:[]);const i=o.findIndex(x=>x.t===t.t&&(x.pl||'')===(t.pl||''));if(i>=0)o[i]=t;else o.push(t)});st.paper[real.day]=st.paper[real.day]||old;
     Object.keys(st.paper).sort().slice(0,-60).forEach(k=>delete st.paper[k])}
-  st.hb={at:new Date().toISOString(),px:real.px,real:real.box.slice(0,160)};
+  st.hb={at:new Date().toISOString(),px:real.px,real:real.box.slice(0,160),closed:closed?hd.n+', reopens '+(hd.ro||''):''};
   fs.mkdirSync('state',{recursive:true});fs.writeFileSync('state/last.txt',JSON.stringify(st));
   // one spoken sentence for the iPhone 'Hey Bond' shortcut (Get Contents of URL -> Speak Text)
   const hm=new Date(Date.now()+3*3600e3).toISOString().slice(11,16),pt=(st.paper&&st.paper[real.day])||[],tr=pt.filter(t=>t.pl==='1h');
