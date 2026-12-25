@@ -347,6 +347,8 @@ html .btn:focus-visible,.linkb:focus-visible,summary:focus-visible,.dock button:
 #dpsig,#ptsig{margin-top:10px!important;padding:16px 20px;line-height:1.55;color:#ced3dc}
 #dpsig[style*=solid],#ptsig[style*=solid]{border:2px solid #ffcf8f!important}
 #dpsig:empty,#ptsig:empty{display:none}
+#sdsig{margin-top:10px!important;padding:14px 20px;line-height:1.55;color:#aeb6c4;border:1px dashed rgba(140,170,220,.45);border-radius:20px;background:rgba(120,150,210,.06)}
+#sdsig:empty{display:none}#sdsig .demo{display:inline-block;padding:1px 9px;border-radius:9px;background:#2d4a7a;color:#e6efff;font-weight:700;font-size:.82em;letter-spacing:.04em}
 .realnote{margin-top:10px;padding:16px 20px;color:#ced3dc;line-height:1.55}.realnote b{color:#fff}
 .fold{margin-top:8px;padding:0 6px}.fold summary{cursor:pointer;padding:12px 0;min-height:44px;color:var(--gold);font-weight:600;font-size:14px}.fold:has(#csinfo[hidden]){display:none}
 #csinfo{margin:0!important}
@@ -557,6 +559,7 @@ details[open]>:not(summary){animation:drop .5s var(--ease)}
       <div id="cssig" class="verdict" style="margin-top:8px" hidden></div>
       <div id="dpsig" class="note" style="margin-top:8px"></div>
       <div id="ptsig" class="note" style="margin-top:8px"></div>
+      <div id="sdsig" class="note" style="margin-top:8px"></div>
       <p id="obinfo" class="note" hidden style="margin:10px 0 0">Plan 2 rules, price sweeps an old swing low (high), then a 1h candle closes above the last swing high (below the last swing low). Limit order at the middle of the last opposite candle before the sweep, only in the discount half (premium half for sells). Stop just past the sweep ($3 or more), target 2R, one trade a day, fill 10:00–20:00 Saudi, close 23:00. Re-tested 7 Dec with real limit fills (2019–2026): 149 trades, 42% won, about +11R after costs, worst drop 21R. Near break-even. Both plans run on paper side by side until 17 Dec; the Auto trades table below shows this plan's trades.</p>
       <details class="fold"><summary>Plan 3 rules and test results</summary>
       <p id="csinfo" class="note" hidden style="margin:10px 0 0">Plan 3 rules (from the "HTF Sweep CISD" indicator, 1h chart with daily candles): price takes out an untaken daily high or low of the last 10 days, then a 1h candle closes back past the open of the run that made the extreme (body at least half an ATR) and a strong candle closes past the last swing before it. LIMIT order at that swing candle's close, stop at the swept extreme, target 2R. Valid 60 hours, cancelled if price reaches the target first. One trade at a time, any hour. Tested 8 Dec on Dukascopy 2012–2026 with real limit fills and $0.80 cost: 413 trades (about 2–3 a month), 41% won, +59R, worst drop 10R, 3 small losing years. Checked against the indicator's full code on 8 Dec: our Plan 3 is stricter (it needs the CISD first); the indicator's own default settings made only about +4R in 14 years, so keep our rules. On 15m or 5m charts the same rules lost money, so only 1h. Real-money plan from 8 Dec. Re-checked 8 Dec on the last 7 months of Twelve Data XAU/USD: 20 setups, 40% won, +4R, like the long test, but gold moves so much now that 16 of the 20 stops were over $20 at 0.01 lot.</p></details>
@@ -1242,7 +1245,7 @@ async function liveRun(force){if(busy)return;busy=true;$('lgo').disabled=true;$(
     if(key){try{autoOff=last.c-await rawTick()}catch(e){autoOff=null}}else autoOff=null;yC=y.c;
     livePx=last.c;hBars=hb;renderJ();chartLv={pdh:y.h,pdl:y.l};drawChart();offNote();$('lpx').textContent=last.c.toFixed(2);try{tqTick(last.c,null)}catch(e){}const ch=last.c-y.c;$('lchg').textContent=`${ch>=0?'+':''}${ch.toFixed(2)} (${(ch/y.c*100).toFixed(2)}%) vs yesterday`;$('lchg').className=ch>=0?'pos':'neg';
     $('lsrc').textContent=`${H.src} · updated ${ksaT(now)} Saudi · yesterday = candle of ${new Date(y.t).toISOString().slice(0,10)}`;
-    if(pracOn())await pracRun(vals,t07,now,hb);else{pAtr=0;signals(done,vals,t07);realAuto(done,vals,t07,now)}obAuto(done,now);csAuto(done,now);try{dpAuto(daily.b,done,now)}catch(e){}try{patAuto(done,now)}catch(e){}lastAuto=null;plan();liveEnt();ticket();save();mtfRun(daily.b,hb);sigHist(daily.b,hb,now);longHist(daily.b,now);
+    if(pracOn())await pracRun(vals,t07,now,hb);else{pAtr=0;signals(done,vals,t07);realAuto(done,vals,t07,now)}obAuto(done,now);csAuto(done,now);try{dpAuto(daily.b,done,now)}catch(e){}try{patAuto(done,now)}catch(e){}try{sdShow(daily.b,done,now)}catch(e){}lastAuto=null;plan();liveEnt();ticket();save();mtfRun(daily.b,hb);sigHist(daily.b,hb,now);longHist(daily.b,now);
   liveFails=0;$('lsrc').className='note'}catch(e){liveFails++;const why=e&&e.name==='AbortError'?'timeout':(e&&e.message)||'blocked';
     $('lsrc').textContent=liveFails<=3?`Live data failed (${why}). Trying again in 15 seconds (${liveFails}/3)…`:`Live data failed (${why}). The internet here may be blocking the gold price site. Try Wi-Fi/mobile data, tap Refresh, or type the numbers by hand below.`;$('lsrc').className='note warn';
     if(liveFails<=3)setTimeout(()=>liveRun(true),15000)}
@@ -1525,6 +1528,46 @@ function ptPop(w){const k='PT|'+w.t;if(ls.get('gdp-ptpop')===k||!$('gopop'))retu
   try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.value=.08;o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+.35)}catch(e){}
   try{navigator.vibrate&&navigator.vibrate(300)}catch(e){}}
 window.patAuto=patAuto;
+
+// ---------- Strong day (26 Dec 2026: Anju chose DEMO only, paper trades, never real money) ----------
+// When a 1h candle closes more than 0.6 x daily ATR(14) away from the day's average price (day = New York 17:00 to 17:00),
+// paper-trade in that direction at the next candle's open. Entry 10:00-21:59 Saudi, stop 0.5 x daily ATR (max 0.8% of price and $30),
+// target 2R, out by 23:00 Saudi, one at a time, max 2 a day. About 5 a month.
+// Tests (cost 0.02%): 2012-2026 5m candles 872 trades +46R, worst drop 12R; 2003-2011 1h +29R. Small edge, halves if the spread doubles.
+const SD0=Date.parse('2026-12-28T00:00:00Z');
+var sdAuto=[];
+function sdScan(dB,hb,cur){const H=36e5,D=(dB||[]),at=new Map(),key=t=>Date.parse(new Date(t+(nyOff(t)+7)*H).toISOString().slice(0,10)+'T00:00:00Z'),tr=[];
+  const TR=D.map((d,i)=>i?Math.max(d.h,D[i-1].c)-Math.min(d.l,D[i-1].c):NaN);
+  const atr=k=>{if(at.has(k))return at.get(k);let i=D.length-1;while(i>=0&&D[i].t>=k)i--;let a=NaN;if(i>=14){a=0;for(let j=i-13;j<=i;j++)a+=TR[j];a/=14}at.set(k,a);return a};
+  const K=hb.map(x=>key(x.t)),n=hb.length,sg=new Array(n).fill(0);let k0=null,sum=0,c=0;
+  for(let i=0;i<n;i++){const b=hb[i];if(K[i]!==k0){k0=K[i];sum=0;c=0}sum+=(b.h+b.l+b.c)/3;c++;
+    if(K[i]===K[0])continue;const v=(b.c-sum/c)/atr(K[i]);sg[i]=v>0.6?1:v<-0.6?-1:0}
+  let cd=null,q=0;for(let i=0;i<n;){const j=i+1,t=hb[i].t+H,s=sg[i];if(!s){i++;continue}
+    const u=new Date(t).getUTCHours(),day0=Math.floor(t/864e5)*864e5,hd=mktDay(t),t20=Math.min(day0+20*H,hd&&hd.cl?hd.cl-3e5:Infinity),wd=new Date(t).getUTCDay();
+    if((j<n&&hb[j].t!==t)||u<7||u>=19||t>=t20||wd===0||wd===6||(hd&&hd.x)){i++;continue}
+    if(j>=n&&!(cur>=t&&cur<t+H))break;
+    if(K[i]!==cd){cd=K[i];q=0}if(q>=2){i++;continue}
+    const live=j>=n,e=live?hb[i].c:hb[j].o,k=Math.min(Math.max(0.5*atr(K[i]),0.0015*e),0.008*e,30);
+    const x={t,pl:'sd',s:'Strong day',side:s===1?'BUY':'SELL',entry:e,sl:e-s*k,tp:e+s*2*k,risk:k,t20,res:'open',r:0};let nx=n;
+    if(!live){for(let m=j;m<n;m++){const b=hb[m];
+        if(m>j&&(b.t>=t20||K[m]!==K[j])){x.res='exit';x.r=(b.o-e)*s/k;nx=m-1;break}
+        if(m>j&&(b.o-x.sl)*s<=0){x.res='loss';x.r=(b.o-e)*s/k;nx=m-1;break}
+        if(s===1?b.l<=x.sl:b.h>=x.sl){x.res='loss';x.r=-1;nx=m;break}
+        if(s===1?b.h>=x.tp:b.l<=x.tp){x.res='win';x.r=2;nx=m;break}}
+      if(x.res==='open'&&cur>=t20){x.res='exit';x.r=(hb[n-1].c-e)*s/k}}
+    tr.push(x);q++;i=nx}
+  return tr}
+function sdShow(dB,done,now){let a=[];try{a=sdScan(dB,done,now)}catch(e){}
+  const R=x=>Math.round(x*100)/100;sdAuto=a.filter(x=>x.t>=SD0).map(x=>({...x,entry:R(x.entry),sl:R(x.sl),tp:R(x.tp),risk:R(x.risk),r:R(x.r)}));
+  const el=$('sdsig');if(!el)return;const o=sdAuto[sdAuto.length-1],sv=[];Object.values(paperData||{}).forEach(d=>(d||[]).forEach(x=>{if(x.pl==='sd')sv.push(x)}));
+  const cl=sv.filter(x=>x.res!=='open'),tot=cl.reduce((s,x)=>s+(+x.r||0),0),usd=cl.reduce((s,x)=>s+(+x.r||0)*(+x.risk||0),0),w=cl.filter(x=>x.r>0).length,
+    L='<span class="demo">DEMO</span> <b>Strong day · paper trade only, do not use real money:</b> ',lv=x=>`${x.side} ${f2(x.entry)} (${ksaT(x.t)} Saudi) · stop ${f2(x.sl)} · target ${f2(x.tp)}`;let h;
+  if(o&&o.res==='open')h=`demo trade running: ${lv(o)}. Closes by ${ksaHM(o.t20)} Saudi.`;
+  else if(o&&now-o.t<864e5)h=`last demo trade ${lv(o)}: ${o.res==='win'?'<b class="pos">target hit (+2R)</b>':o.res==='loss'?'<b class="neg">stopped out (−1R)</b>':`closed at the end of the day (${o.r>=0?'+':''}${f2(o.r)}R)`}.`;
+  else h='no demo signal now. It comes only when gold moves hard one way (about 5 a month).';
+  el.innerHTML=L+h+`<br><b>Demo score so far:</b> ${cl.length?`${cl.length} trades, ${w} won, ${tot>=0?'+':'−'}${Math.abs(tot).toFixed(1)}R (about ${usd>=0?'+':'−'}$${Math.abs(usd).toFixed(0)} at 0.01 lot, before spread)`:'starts Monday 28 Dec 2026'}.`
+    +'<br><small>Real trades are not changed by this box. Past test: small profit after spread, up to 10 losses in a row.</small>'}
+window.sdScan=sdScan;window.sdShow=sdShow;
 
 // ---------- My real trades (8 Dec: real money from today, Plan 3 only) ----------
 const RK='gdp-real',RX='gdp-maxrisk';let rRes='';

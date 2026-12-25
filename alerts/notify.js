@@ -18,7 +18,7 @@ async function look(b,practice){const c=await b.newContext();await c.addInitScri
     nfp:document.getElementById('nfp').checked,box:document.getElementById('lsig').innerText.replace(/\s+/g,' ').trim(),
     ent:document.getElementById('ent').value,sl:document.getElementById('tSl').textContent,tp:document.getElementById('tTp').textContent,
     grade:/A-grade/.test(sigGr)?'A-grade':/B-grade/.test(sigGr)?'B-grade':'',
-    paper:[...((typeof pAuto!=='undefined'&&Array.isArray(pAuto))?pAuto:[]),...((typeof oAuto!=='undefined'&&Array.isArray(oAuto))?oAuto:[]),...((typeof cAuto!=='undefined'&&Array.isArray(cAuto))?cAuto:[])],ob:(typeof obPend!=='undefined')?obPend:null,cs:(typeof csPend!=='undefined')?csPend:null,csbox:((document.getElementById('cssig')||{}).innerText||'').replace(/\s+/g,' ').trim(),src:(document.getElementById('lsrc')||{}).textContent||'',dp:(typeof dpWin==='function')?dpWin():null,mh:window.MKT_HOL||{},dpl:(()=>{const r=window.__dpLast;return r&&r.e!=null?{side:r.side,e:r.e,sl:r.sl,tp:r.tp,res:r.res,cby:r.cby}:null})(),pt:(typeof ptWin==='function')?ptWin():null,day:new Date(Date.now()+3*3600e3).toISOString().slice(0,10)}));
+    paper:[...((typeof pAuto!=='undefined'&&Array.isArray(pAuto))?pAuto:[]),...((typeof oAuto!=='undefined'&&Array.isArray(oAuto))?oAuto:[]),...((typeof cAuto!=='undefined'&&Array.isArray(cAuto))?cAuto:[]),...((typeof sdAuto!=='undefined'&&Array.isArray(sdAuto))?sdAuto:[])],ob:(typeof obPend!=='undefined')?obPend:null,cs:(typeof csPend!=='undefined')?csPend:null,csbox:((document.getElementById('cssig')||{}).innerText||'').replace(/\s+/g,' ').trim(),src:(document.getElementById('lsrc')||{}).textContent||'',dp:(typeof dpWin==='function')?dpWin():null,mh:window.MKT_HOL||{},dpl:(()=>{const r=window.__dpLast;return r&&r.e!=null?{side:r.side,e:r.e,sl:r.sl,tp:r.tp,res:r.res,cby:r.cby}:null})(),pt:(typeof ptWin==='function')?ptWin():null,day:new Date(Date.now()+3*3600e3).toISOString().slice(0,10)}));
   // 10 Dec (Anju: every signal the page shows must reach the phone, they decide): chart patterns (1h, same scan as the chart)
   // and Pattern-trade skips. Labelled INFO / SKIP so real signals stay clear.
   s.info=await p.evaluate(()=>{const out=[],now=Date.now(),f=x=>(+x).toFixed(2);try{
@@ -89,6 +89,10 @@ async function look(b,practice){const c=await b.newContext();await c.addInitScri
   const csNew=real.paper.filter(t=>t.pl==='cisd'&&t.res==='open');
   if(csOK&&csNew.length&&st.cs!=='C|'+csNew[0].t){const o=csNew[0];
     await push(`Plan 3 ${o.side} filled at ${o.entry}`,`Your limit should be filled now: ${o.side} at ${o.entry}, stop ${o.sl}, target ${o.tp} (2R). It stays open until stop or target. Check it in MT5.`,'high','bell');st.cs='C|'+o.t}
+  // 26 Dec: Strong day = DEMO only (Anju's choice): one normal-priority push per paper signal, never labelled REAL
+  const sd=real.paper.filter(t=>t.pl==='sd'&&t.res==='open').slice(-1)[0];
+  if(!closed&&!real.stale&&sd&&Date.now()<sd.t+3600e3&&st.sd!=='SD|'+sd.t){
+    await push(`DEMO only, not real money: Strong day ${sd.side}`,`Paper trade, do not place it with real money. ${sd.side} about ${f2(sd.entry)}, stop ${f2(sd.sl)}, target ${f2(sd.tp)}. The page follows it by itself and keeps the demo score.`,'default','test_tube');st.sd='SD|'+sd.t}
   // every other signal the page shows: once each (INFO / SKIP labels), only on fresh data
   if(!real.stale&&Array.isArray(real.info)){st.info=Array.isArray(st.info)?st.info:[];
     for(const x of real.info.slice(0,4)){if(st.info.includes(x.k))continue;await push(x.title,x.msg,'default','information_source');st.info.push(x.k)}
