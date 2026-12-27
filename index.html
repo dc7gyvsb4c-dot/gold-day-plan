@@ -864,11 +864,11 @@ function whyLost(t,all,deepOk){const why=[],r=R(t);if(!r||!(r.pl<0))return why;
 const deepC=ls.get('gdp-deep',{}),deepBusy=new Set();
 async function deepCheck(t){const key=t.id+'|'+t.exit+'|'+t.sl;if(deepC[t.id]&&deepC[t.id].key===key&&!deepC[t.id].tmp)return;if(deepBusy.has(t.id)||!t.created)return;deepBusy.add(t.id);
   try{const H=3600e3,t0=t.created,end=Math.min(Date.now(),(t.closedAt||t0)+30*H);
-    const kj=await getJSON(`https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=1h&startTime=${t0-90*H}&endTime=${end}&limit=200`);
+    const kj=await getJSON(`https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=1h&startTime=${t0-168*H}&endTime=${end}&limit=200`);
     const dDay=Date.parse(t.date+'T00:00:00Z')-KSA*H;
-    const dj=await getJSON(`https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=1d&endTime=${dDay-1}&limit=60`);
+    const dj=await getJSON(`https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=1d&endTime=${dDay-1}&limit=90`).then(j=>Array.isArray(j)?j.filter(k=>![0,6].includes(new Date(+k[0]).getUTCDay())):j);
     if(!Array.isArray(kj)||!Array.isArray(dj)||kj.length<40||dj.length<50)throw new Error('not enough candles');
-    let b=kj.map(k=>({t:+k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4]}));
+    let b=gOnly(kj.map(k=>({t:+k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4]})),H);
     let i=-1;b.forEach((x,k)=>{if(x.t+H<=t0)i=k});if(i<30)throw new Error('no candles before entry');
     const ref=b[Math.min(i+1,b.length-1)].o,off=t.entry-ref;b=b.map(x=>({t:x.t,o:x.o+off,h:x.h+off,l:x.l+off,c:x.c+off}));
     const d=dj.map(k=>+k[4]+off),pc=d[d.length-1],sm=n=>d.slice(-n).reduce((a,v)=>a+v,0)/n,s20=sm(20),s50=sm(50),yd=dj[dj.length-1],pdh=+yd[2]+off,pdl=+yd[3]+off;
@@ -1041,7 +1041,7 @@ async function proFetch(){if(pLoad)return;pLoad=true;pErr='';const want=pTf;
 // candles for the chosen timeframe; 1h uses the page's own live hourly candles
 function proBars(){const now=Date.now();if(pErr&&now-pAt>120e3)pErr='';if(pTf==='60'||pErr)return hBars;
   if(!pBars.length||now-pAt>(pTf==='240'?600e3:180e3))proFetch();if(!pBars.length)return hBars;
-  const ms=PTF[pTf].ms,last=pBars[pBars.length-1];if(livePx!=null&&!busy){
+  const ms=PTF[pTf].ms,last=pBars[pBars.length-1];if(livePx!=null&&!busy&&!gShut(now)){
     if(now>=last.t+ms){const k=Math.floor((now-last.t)/ms);if(k<=2)pBars.push({t:last.t+k*ms,o:last.c,h:Math.max(last.c,livePx),l:Math.min(last.c,livePx),c:livePx})}
     else{last.c=livePx;last.h=Math.max(last.h,livePx);last.l=Math.min(last.l,livePx)}}
   return pBars}
@@ -1049,9 +1049,9 @@ function proMs(){return pTf==='60'||pErr||!pBars.length?3600e3:PTF[pTf].ms}
 const pStyle=d=>!d?0:/^1 |^2 /.test(d)?1:2;
 // lv = lines from the plan (yesterday high/low, plan map, your ticket, Order Block); tz = your open trades
 function proChart(lv){if(!proMake())return false;$('lwc').hidden=false;$('chart').hidden=true;
-  // gold is shut at the weekend: drop the flat weekend candles some feeds send, like TradingView does
-  const wk=t=>{const d=new Date(t),w=d.getUTCDay(),h=d.getUTCHours();return w===6||(w===0&&h<22)||(w===5&&h>=21)};
-  const b=proBars().filter(x=>!(wk(x.t)&&x.h-x.l<0.01)),ms=proMs(),now=Date.now();if(b.length<30)return true;
+  // weekend and holiday candles are already left out in bars() (see gShut)
+  const b=proBars(),ms=proMs(),now=Date.now();{const e=$('cplive'),x=gShut(now)?'Market closed · candles start again when gold opens':'Live · updates every second';if(e&&e.textContent!==x)e.textContent=x}
+  if(b.length<30)return true;
   const seen=new Set(),d=[];b.forEach(x=>{const t=pT(x.t);if(!seen.has(t)&&(!d.length||t>d[d.length-1].time)){seen.add(t);d.push({time:t,open:x.o,high:x.h,low:x.l,close:x.c})}});
   const key=pTf+'|'+(pErr?1:0)+'|'+d.length+'|'+d[0].time+'|'+d[d.length-1].time,em=emaA(b.map(x=>x.c),20);
   if(key!==pKey){const fresh=!pKey||pKey.split('|')[0]!==pTf;pKey=key;pCs.setData(d);pEs.setData(d.map((x,i)=>({time:x.time,value:em[b.length-d.length+i]})).filter(x=>isFinite(x.value)));if(fresh)pCh.timeScale().scrollToRealTime()}
@@ -1180,20 +1180,36 @@ async function getJSON(url){
     for(const k of [pref,...BHOSTS.keys()].filter((v,i,a)=>a.indexOf(v)===i)){try{const j=await getJSON1(BHOSTS[k]+path,k===pref?12000:8000);if(k!==pref)ls.set('gdp-bhost',k);return j}catch(e){err=e}}
     throw err}
   try{return await getJSON1(url,12000)}catch(e){if(e&&e.name==='AbortError')return await getJSON1(url,20000);throw e}}
-// Gold is shut from Friday 17:00 to Sunday 18:00 New York, but some feeds still send flat weekend candles.
-// The 14-year tests have none, and they pull the ATR down for Monday (smaller stop, bigger lot), so flat
-// weekend candles are dropped here for every intraday timeframe (bug found 7 Dec).
-function wkend(t){const k=new Date(t+(nyOff(t)+7)*3600e3).getUTCDay();return k===0||k===6}
-async function bars(iv,n){const r=await barsRaw(iv,n),d={'5m':300e3,'15m':900e3,'1h':3600e3,'4h':144e5}[iv];if(d)r.b=r.b.filter(x=>!(wkend(x.t+d-1)&&x.h-x.l<0.01));return r}
+// Gold is shut from Friday 17:00 to Sunday 18:00 New York and on the holidays in MKT_HOL, but the gold token (PAXG) trades
+// all weekend and Twelve Data also sends moving weekend candles. The 22-year tests have none, and they made fake spikes,
+// patterns and a wrong ATR (7 Dec, 27 Dec). So every candle that lies fully inside closed hours is dropped here, for every timeframe.
+const IVMS={'5m':300e3,'15m':900e3,'1h':3600e3};
+function gShut(t){const H=3600e3,off=nyOff(t),l=new Date(t+off*H),w=l.getUTCDay(),h=l.getUTCHours();if(w===6||(w===5&&h>=17)||(w===0&&h<18))return true;
+  return Object.entries(window.MKT_HOL||{}).some(([k,v])=>{const d0=Date.parse(k+'T00:00:00Z');
+    if(v.x&&t>=d0-(7+off)*H&&t<(v.rt?Date.parse(v.rt):d0+(18-off)*H))return true;
+    return !!v.cl&&t>=Date.parse(k+'T'+v.cl+':00Z')&&t<d0+(18-off)*H})}
+const gOnly=(b,ms)=>b.filter(x=>!(gShut(x.t)&&gShut(x.t+ms-1)));
+window.gShut=gShut;window.gOnly=gOnly;
+// how many raw candles to ask for so that n market candles are left (weekends are 29% of the hours, a holiday weekend up to 80 h)
+const rawN=(iv,n)=>IVMS[iv]?Math.ceil(n*1.42+80*3600e3/IVMS[iv]):n;
+// 4h candles are built from the cleaned 1h ones: a raw Friday or Sunday 4h candle mixes market and weekend prices
+function to4h(b){const D=144e5,o=[];b.forEach(x=>{const t=Math.floor(x.t/D)*D,q=o[o.length-1];if(q&&q.t===t){q.h=Math.max(q.h,x.h);q.l=Math.min(q.l,x.l);q.c=x.c}else o.push({t,o:x.o,h:x.h,l:x.l,c:x.c})});return o.slice(1)}
+async function bars(iv,n){if(iv==='4h'){const r=await bars('1h',n*4+4);return{src:r.src,b:to4h(r.b).slice(-n)}}
+  const r=await barsRaw(iv,n);if(IVMS[iv])r.b=gOnly(r.b,IVMS[iv]).slice(-n);return r}
+// gold token candles without any price shift, market hours only, newest n
+async function bnK(iv,n){let need=rawN(iv,n),end=0,all=[];
+  while(need>0){const lim=Math.min(1000,need),j=await getJSON(`https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=${iv}&limit=${lim}${end?'&endTime='+end:''}`);
+    if(!Array.isArray(j))throw new Error('Binance error');const q=j.filter(k=>!all.length||+k[0]<all[0].t).map(k=>({t:+k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4]}));if(!q.length)break;
+    all=q.concat(all);end=all[0].t-1;need-=lim;if(j.length<lim)break}
+  return(IVMS[iv]?gOnly(all,IVMS[iv]):all).slice(-n)}
 async function barsRaw(iv,n){const key=$('tdkey').value.trim();
   let tdErr='';
-  if(key){try{const j=await getJSON(`https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=${({'5m':'5min','15m':'15min','1h':'1h','4h':'4h'})[iv]||'1day'}&outputsize=${n}&timezone=UTC&apikey=${encodeURIComponent(key)}`);
+  if(key){try{const j=await getJSON(`https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=${({'5m':'5min','15m':'15min','1h':'1h'})[iv]||'1day'}&outputsize=${Math.min(5000,rawN(iv,n))}&timezone=UTC&apikey=${encodeURIComponent(key)}`);
     if(j.status!=='ok'||!Array.isArray(j.values))throw new Error(String(j.message||'Twelve Data error').slice(0,120));
     return{src:'Twelve Data XAU/USD',b:j.values.map(v=>({t:Date.parse(v.datetime.replace(' ','T')+(v.datetime.length>10?'Z':'T00:00:00Z')),o:+v.open,h:+v.high,l:+v.low,c:+v.close})).reverse()}}
     catch(e){tdErr=' (Twelve Data failed: '+String((e&&e.message)||'error').slice(0,60)+', using Binance instead)'}}
-  const j=await getJSON(`https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=${({'5m':'5m','15m':'15m','1h':'1h','4h':'4h'})[iv]||'1d'}&limit=${n}`);
-  if(!Array.isArray(j))throw new Error('Binance error');const o=offNow(),mo=manOff(),sg=x=>(x>0?'+':'')+x.toFixed(2);
-  return{src:(mo!=null?`PAXG/USDT matched to your MT5 (${sg(mo)})`:autoX()!=null?`XAU/USD spot (gold token matched to spot price, ${sg(o)})`:'PAXG/USDT (gold token, Binance)')+tdErr,b:j.map(k=>({t:+k[0],o:+k[1]+o,h:+k[2]+o,l:+k[3]+o,c:+k[4]+o}))}}
+  const j=await bnK(IVMS[iv]?iv:'1d',n);const o=offNow(),mo=manOff(),sg=x=>(x>0?'+':'')+x.toFixed(2);
+  return{src:(mo!=null?`PAXG/USDT matched to your MT5 (${sg(mo)})`:autoX()!=null?`XAU/USD spot (gold token matched to spot price, ${sg(o)})`:'PAXG/USDT (gold token, Binance)')+tdErr,b:j.map(k=>({t:k.t,o:k.o+o,h:k.h+o,l:k.l+o,c:k.c+o}))}}
 // MT5 match: shift the Binance gold-token price by the gap to your broker. Kept 24 h, then asks again.
 // Auto match: the gold token trades a few dollars under real XAU/USD spot, so every 5 min the page reads the spot price
 // (gold-api.com) and the token price together and shifts all prices by that gap. A manual MT5 match wins over it.
@@ -1203,7 +1219,7 @@ async function barsRaw(iv,n){const key=$('tdkey').value.trim();
 const nyFmt=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',hourCycle:'h23'});
 const nyOff=t=>{let d=(+nyFmt.format(t))%24-new Date(t).getUTCHours();if(d>12)d-=24;if(d<-12)d+=24;return d};
 function nyDays(hb){const H=3600e3,m=new Map();
-  for(const x of hb){const off=nyOff(x.t),k=new Date(x.t+(off+7)*H).toISOString().slice(0,10),dw=new Date(k+'T00:00:00Z').getUTCDay();if(dw===0||dw===6)continue;
+  for(const x of gOnly(hb,H)){const off=nyOff(x.t),k=new Date(x.t+(off+7)*H).toISOString().slice(0,10),dw=new Date(k+'T00:00:00Z').getUTCDay();if(dw===0||dw===6)continue;
     let d=m.get(k);if(!d){d={t:Date.parse(k+'T00:00:00Z'),o:x.o,h:x.h,l:x.l,c:x.c,e:0};m.set(k,d)}else{d.h=Math.max(d.h,x.h);d.l=Math.min(d.l,x.l);d.c=x.c}d.e=d.t+(17-off)*H}
   return[...m.values()].sort((a,b)=>a.t-b.t).slice(1)}
 async function dailyNY(){const key=$('tdkey').value.trim();
@@ -1219,7 +1235,9 @@ const autoX=()=>{const v=ls.get(AK,null);return v&&Date.now()-v.at<72*3600e3&&is
 const offNow=()=>{const m=manOff();if(m!=null)return m;const a=autoX();return a!=null?a:0};
 async function xauSync(){const v=ls.get(AK,null);if(v&&Date.now()-v.at<60e3)return false;
   try{const[g,p]=await Promise.all([getJSON1('https://api.gold-api.com/price/XAU',8000),getJSON('https://data-api.binance.vision/api/v3/ticker/price?symbol=PAXGUSDT')]);
-    const x=+g.price,pp=+p.price,d=x-pp,age=Date.now()-Date.parse(g.updatedAt);
+    // while gold is shut the spot price stands still but the token moves: compare with the token at the last market close
+    let pp=+p.price;const nw=Date.now();if(gShut(nw)){const q=(await bnK('1h',3)).filter(k=>k.t+3600e3<=nw);if(!q.length)return false;pp=q[q.length-1].c}
+    const x=+g.price,d=x-pp,age=Date.now()-Date.parse(g.updatedAt);
     if(x>0&&pp>0&&Math.abs(d)<40&&age<15*60e3){ls.set(AK,{d,at:Date.now(),x});tqLoad();return!v||Math.abs(v.d-d)>0.5}}catch(e){}return false}
 function offNote(){const v=ls.get(OK,null),a=ls.get(AK,null),o=offNow();$('mt5note').textContent=$('tdkey').value.trim()?'Using Twelve Data XAU/USD, no matching needed.':manOff()!=null?`Prices shifted ${o>0?'+':''}${o.toFixed(2)} to match your MT5 (set ${ksaT(v.at)} Saudi). Re-match once a day or if MT5 differs by more than $1.`:autoX()!=null?`Prices auto-matched to XAU/USD spot (${o>0?'+':''}${o.toFixed(2)}, checked ${ksaT(a.at)} Saudi). Your broker can still differ by a few cents to $1; type your MT5 price and tap Match to use it exactly.`:'Not matched yet: prices are the Binance gold token, a few dollars under real gold. Type your MT5 price above and tap Match.'}
 $('mt5go').addEventListener('click',()=>{const m=+$('mt5px').value;if(!(m>0)||livePx==null){$('mt5note').textContent='Wait for the live price to load, then type your MT5 price.';return}
@@ -1242,7 +1260,7 @@ async function liveRun(force){if(busy)return;busy=true;$('lgo').disabled=true;$(
     const vals={pc:y.c,s20:sma(20),s50:sma(50),pdh:y.h,pdl:y.l,atr};
     Object.entries(vals).forEach(([k,v])=>{if(isFinite(v))$(k).value=v.toFixed(2)});
     const ksaDay=new Date(now+KSA*3600e3);$('nfp').checked=ksaDay.getUTCDay()===5&&ksaDay.getUTCDate()<=7;
-    if(key){try{autoOff=last.c-await rawTick()}catch(e){autoOff=null}}else autoOff=null;yC=y.c;
+    if(key&&!gShut(now)){try{autoOff=last.c-await rawTick()}catch(e){autoOff=null}}else autoOff=null;yC=y.c;
     livePx=last.c;hBars=hb;renderJ();chartLv={pdh:y.h,pdl:y.l};drawChart();offNote();$('lpx').textContent=last.c.toFixed(2);try{tqTick(last.c,null)}catch(e){}const ch=last.c-y.c;$('lchg').textContent=`${ch>=0?'+':''}${ch.toFixed(2)} (${(ch/y.c*100).toFixed(2)}%) vs yesterday`;$('lchg').className=ch>=0?'pos':'neg';
     $('lsrc').textContent=`${H.src} · updated ${ksaT(now)} Saudi · yesterday = candle of ${new Date(y.t).toISOString().slice(0,10)}`;
     if(pracOn())await pracRun(vals,t07,now,hb);else{pAtr=0;signals(done,vals,t07);realAuto(done,vals,t07,now)}obAuto(done,now);csAuto(done,now);try{dpAuto(daily.b,done,now)}catch(e){}try{patAuto(done,now)}catch(e){}try{sdShow(daily.b,done,now)}catch(e){}lastAuto=null;plan();liveEnt();ticket();save();mtfRun(daily.b,hb);sigHist(daily.b,hb,now);longHist(daily.b,now);
@@ -1258,7 +1276,7 @@ async function longHist(dB,now){try{const key=$('tdkey').value.trim(),src=key+'|
     if(key)b=(await bars('1h',1500)).b;
     else{const o=offNow(),m=j=>Array.isArray(j)?j.map(k=>({t:+k[0],o:+k[1]+o,h:+k[2]+o,l:+k[3]+o,c:+k[4]+o})):[];
       const a=m(await getJSON('https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=1h&limit=1000'));if(!a.length)return;
-      const z=m(await getJSON(`https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=1h&limit=600&endTime=${a[0].t-1}`)).filter(x=>x.t<a[0].t);b=z.concat(a)}
+      const z=m(await getJSON(`https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=1h&limit=600&endTime=${a[0].t-1}`)).filter(x=>x.t<a[0].t);b=gOnly(z.concat(a),3600e3)}
     longH={src,at:Date.now(),b}}
   if(longH.b.length>400)sigHist(dB,longH.b,now)}catch(e){}}
 function sigHist(dB,hB,now){const H=3600e3,D=864e5,rows=[];const t0=Math.floor(hB[0].t/D)*D;
@@ -1645,7 +1663,7 @@ function tfDir(b){if(!b||b.length<60)return null;const c=b.map(x=>x.c),f=emaA(c,
   return f[i]>sl[i]&&c[i]>sl[i]?'BUY':f[i]<sl[i]&&c[i]<sl[i]?'SELL':'WAIT'}
 let mtfAt=0,mtfLast=null;
 async function mtfRun(dB,hB){const now=Date.now();if(now-mtfAt<10*60e3&&mtfLast){mtfShow();return}mtfAt=now;
-  const kl=async(iv,n)=>{try{const j=await getJSON(`https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=${iv}&limit=${n}`);return Array.isArray(j)?j.map(k=>({t:+k[0],c:+k[4]})):null}catch(e){return null}};
+  const kl=async(iv,n)=>{try{return iv==='4h'?to4h(await bnK('1h',n*4+4)).slice(-n):await bnK(iv,n)}catch(e){return null}};
   const ms={'4h':4*3600e3,'15m':9e5},done=(b,iv)=>b?b.filter(x=>x.t+ms[iv]<=now):null;
   const [h4,m15]=await Promise.all([kl('4h',120),kl('15m',120)]);
   mtfLast={D1:tfDir(dB.filter(x=>x.t+864e5<=now)),H4:tfDir(done(h4,'4h')),H1:tfDir(hB.filter(x=>x.t+3600e3<=now)),M15:tfDir(done(m15,'15m'))};mtfShow()}
@@ -1696,7 +1714,7 @@ setInterval(()=>{if($('lauto').checked&&document.visibilityState!=='hidden')live
 // fast price: Binance gold token every 5 s, shifted to your MT5 (or to Twelve Data XAU/USD when a key is set)
 let autoOff=null,yC=null,qBusy=false,lastQ=0;
 async function rawTick(){const j=await getJSON('https://data-api.binance.vision/api/v3/ticker/price?symbol=PAXGUSDT');const v=+j.price;if(!(v>0))throw new Error('no price');return v}
-function applyRaw(raw){const key=$('tdkey').value.trim();if(!hBars.length||busy||(key&&autoOff==null))return false;const px=raw+(key?autoOff:offNow());
+function applyRaw(raw){const key=$('tdkey').value.trim();if(gShut(Date.now())){$('ltick').textContent='market closed';return false}if(!hBars.length||busy||(key&&autoOff==null))return false;const px=raw+(key?autoOff:offNow());
   const prev=livePx;livePx=px;lastQ=Date.now();let b=hBars[hBars.length-1];const nt=Date.now();
   // a new hour starts: open the new candle on the chart right away instead of waiting for the next data refresh
   if(nt>=b.t+3600e3&&nt<b.t+7200e3){b={t:b.t+3600e3,o:b.c,h:Math.max(b.c,px),l:Math.min(b.c,px),c:px};hBars.push(b)}
