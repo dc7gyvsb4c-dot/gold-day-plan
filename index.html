@@ -419,6 +419,12 @@ html.guest .dock .own{display:none}
 .cpx{border:0;background:rgba(255,255,255,.13)}
 #lwc{border-radius:20px}#cstat{border-radius:20px;padding:13px 17px}
 
+#lwc{contain:layout paint}
+#lwcr{position:absolute;z-index:4;right:74px;bottom:38px;min-height:40px;padding:0 16px;border:0;border-radius:20px;background:rgba(60,56,52,.94);color:#fff;font:600 13px/1 var(--sans)}
+#lwcr[hidden]{display:none}
+/* the dock is fully behind the open chart sheet: stop drawing its blur so chart frames stay cheap */
+@media (max-width:899px){html:has(.cpanel.open) .dock,html:has(.cpanel.open) .cptab{visibility:hidden;transition:visibility 0s .7s}}
+
 /* trade popup */
 .gopop{background:rgba(4,6,12,.6)}
 .gocard{border-radius:32px;padding:26px 24px;border:0;background:linear-gradient(180deg,#3d3934,#1c1a18);box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 40px 90px -10px #000;font-family:var(--sans);animation:gopin .6s var(--ease)}
@@ -492,7 +498,7 @@ details[open]>:not(summary){animation:drop .5s var(--ease)}
       <div class="ptabs" hidden role="tablist" aria-label="Which plan to show on the chart"><button type="button" role="tab" data-pt="cs" aria-selected="true">Plan 3 ✓ Real</button><button type="button" role="tab" data-pt="ob" aria-selected="false">Plan 2 · Info</button><button type="button" role="tab" data-pt="n" aria-selected="false">Plan 1 · Info</button></div>
 
       <div class="cptools"><div class="tfb" id="ctf" role="group" aria-label="Chart timeframe"><button type="button" data-ctf="5">5m</button><button type="button" data-ctf="15">15m</button><button type="button" data-ctf="60">1h</button><button type="button" data-ctf="240">4h</button></div><div class="tfb" id="cop" role="group" aria-label="Chart marks"><button type="button" data-op="pat">Patterns</button><button type="button" data-op="lv">Levels</button></div></div>
-      <div id="cstat" hidden></div><div id="lwc" hidden style="position:relative"><div id="obtag" hidden></div></div>
+      <div id="cstat" hidden></div><div id="lwc" hidden style="position:relative"><div id="obtag" hidden></div><button type="button" id="lwcr" hidden>Reset</button></div>
       <svg id="chart" role="img" aria-label="1 hour gold candles with your trade marked"></svg>
       <div class="pmap" id="patinfo" style="margin-top:8px;font-size:14px"></div>
       <div class="cpinfo" id="cpinfo" style="margin-top:10px"></div>
@@ -704,6 +710,7 @@ details[open]>:not(summary){animation:drop .5s var(--ease)}
 
 <script src="vendor/lightweight-charts-4.2.3.js" defer></script>
 <script src="patterns.js" defer></script>
+<script src="chart-touch.js" defer></script>
 <script src="motion.js" defer></script>
 <script>
 {
@@ -1019,6 +1026,7 @@ const PTF={'5':{iv:'5m',ms:300e3,n:400},'15':{iv:'15m',ms:900e3,n:400},'60':{iv:
 let pTf=ls.get('gdp-ctf','60');if(!PTF[pTf])pTf='60';
 // clean by default (Anju 7 Dec: too many lines): patterns and levels only when tapped
 const pOpt=Object.assign({pat:false,lv:false},ls.get('gdp-cop2',{}));
+let pRst=null,pLab=null,pTags=[];
 let pCh=null,pCs=null,pEs=null,pBars=[],pAt=0,pSrc='',pLoad=false,pErr='',pKey='',pLines=[],pLsig='',pSer=[],pPsig='',pMsig='',pScan=null,pShown=[];
 const pCol=(()=>{const m={};return k=>{if(m[k])return m[k];const i=document.createElement('i');i.style.color=`var(${k})`;document.body.appendChild(i);const c=getComputedStyle(i).color;i.remove();return m[k]=c}})();
 const pCv=c=>String(c||'').replace(/var\((--[a-z0-9]+)\)/gi,(x,k)=>pCol(k));
@@ -1027,12 +1035,14 @@ function proOk(){return !!(window.LightweightCharts&&window.GPat)}
 function proMake(){if(pCh)return true;const box=$('lwc');if(!box||!proOk())return false;const L=LightweightCharts;
   pCh=L.createChart(box,{autoSize:true,layout:{background:{type:'solid',color:'#0d0d10'},textColor:'#a9a49a',fontFamily:'"Instrument Sans",system-ui,sans-serif',fontSize:11},
     grid:{vertLines:{color:'rgba(255,255,255,.04)'},horzLines:{color:'rgba(255,255,255,.05)'}},crosshair:{mode:0},
-    rightPriceScale:{borderColor:'rgba(255,255,255,.12)',scaleMargins:{top:.08,bottom:.08}},
-    timeScale:{borderColor:'rgba(255,255,255,.12)',timeVisible:true,secondsVisible:false,rightOffset:5,barSpacing:10,minBarSpacing:2},
-    localization:{priceFormatter:p=>p.toFixed(2)},handleScale:{axisPressedMouseMove:true,pinch:true,mouseWheel:true},handleScroll:{horzTouchDrag:true,vertTouchDrag:false,pressedMouseMove:true}});
+    rightPriceScale:{borderColor:'rgba(255,255,255,.12)',minimumWidth:64,scaleMargins:{top:.08,bottom:.08}},
+    timeScale:{borderColor:'rgba(255,255,255,.12)',timeVisible:true,secondsVisible:false,rightOffset:5,barSpacing:10,minBarSpacing:1.2},
+    localization:{priceFormatter:p=>p.toFixed(2)},handleScale:{axisPressedMouseMove:true,pinch:!window.GChart,mouseWheel:true},handleScroll:{horzTouchDrag:true,vertTouchDrag:true,pressedMouseMove:true}});
   const up=pCol('--buy'),dn=pCol('--sell');
   pCs=pCh.addCandlestickSeries({upColor:up,downColor:dn,wickUpColor:up,wickDownColor:dn,borderVisible:false,priceFormat:{type:'price',precision:2,minMove:.01}});
   pEs=pCh.addLineSeries({color:pCol('--gold'),lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
+  // MT5-style touch, Reset button and tidy labels live in chart-touch.js
+  if(window.GChart){GChart.touch(pCh,box);pRst=GChart.reset(pCh,pCs,$('lwcr'));pLab=GChart.labels(pCh,pCs)}
   return true}
 async function proFetch(){if(pLoad)return;pLoad=true;pErr='';const want=pTf;
   try{const r=await bars(PTF[want].iv,PTF[want].n);if(want!==pTf)return;pBars=r.b.filter(x=>x.h>=x.l);pSrc=r.src;pAt=Date.now()}
@@ -1054,7 +1064,7 @@ function proChart(lv){if(!proMake())return false;$('lwc').hidden=false;$('chart'
   if(b.length<30)return true;
   const seen=new Set(),d=[];b.forEach(x=>{const t=pT(x.t);if(!seen.has(t)&&(!d.length||t>d[d.length-1].time)){seen.add(t);d.push({time:t,open:x.o,high:x.h,low:x.l,close:x.c})}});
   const key=pTf+'|'+(pErr?1:0)+'|'+d.length+'|'+d[0].time+'|'+d[d.length-1].time,em=emaA(b.map(x=>x.c),20);
-  if(key!==pKey){const fresh=!pKey||pKey.split('|')[0]!==pTf;pKey=key;pCs.setData(d);pEs.setData(d.map((x,i)=>({time:x.time,value:em[b.length-d.length+i]})).filter(x=>isFinite(x.value)));if(fresh)pCh.timeScale().scrollToRealTime()}
+  if(key!==pKey){const fresh=!pKey||pKey.split('|')[0]!==pTf;pKey=key;pCs.setData(d);pEs.setData(d.map((x,i)=>({time:x.time,value:em[b.length-d.length+i]})).filter(x=>isFinite(x.value)));if(fresh){if(pRst)pRst.fitPrice();pCh.timeScale().scrollToRealTime()}}
   else{pCs.update(d[d.length-1]);const v=em[em.length-1];if(isFinite(v))pEs.update({time:d[d.length-1].time,value:v})}
   // clean real-plan chart (Anju 9 Dec): no EMA line on the Plan 3 tab, only candles + the order's entry / stop / target
   try{pEs.applyOptions({visible:!(typeof ptab==='function'&&ptab()==='cs')})}catch(e){}
@@ -1065,17 +1075,20 @@ function proChart(lv){if(!proMake())return false;$('lwc').hidden=false;$('chart'
   // clean chart: ticket lines (auto-filled at the live price) stay off the live chart; Y high/low only on Plan 1
   const ob0=typeof ptab==='function'&&ptab()!=='n';
   const L=lv.filter(x=>!/^(Ticket|Signal) /.test(x.l||'')&&!(ob0&&/^Y (high|low)$/.test(x.l||''))).map(x=>({v:x.v,c:pCv(x.c),t:x.l,s:pStyle(x.d),w:x.w||1}));
-  if(pOpt.lv&&pScan){const lp=b[b.length-1].c,nr=(a,f)=>a.filter(f).sort((x,y)=>Math.abs(x.p-lp)-Math.abs(y.p-lp)).slice(0,1);nr(pScan.lv.up,z=>z.p>=lp).forEach(z=>L.push({v:z.p,c:'rgba(235,87,87,.55)',t:`Resistance (${z.n} touches)`,s:1,w:1}));nr(pScan.lv.dn,z=>z.p<=lp).forEach(z=>L.push({v:z.p,c:'rgba(46,204,113,.55)',t:`Support (${z.n} touches)`,s:1,w:1}))}
+  if(pOpt.lv&&pScan){const lp=b[b.length-1].c,nr=(a,f)=>a.filter(f).sort((x,y)=>Math.abs(x.p-lp)-Math.abs(y.p-lp)).slice(0,1);nr(pScan.lv.up,z=>z.p>=lp).forEach(z=>L.push({v:z.p,c:'rgba(235,87,87,.55)',t:`Resistance ${f2(z.p)}`,s:1,w:1,lv:1}));nr(pScan.lv.dn,z=>z.p<=lp).forEach(z=>L.push({v:z.p,c:'rgba(46,204,113,.55)',t:`Support ${f2(z.p)}`,s:1,w:1,lv:1}))}
   const ls2=L.map(x=>x.v.toFixed(2)+x.t).join('|');if(ls2!==pLsig){pLsig=ls2;pLines.forEach(p=>pCs.removePriceLine(p));
-    pLines=L.filter(x=>isFinite(x.v)).map(x=>pCs.createPriceLine({price:x.v,color:x.c,lineWidth:x.w,lineStyle:x.s,axisLabelVisible:true,title:x.t}))}
+    pLines=L.filter(x=>isFinite(x.v)).map(x=>pCs.createPriceLine({price:x.v,color:x.c,lineWidth:x.w,lineStyle:x.s,axisLabelVisible:!(pLab&&x.lv),title:pLab?'':x.t}))}
   // arrows: the plan's auto paper trades (Plan 1 or Plan 2 tab), plus the name of each pattern
   const mk=[],obV=typeof ptab==='function'&&ptab()==='ob',t0=b[0].t;
   Object.values(paperAll()).forEach(Lst=>(Lst||[]).forEach(a=>{if(a.t<=t0||(a.pl==='ob')!==obV)return;const x=b.find(y=>a.t>y.t&&a.t<=y.t+ms);if(!x)return;const u=a.side==='BUY';
     mk.push({time:pT(x.t),position:u?'belowBar':'aboveBar',shape:u?'arrowUp':'arrowDown',color:u?pCol('--buy'):pCol('--sell'),text:(obV?'OB ':'')+(a.res==='win'?'+'+a.r+'R':a.res==='loss'?'−1R':a.res==='open'?a.side:(a.r>0?'+':'')+a.r+'R')})}));
-  if(pOpt.pat&&pScan)pShown.forEach(p=>{const x=pScan.cl[p.last];if(x)mk.push({time:pT(x.t),position:p.side===1?'belowBar':p.side===-1?'aboveBar':'inBar',shape:'circle',color:p.col,text:p.name})});
+  if(pOpt.pat&&pScan)pShown.forEach(p=>{const x=pScan.cl[p.last];if(x)mk.push({time:pT(x.t),position:p.side===1?'belowBar':p.side===-1?'aboveBar':'inBar',shape:'circle',color:p.col,text:pLab?'':p.name})});
+  // order = who keeps its place when two labels meet: plan lines, the pattern's entry/stop/target, levels, pattern names
+  if(pLab)pLab.set([...L.filter(x=>!x.lv&&isFinite(x.v)).map(x=>({v:x.v,text:x.t,color:x.c})),...pTags,...L.filter(x=>x.lv).map(x=>({v:x.v,text:x.t,color:x.c.replace(/,\s*\.55\)/,',1)')})),
+    ...(pOpt.pat&&pScan?pShown.map(p=>({p,x:pScan.cl[p.last]})).filter(q=>q.x).map(({p,x})=>({v:p.side===-1?x.h:x.l,t:pT(x.t),side:p.side===-1?-1:1,text:p.name,color:p.col})):[])]);
   proOb(b,ms,obV,mk);oN=d.length;try{cStat(obV)}catch(e){}if(!pCh.__tag){pCh.__tag=1;pCh.timeScale().subscribeVisibleLogicalRangeChange(()=>obTagPos())}requestAnimationFrame(obTagPos);
   mk.sort((a,c)=>a.time-c.time);const ms2=JSON.stringify(mk);if(ms2!==pMsig){pMsig=ms2;pCs.setMarkers(mk)}
-  $('clg').textContent=`${PTF[pErr?'60':pTf].iv} candles, Saudi time, ${pTf==='60'||pErr?'':pSrc+'. '}Pinch to zoom, drag to go back in time, tap a candle to read it. Gold line = EMA 20. Dotted lines = support and resistance (prices hit 2+ times). Patterns are marked from closed candles only; the lines run ahead of price so you see the break level before it happens.`+(pErr?' '+pErr:'');
+  $('clg').textContent=`${PTF[pErr?'60':pTf].iv} candles, Saudi time, ${pTf==='60'||pErr?'':pSrc+'. '}Pinch to zoom, drag to go back in time, hold a candle to read it. Drag the prices on the right down for smaller candles, up for bigger; tap Reset for the normal view. Gold line = EMA 20. Dotted lines = support and resistance (prices hit 2+ times). Patterns are marked from closed candles only; the lines run ahead of price so you see the break level before it happens.`+(pErr?' '+pErr:'');
   return true}
 // Plan 2 tab: every Plan 2 setup on the chart, like the TradingView indicator: a tag with the limit price and
 // short entry / stop / target lines for the 12 hours the limit order is valid (or until it filled or was cancelled)
@@ -1110,7 +1123,7 @@ function cStat(obV){const el=$('cstat');if(!el)return;let c='no',h='',m='';const
   else{const v=$('lsig')&&$('lsig').querySelector('.v'),b=v&&v.querySelector('b');const t=b?b.textContent.trim():'';
     if(v&&/\b(buy|sell)\b/.test(v.className)&&/^(BUY|SELL)$/.test(t)){c=t==='BUY'?'buy':'sell';h=`Plan 1 ${t} signal now`;m='Read the signal box and ticket below before you enter. If price ran far, skip.'}
     else{h=t&&t!=='No signal'?'Plan 1: '+t+' (no entry now)':'No Plan 1 trade now';m='Lines on the chart are levels to watch, not orders. Enter only when the signal box says BUY or SELL.'+pxs}}
-  el.className=c;el.innerHTML=`${h}<small>${m}</small>`;el.hidden=false}
+  const ht=`${h}<small>${m}</small>`;if(el.__h!==ht||el.className!==c){el.__h=ht;el.className=c;el.innerHTML=ht}el.hidden=false}
 window.proFocus=()=>{if(!oTag||!pCh)return null;const k=proMs(),t=Math.min(oTag.t1,oTag.last);pCh.timeScale().setVisibleRange({from:pT(t-30*k),to:pT(t+12*k)});return oTag};
 // TradingView-style box for the newest Plan 2 setup: BUY/SELL LIMIT price, stop and target, and what happened
 function obTagPos(){const el=$('obtag');if(!el)return;const s=oTag;if(!s||!pCh){el.hidden=true;return}
@@ -1133,7 +1146,7 @@ function proOb(b,ms,obV,mk){const L=[],last=b[b.length-1].t;
       const x=pCh.addLineSeries({color:c,lineWidth:newest?2:1,lineStyle:st,priceLineVisible:false,lastValueVisible:false,title:'',crosshairMarkerVisible:false,autoscaleInfoProvider:wait?undefined:()=>null});
       x.setData([{time:pT(t1),value:v},{time:pT(t2),value:v}]);oSer.push(x)})})}
 // draw the latest patterns: their lines, extended ahead, and the entry/stop/target they would give
-function proPats(){pSer.forEach(s=>{try{pCh.removeSeries(s)}catch(e){}});pSer=[];pShown=[];const info=$('patinfo');
+function proPats(){pSer.forEach(s=>{try{pCh.removeSeries(s)}catch(e){}});pSer=[];pShown=[];pTags=[];const info=$('patinfo');
   if(!pScan||!pOpt.pat){if(info)info.innerHTML='';return}
   const cl=pScan.cl,n=cl.length-1,ms=proMs(),A=GPat.atr(cl),tAt=j=>pT(j<=n?cl[j].t:cl[n].t+(j-n)*ms);
   const live=pScan.pats.filter(p=>n-p.last<=120&&(p.res.st==='waiting'||(p.res.st==='trade'&&n-p.res.j<=40)));
@@ -1147,7 +1160,8 @@ function proPats(){pSer.forEach(s=>{try{pCh.removeSeries(s)}catch(e){}});pSer=[]
     // the trade it gives: if waiting, the would-be levels for a break on the next candle; if it broke, the real levels
     const tr=wait?GPat.plan(p,A,n+1,A[n]):p.res;let lvl='';
     if(tr&&isFinite(tr.e)&&k===pShown.length-1){const j0=wait?n+1:p.res.j,j1=j0+12;
-      [[tr.e,pCol('--ink'),'Info · pattern entry'],[tr.sl,pCol('--sell'),'Info · pattern stop'],[tr.tp,pCol('--buy'),'Info · pattern target']].forEach(([v,c,t])=>add([{time:tAt(j0),value:v},{time:tAt(j1),value:v}],{color:c,lineWidth:2,lineStyle:t==='Info · pattern entry'?0:2,lastValueVisible:true,title:t}));
+      [[tr.e,pCol('--ink'),'Info · pattern entry'],[tr.sl,pCol('--sell'),'Info · pattern stop'],[tr.tp,pCol('--buy'),'Info · pattern target']].forEach(([v,c,t])=>add([{time:tAt(j0),value:v},{time:tAt(j1),value:v}],{color:c,lineWidth:2,lineStyle:t==='Info · pattern entry'?0:2,lastValueVisible:!pLab,title:pLab?'':t}));
+      if(pLab)pTags=[[tr.e,pCol('--ink'),'Entry'],[tr.sl,pCol('--sell'),'Stop'],[tr.tp,pCol('--buy'),'Target']].map(([v,c,t])=>({v,t:tAt(j1),color:c,text:`Info · ${t} ${f2(v)}`}));
       lvl=` ${tr.side===1?'BUY':'SELL'} ${wait?'if a candle closes '+(tr.side===1?'above':'below')+' '+f2(tr.e):'at '+f2(tr.e)}, stop ${f2(tr.sl)}, target ${f2(tr.tp)}.`}
     const tag=st.v==='ok'?'<b class="pos">Tested: held up</b>':st.v==='mixed'?'<b style="color:var(--gold)">Tested: weak</b>':'<b class="neg">Tested: lost or broke even, watch only</b>';
     const now=wait?(p.trig===-1?`Waiting for a close outside the lines (top ${f2(GPat.lineAt(p.lines[0],n+1))}, bottom ${f2(GPat.lineAt(p.lines[1],n+1))}).`:'Waiting for the break.'):`Broke ${p.res.side===1?'up':'down'} at ${ksaT(cl[p.res.j].t+ms)} Saudi.`;
@@ -1727,7 +1741,10 @@ function tqTick(px,prev){const el=$('tqlive');if(!el||!isFinite(px))return;el.te
   if(prev!=null&&px!==prev){el.style.color=px>prev?'var(--buy)':'var(--sell)';clearTimeout(el._t);el._t=setTimeout(()=>el.style.color='',700)}
   const c=$('tqchg');if(c&&yC){const ch=px-yC;c.textContent=`${ch>=0?'+':''}${ch.toFixed(2)} (${(ch/yC*100).toFixed(2)}%)`;c.className=ch>=0?'pos':'neg'}}
 let lastDraw=0,pendRaw=null;
-let lastJ=0;function heavy(){const n=Date.now();if(n-lastJ<1500)return;lastJ=n;liveEnt();renderJ();drawChart()}
+let lastJ=0;
+// a finger is moving the chart: hold the full redraw (journal and chart panel, display only) up to 4 s so no frame is dropped
+const chBusy=()=>!!(window.GChart&&GChart.busy());
+function heavy(){const n=Date.now();if(n-lastJ<(chBusy()?4000:1500))return;lastJ=n;liveEnt();renderJ();drawChart()}
 function liveEnt(){const e=$('ent');if(e.dataset.live==='1'&&livePx!=null&&document.activeElement!==e){e.value=livePx.toFixed(2);ticket()}}
 var lastRT=0;function paint(raw){pendRaw=raw;lastRT=Date.now();const n=Date.now();if(n-lastDraw<250)return;lastDraw=n;if(applyRaw(pendRaw))heavy()}
 async function quick(){if(qBusy||!$('lauto').checked||document.visibilityState==='hidden'||(ws&&ws.readyState===1))return;qBusy=true;
@@ -1761,13 +1778,13 @@ function tqLoad(){const box=$('tvq');if(!box)return;const a=ls.get(AK,null);
   if(livePx!=null)tqTick(livePx,null)}
 tqLoad();
 // ---------- chart page: slides in like turning a notebook page ----------
-let cpLast=null;
+let cpLast=null,cpDraw=0;
 function cpOpen(){const p=$('cpanel');cpLast=document.activeElement;p.hidden=false;$('cptab').setAttribute('aria-expanded','true');document.body.style.overflow='hidden';
   requestAnimationFrame(()=>requestAnimationFrame(()=>{p.classList.add('open');drawChart();$('cpx').focus()}))}
 function cpClose(){const p=$('cpanel');if(p.hidden)return;p.classList.remove('open');$('cptab').setAttribute('aria-expanded','false');document.body.style.overflow='';
   const done=()=>{if(!p.classList.contains('open'))p.hidden=true};setTimeout(done,matchMedia('(prefers-reduced-motion: reduce)').matches?0:560);if(cpLast&&cpLast.focus)cpLast.focus()}
 $('cptab').addEventListener('click',cpOpen);
-setInterval(()=>{if(!$('cpanel').hidden&&!$('cptrade').hidden&&document.visibilityState!=='hidden')drawChart()},1000);$('cpx').addEventListener('click',cpClose);
+setInterval(()=>{if(!$('cpanel').hidden&&!$('cptrade').hidden&&document.visibilityState!=='hidden'&&(!chBusy()||Date.now()-cpDraw>=4000)){cpDraw=Date.now();drawChart()}},1000);$('cpx').addEventListener('click',cpClose);
 $('cpanel').addEventListener('click',e=>{if(e.target===$('cpanel'))cpClose()});
 addEventListener('keydown',e=>{if(e.key==='Escape')cpClose()});
 $('cpseg').addEventListener('click',e=>{const b=e.target.closest('[data-cv]');if(!b)return;const tv=b.dataset.cv==='tv';
