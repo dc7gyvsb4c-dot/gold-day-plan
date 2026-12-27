@@ -18,11 +18,12 @@ async function look(b,practice){const c=await b.newContext();await c.addInitScri
     nfp:document.getElementById('nfp').checked,box:document.getElementById('lsig').innerText.replace(/\s+/g,' ').trim(),
     ent:document.getElementById('ent').value,sl:document.getElementById('tSl').textContent,tp:document.getElementById('tTp').textContent,
     grade:/A-grade/.test(sigGr)?'A-grade':/B-grade/.test(sigGr)?'B-grade':'',
-    paper:[...((typeof pAuto!=='undefined'&&Array.isArray(pAuto))?pAuto:[]),...((typeof oAuto!=='undefined'&&Array.isArray(oAuto))?oAuto:[]),...((typeof cAuto!=='undefined'&&Array.isArray(cAuto))?cAuto:[]),...((typeof sdAuto!=='undefined'&&Array.isArray(sdAuto))?sdAuto:[])],ob:(typeof obPend!=='undefined')?obPend:null,cs:(typeof csPend!=='undefined')?csPend:null,csbox:((document.getElementById('cssig')||{}).innerText||'').replace(/\s+/g,' ').trim(),src:(document.getElementById('lsrc')||{}).textContent||'',dp:(typeof dpWin==='function')?dpWin():null,mh:window.MKT_HOL||{},dpl:(()=>{const r=window.__dpLast;return r&&r.e!=null?{side:r.side,e:r.e,sl:r.sl,tp:r.tp,res:r.res,cby:r.cby}:null})(),pt:(typeof ptWin==='function')?ptWin():null,day:new Date(Date.now()+3*3600e3).toISOString().slice(0,10)}));
+    paper:[...((typeof pAuto!=='undefined'&&Array.isArray(pAuto))?pAuto:[]),...((typeof oAuto!=='undefined'&&Array.isArray(oAuto))?oAuto:[]),...((typeof cAuto!=='undefined'&&Array.isArray(cAuto))?cAuto:[]),...((typeof sdAuto!=='undefined'&&Array.isArray(sdAuto))?sdAuto:[])],ob:(typeof obPend!=='undefined')?obPend:null,cs:(typeof csPend!=='undefined')?csPend:null,csbox:((document.getElementById('cssig')||{}).innerText||'').replace(/\s+/g,' ').trim(),src:(document.getElementById('lsrc')||{}).textContent||'',dp:(typeof dpWin==='function')?dpWin():null,mh:window.MKT_HOL||{},shut:(typeof gShut==='function')?gShut(Date.now()):false,dpl:(()=>{const r=window.__dpLast;return r&&r.e!=null?{side:r.side,e:r.e,sl:r.sl,tp:r.tp,res:r.res,cby:r.cby}:null})(),pt:(typeof ptWin==='function')?ptWin():null,day:new Date(Date.now()+3*3600e3).toISOString().slice(0,10)}));
   // 10 Dec (Anju: every signal the page shows must reach the phone, they decide): chart patterns (1h, same scan as the chart)
   // and Pattern-trade skips. Labelled INFO / SKIP so real signals stay clear.
   s.info=await p.evaluate(()=>{const out=[],now=Date.now(),f=x=>(+x).toFixed(2);try{
     const b=(typeof hBars!=='undefined'?hBars:[]).filter(x=>x.t+3600e3<=now);if(!window.GPat||b.length<60)return out;
+    if(now-b[b.length-1].t>2.2*3600e3)return out; // 27 Dec: newest candle is from before a weekend/holiday: old news, no push
     const S=GPat.scanPage(b),n=b.length-1,A=GPat.atr(b),R=GPat.REAL||{};
     S.pats.forEach(p=>{const st=(GPat.STATS[p.type]||{}).v,tag=st==='ok'?'tested: held up':st==='mixed'?'tested: weak':'tested: lost or broke even';
       if(p.res.st==='waiting'&&n-p.born<=2){const w=GPat.plan(p,A,n+1,A[n]);
@@ -42,6 +43,8 @@ async function look(b,practice){const c=await b.newContext();await c.addInitScri
     sHM=t=>new Date(t+3*3600e3).toISOString().slice(11,16);
   if(closed){real.cs=null;real.pt=null;real.dp=null;real.info=[];
     if(now>=Date.parse(dU+'T06:59:00Z')&&st.hol!==dU){await push(`REAL: Daily trade NONE today: gold market closed (${hd.n})`,`No trade today, don't place anything. Gold reopens ${hd.ro||'next trading day'}. Alerts keep running.`,'default','no_entry');st.hol=dU}}
+  // 27 Dec: gold shut (weekend, holiday, before the Sunday open): no trade or pattern pushes, only the timed close / reopen reminders
+  if(real.shut){real.cs=null;real.pt=null;real.dp=null;real.info=[];real.paper=[]}
   // close warning ~45 min before an early close, or before the normal close (21:58 UTC) when the next weekday is closed
   {const nd=new Date(now);let nx=null;for(let i=1;i<5;i++){const d=new Date(Date.UTC(nd.getUTCFullYear(),nd.getUTCMonth(),nd.getUTCDate()+i)),w=d.getUTCDay();if(w===0||w===6)continue;nx=MH[d.toISOString().slice(0,10)]||null;break}
    const cl=closed?null:hd&&hd.cl?Date.parse(dU+'T'+hd.cl+':00Z'):nx&&nx.x?Date.parse(dU+'T21:58:00Z'):null;
