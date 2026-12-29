@@ -49,7 +49,7 @@ async function look(b,practice){const c=await b.newContext();await c.addInitScri
   {const nd=new Date(now);let nx=null;for(let i=1;i<5;i++){const d=new Date(Date.UTC(nd.getUTCFullYear(),nd.getUTCMonth(),nd.getUTCDate()+i)),w=d.getUTCDay();if(w===0||w===6)continue;nx=MH[d.toISOString().slice(0,10)]||null;break}
    const cl=closed?null:hd&&hd.cl?Date.parse(dU+'T'+hd.cl+':00Z'):nx&&nx.x?Date.parse(dU+'T21:58:00Z'):null;
    const nxt=Object.keys(MH).sort().find(k=>k>dU&&MH[k].x),ro=nxt?MH[nxt]:null;
-   if(cl&&now>=cl-45*6e4&&now<cl&&st.clw!==dU){const d=real.dpl,dOpen=d&&(d.res==='open'||d.res==='closed'),/* 'closed' = the plan's time exit: still to be closed in MT5 */c3=real.paper.find(t=>t.pl==='cisd'&&t.res==='open');
+   if(cl&&now>=cl-45*6e4&&now<cl&&st.clw!==dU){const d=real.dpl,dOpen=d&&(d.res==='open'||d.res==='closed'),/* 'closed' = the plan's time exit: still to be closed in MT5 */c3=real.paper.find(t=>t.pl==='cisd'&&t.res==='open'&&Math.abs(t.entry-t.sl)<=30);
      const parts=[];if(dOpen)parts.push(`Close your Daily trade ${d.side===1?'BUY':'SELL'} (entry ${f2(d.e)}) in MT5 now, before ${sHM(cl)} Saudi.`);
      if(c3)parts.push(`Plan 3 ${c3.side} from ${c3.entry} is still open: it stays open over the holiday${ro?' until '+ro.ro:''} unless you close it now.`);
      if(!parts.length)parts.push('No plan trade is open on the page. Check MT5 for anything you still hold.');
@@ -91,7 +91,9 @@ async function look(b,practice){const c=await b.newContext();await c.addInitScri
     await push(`REAL: Pattern trade BUY now (${pw.name})`,`MT5: Buy at market, 0.01 lot. Break price ${f(pw.entry)}, stop loss ${f(pw.sl)}, take profit ${f(pw.tp)}. Risk about $${f(pw.risk)}. Only until ${until} Saudi, don't enter late. Close after 48 hours if neither is hit.`,'urgent','rotating_light');st.pt='PT|'+pw.t}
   const csNew=real.paper.filter(t=>t.pl==='cisd'&&t.res==='open');
   if(csOK&&csNew.length&&st.cs!=='C|'+csNew[0].t){const o=csNew[0];
-    await push(`Plan 3 ${o.side} filled at ${o.entry}`,`Your limit should be filled now: ${o.side} at ${o.entry}, stop ${o.sl}, target ${o.tp} (2R). It stays open until stop or target. Check it in MT5.`,'high','bell');st.cs='C|'+o.t}
+    // 29 Dec: a setup whose stop is over the $30 cap was a SKIP: its paper fill is info only, never "your limit is filled"
+    const rk=Math.abs(o.entry-o.sl);if(rk>30)await push(`INFO only: Plan 3 ${o.side} SKIP setup filled on paper (stop $${rk.toFixed(0)}), NOT a real trade`,`Paper only: ${o.side} ${o.entry}, stop ${o.sl}, target ${o.tp}. Stop is over your $30 limit, so this was a SKIP: you should have no order for it. Don't place it.`,'default','information_source');
+    else await push(`Plan 3 ${o.side} filled at ${o.entry}`,`Your limit should be filled now: ${o.side} at ${o.entry}, stop ${o.sl}, target ${o.tp} (2R). It stays open until stop or target. Check it in MT5.`,'high','bell');st.cs='C|'+o.t}
   // 26 Dec: Strong day = DEMO only (Anju's choice): one normal-priority push per paper signal, never labelled REAL
   const sd=real.paper.filter(t=>t.pl==='sd'&&t.res==='open').slice(-1)[0];
   if(!closed&&!real.stale&&sd&&Date.now()<sd.t+3600e3&&st.sd!=='SD|'+sd.t){
