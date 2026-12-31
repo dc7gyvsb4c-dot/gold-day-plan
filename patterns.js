@@ -8,8 +8,8 @@ const K=2;                       // zigzag size in ATR(14)
 // 14-year Dukascopy XAU/USD 1h test, 2012-2026, $0.40 cost a trade (research/patbt.js). v: ok = held up, mixed = weak, no = lost or broke even.
 // rule = the stop/target that was tested: atr = 1.5 x ATR stop, pat = the pattern's own swing; tgt = R multiple or mm (measured move).
 const STATS={
-  bflag:{v:'ok',rule:{stop:'atr',tgt:2},t:'54 trades, 54% won, +0.55R each, worst losing run 3.4R. Inside 10:00–20:00 Saudi: 38 trades, +0.51R each. Rare (about 4 a year).'},
-  dbot:{v:'mixed',rule:{stop:'atr',tgt:2},t:'190 trades, 42% won, +0.18R each, worst losing run 14R. Inside 10:00–20:00 Saudi it only broke even.'},
+  bflag:{v:'ok',rule:{stop:'atr',tgt:2},t:'54 trades, 54% won, +0.55R each, worst losing run 3.4R. Inside 12:30–22:30 India time: 38 trades, +0.51R each. Rare (about 4 a year).'},
+  dbot:{v:'mixed',rule:{stop:'atr',tgt:2},t:'190 trades, 42% won, +0.18R each, worst losing run 14R. Inside 12:30–22:30 India time it only broke even.'},
   tbot:{v:'mixed',rule:{stop:'pat',tgt:'mm'},t:'Only 31 trades in 14 years, 58% won, +0.22R each. Too few to trust.'},
   dtop:{v:'no',rule:{stop:'pat',tgt:'mm'},t:'138 trades, +0.09R each with the textbook stop but −0.12R with a 1.5 ATR stop; lost in 6 of 15 years.'},
   hs:{v:'no',t:'91 trades, 33% won, −0.27R each. Lost money.'},
