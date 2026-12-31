@@ -71,6 +71,13 @@ async function look(b,practice){const c=await b.newContext();await c.addInitScri
     await push(`Plan 2 info: Order Block ${o.side} filled (paper)`,`Paper trade: ${o.side} at ${o.entry}, stop ${o.sl}, target ${o.tp} (2R). Info only: real money follows Plan 3.`,'low','information_source');st.ob='T|'+o.t}
   // Plan 3 Sweep CISD (paper test until 17 Dec): one push when its paper limit order fills (trades can stay open for days)
   // Plan 3 = the real-money plan. Only checks on the same data as Anju's phone decide (Twelve Data when the secret is set).
+  // 31 Dec: gold-token checks shift old candles by today's token gap, so their Plan 3 levels drift (31 Dec: +$4.81 vs the
+  // Twelve Data alert). Keep the levels from the Twelve Data check and show those in the spoken status for the same setup.
+  if(real.cs&&real.cs.key){const c=real.cs;
+    if(real.td)st.cstd={key:c.key,entry:c.entry,sl:c.sl,tp:c.tp};
+    else if(st.cstd&&st.cstd.key===c.key){const q=st.cstd;
+      for(const k of ['entry','sl','tp'])if(typeof c[k]==='number'&&typeof q[k]==='number')real.csbox=real.csbox.split((+c[k]).toFixed(2)).join((+q[k]).toFixed(2));
+      Object.assign(c,{entry:q.entry,sl:q.sl,tp:q.tp})}}
   const csOK=!closed&&!real.stale&&(!TDK||real.td);
   const cp=real.cs;
   if(csOK&&cp&&cp.key&&st.csp!==cp.key){const big=cp.risk>30,lim=cp.side==='BUY'?'Buy Limit':'Sell Limit';
