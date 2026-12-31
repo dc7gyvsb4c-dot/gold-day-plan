@@ -18,7 +18,7 @@
 <style>
 /* VOICE work: a trader's daily rule card for gold, shown to a friend too
    IDEA a bullion desk's day sheet: clock, rules, ticket, log
-   PICTURE a 24h Saudi-time session band with the live "now" marker and entry window
+   PICTURE a 24h India-time session band with the live "now" marker and entry window
    COLOUR white / near-black, bullion gold leads, green buy, red sell
    TYPE Sofia Sans Condensed 800 + Instrument Sans
    LAYOUT laptop: title + status over full-width session band, then plan builder | ticket, rules, journal; phone: stacked */
@@ -505,7 +505,7 @@ details[open]>:not(summary){animation:drop .5s var(--ease)}
 
       <p class="note" id="clg"></p>
       <div class="cpbtns"><button type="button" class="btn" id="cpsave">Save as photo</button><span class="note" id="cpmsg" aria-live="polite"></span></div>
-    <div id="cpobr" hidden><h2 style="margin:26px 0 12px">Plan 2 rules (Order Block)</h2><p class="note">Re-tested 7 Dec with real limit-order fills (Dukascopy 5-min, 2019–2026): 149 trades, about 1–2 a month, 42% won, about +11R after costs, worst drop 21R, 2 losing years. Near break-even. (The older +51.6R test skipped trades a real limit order would have taken.)</p><ol class="note"><li>Price sweeps an old swing low (for a BUY) or swing high (for a SELL).</li><li>A 1h candle then closes above the last swing high (below the last swing low for a SELL).</li><li>Limit order at the middle of the last opposite candle before the sweep, only in the discount half of the move (premium half for a SELL).</li><li>Stop just past the sweep, $3 or more. Target 2R.</li><li>Valid 12 hours, cancelled if price goes past the sweep first. One trade a day, fill 10:00–20:00 Saudi, close 23:00 Saudi.</li></ol></div>
+    <div id="cpobr" hidden><h2 style="margin:26px 0 12px">Plan 2 rules (Order Block)</h2><p class="note">Re-tested 7 Dec with real limit-order fills (Dukascopy 5-min, 2019–2026): 149 trades, about 1–2 a month, 42% won, about +11R after costs, worst drop 21R, 2 losing years. Near break-even. (The older +51.6R test skipped trades a real limit order would have taken.)</p><ol class="note"><li>Price sweeps an old swing low (for a BUY) or swing high (for a SELL).</li><li>A 1h candle then closes above the last swing high (below the last swing low for a SELL).</li><li>Limit order at the middle of the last opposite candle before the sweep, only in the discount half of the move (premium half for a SELL).</li><li>Stop just past the sweep, $3 or more. Target 2R.</li><li>Valid 12 hours, cancelled if price goes past the sweep first. One trade a day, fill 12:30–22:30 India time, close 01:30 India time.</li></ol></div>
     <div class="cprules"><h2 style="margin:26px 0 12px">The rules</h2>
     <div class="rules">
       <div class="panel"><h3>Setup A · Yesterday's high/low breakout</h3><ol>
@@ -521,11 +521,11 @@ details[open]>:not(summary){animation:drop .5s var(--ease)}
         <li>1h EMA 20 above EMA 50 (below for SELL).</li>
         <li>Previous 1h candle closed on the wrong side of EMA 20, this one closes back on the trend side.</li></ol></div>
       <div class="panel fill"><h3>For every trade</h3><ol>
-        <li>Take the <b>earliest</b> signal between 10:00 and 20:00 Saudi.</li>
+        <li>Take the <b>earliest</b> signal between 12:30 and 22:30 India time.</li>
         <li>Entry at the signal close. Stop 1.5 × 1h ATR. Target 2R.</li>
         <li>No chasing: skip a setup if the close is more than 1.5 × ATR away from the 1h EMA 20.</li>
         <li>No entry 30 min before to 30 min after big news. Skip NFP Fridays.</li>
-        <li>Close at 23:00 Saudi if still open. No averaging, never move the stop further away.</li>
+        <li>Close at 01:30 India time if still open. No averaging, never move the stop further away.</li>
         <li>Daily stop: 2 losses or −2 % = done for the day. Max 2 trades.</li></ol></div>
     </div>
     <div class="panel" style="margin-top:16px">
@@ -547,16 +547,16 @@ details[open]>:not(summary){animation:drop .5s var(--ease)}
         <h1>Bismillah Gold</h1>
         <p class="lede">XAU/USD. One clean trade a day, two at most. Plan the exit before the entry, risk a fixed amount, stop after the daily limit.</p>
       </div>
-      <div class="clock"><b id="ksa">--:--</b><span id="local">Saudi time</span><span class="status" id="status">…</span><span class="thm" role="group" aria-label="Theme"><button type="button" data-th="light">☀ Light</button><button type="button" data-th="dark">☾ Dark</button><button type="button" data-th="auto">Auto</button></span></div>
+      <div class="clock"><b id="ksa">--:--</b><span id="local">India time</span><span class="status" id="status">…</span><span class="thm" role="group" aria-label="Theme"><button type="button" data-th="light">☀ Light</button><button type="button" data-th="dark">☾ Dark</button><button type="button" data-th="auto">Auto</button></span></div>
     </div>
-    <div class="sess"><svg id="sess" role="img" aria-label="Today's gold sessions in Saudi time"></svg></div>
+    <div class="sess"><svg id="sess" role="img" aria-label="Today's gold sessions in India time"></svg></div>
     <div class="panel" id="livep" style="margin-top:18px"><svg id="spark" aria-hidden="true"></svg>
       <div class="top" style="align-items:center">
         <div><span class="note">Live XAU/USD</span><div><b id="lpx" style="font:800 40px/1.1 'Sofia Sans Condensed',sans-serif">–</b> <span id="lchg" style="font-weight:600"></span> <span class="note" id="ltick"></span></div><span class="note" id="lsrc">Connecting…</span><div class="err" id="lstale" aria-live="polite"></div></div>
         <div class="actions" style="margin:0;align-items:center"><button class="btn" type="button" id="lgo">Auto-fill live</button><label class="note" style="margin:0"><input type="checkbox" id="lauto" checked style="width:auto;min-height:0;margin-right:6px">Auto-refresh</label><label class="note" style="margin:0"><input type="checkbox" id="lprac" style="width:auto;min-height:0;margin-right:6px;accent-color:#e9b949">Practice mode (demo)</label></div>
       <p class="note" id="pracnote" hidden style="margin:8px 0 0"><b class="warn">Practice mode is on: for your demo account only.</b> 15-minute candles, A/B/C plus 3 extra setups (50 EMA pullback + engulfing, NR7 breakout, FVG return), no-chasing kept, and only in the 1h trend direction (a 15m SELL is skipped while the 1h chart is going up). Up to 4 trades a day, the next one only after the last one closed. Small and quick: stop 1 × 15m ATR, target 1R. Checked on the last 10 weeks of real 15m gold: about 2 trades a day, 62 % wins, +0.19R a trade, worst losing run 6R (without the 1h filter: 3 a day but worst run 8R). A short sample, so it is for practice and finding mistakes, not proof. Real money stays on the normal 1h plan: switch this off for real trades.</p>
       </div>
-      <p class="realnote" id="realnote"><b>Real money: Plan 3 (Sweep CISD) + one Daily trade at 10:00 Saudi.</b> 0.01 lot. Do exactly what the boxes say. Skip a setup when its stop costs more than your limit (set in <a href="#rsec">My real trades</a>, $30 to start). One trade at a time, and stop for the day after a loss. Tested on 22 years of gold (2003-2026): Plan 3 with the $30 limit about 2 setups a month, +76R; the Daily trade is about break-even. Plans 1 and 2 were removed: both lost money over the long test.</p>
+      <p class="realnote" id="realnote"><b>Real money: Plan 3 (Sweep CISD) + one Daily trade at 12:30 India time.</b> 0.01 lot. Do exactly what the boxes say. Skip a setup when its stop costs more than your limit (set in <a href="#rsec">My real trades</a>, $30 to start). One trade at a time, and stop for the day after a loss. Tested on 22 years of gold (2003-2026): Plan 3 with the $30 limit about 2 setups a month, +76R; the Daily trade is about break-even. Plans 1 and 2 were removed: both lost money over the long test.</p>
       <div class="ptabs" hidden role="tablist" aria-label="Which plan to show"><button type="button" role="tab" id="pt-cs" data-pt="cs" aria-selected="true">Plan 3 · Sweep CISD<small>✓ Real money · best of 14 years</small></button><button type="button" role="tab" id="pt-ob" data-pt="ob" aria-selected="false">Plan 2 · Order Block<small>Info only · near break-even</small></button><button type="button" role="tab" id="pt-n" data-pt="n" aria-selected="false">Plan 1 · Normal<small>Info only · loses over 14 years</small></button></div>
       <div id="mtf" class="mtf" aria-live="polite"></div>
       <div id="shist"></div>
@@ -566,7 +566,7 @@ details[open]>:not(summary){animation:drop .5s var(--ease)}
       <div id="dpsig" class="note" style="margin-top:8px"></div>
       <div id="ptsig" class="note" style="margin-top:8px"></div>
       <div id="sdsig" class="note" style="margin-top:8px"></div>
-      <p id="obinfo" class="note" hidden style="margin:10px 0 0">Plan 2 rules, price sweeps an old swing low (high), then a 1h candle closes above the last swing high (below the last swing low). Limit order at the middle of the last opposite candle before the sweep, only in the discount half (premium half for sells). Stop just past the sweep ($3 or more), target 2R, one trade a day, fill 10:00–20:00 Saudi, close 23:00. Re-tested 7 Dec with real limit fills (2019–2026): 149 trades, 42% won, about +11R after costs, worst drop 21R. Near break-even. Both plans run on paper side by side until 17 Dec; the Auto trades table below shows this plan's trades.</p>
+      <p id="obinfo" class="note" hidden style="margin:10px 0 0">Plan 2 rules, price sweeps an old swing low (high), then a 1h candle closes above the last swing high (below the last swing low). Limit order at the middle of the last opposite candle before the sweep, only in the discount half (premium half for sells). Stop just past the sweep ($3 or more), target 2R, one trade a day, fill 12:30–22:30 India time, close 01:30. Re-tested 7 Dec with real limit fills (2019–2026): 149 trades, 42% won, about +11R after costs, worst drop 21R. Near break-even. Both plans run on paper side by side until 17 Dec; the Auto trades table below shows this plan's trades.</p>
       <details class="fold"><summary>Plan 3 rules and test results</summary>
       <p id="csinfo" class="note" hidden style="margin:10px 0 0">Plan 3 rules (from the "HTF Sweep CISD" indicator, 1h chart with daily candles): price takes out an untaken daily high or low of the last 10 days, then a 1h candle closes back past the open of the run that made the extreme (body at least half an ATR) and a strong candle closes past the last swing before it. LIMIT order at that swing candle's close, stop at the swept extreme, target 2R. Valid 60 hours, cancelled if price reaches the target first. One trade at a time, any hour. Tested 8 Dec on Dukascopy 2012–2026 with real limit fills and $0.80 cost: 413 trades (about 2–3 a month), 41% won, +59R, worst drop 10R, 3 small losing years. Checked against the indicator's full code on 8 Dec: our Plan 3 is stricter (it needs the CISD first); the indicator's own default settings made only about +4R in 14 years, so keep our rules. On 15m or 5m charts the same rules lost money, so only 1h. Real-money plan from 8 Dec. Re-checked 8 Dec on the last 7 months of Twelve Data XAU/USD: 20 setups, 40% won, +4R, like the long test, but gold moves so much now that 16 of the 20 stops were over $20 at 0.01 lot.</p></details>
       <div id="gopop" class="gopop" hidden role="dialog" aria-modal="true" aria-labelledby="goh"><div class="gocard">
@@ -623,7 +623,7 @@ details[open]>:not(summary){animation:drop .5s var(--ease)}
   <div class="wrap grid2">
     <div class="panel">
       <h2>1 · Today's plan</h2>
-      <p class="note" style="margin-top:-6px">Fill from your chart before 10:00 Saudi (yesterday's daily candle and the 1h ATR).</p>
+      <p class="note" style="margin-top:-6px">Fill from your chart before 12:30 India time (yesterday's daily candle and the 1h ATR).</p>
       <form id="plan">
         <div class="row">
           <div><label for="pc">Yesterday close</label><input id="pc" type="number" step="any" inputmode="decimal"></div>
@@ -636,7 +636,7 @@ details[open]>:not(summary){animation:drop .5s var(--ease)}
           <div><label for="atr">1h ATR 14 ($)</label><input id="atr" type="number" step="any" inputmode="decimal"></div>
         </div>
         <div class="row">
-          <div><label><input type="checkbox" id="news" style="width:auto;min-height:0;margin-right:6px">High-impact news today</label><input type="time" id="newst" aria-label="News time (Saudi)" title="News time (Saudi)" style="margin-top:6px"><span class="note" style="display:block">News time (Saudi). Signals pause 30 min before to 30 min after.</span></div>
+          <div><label><input type="checkbox" id="news" style="width:auto;min-height:0;margin-right:6px">High-impact news today</label><input type="time" id="newst" aria-label="News time (India)" title="News time (India)" style="margin-top:6px"><span class="note" style="display:block">News time (India). Signals pause 30 min before to 30 min after.</span></div>
           <div><label><input type="checkbox" id="nfp" style="width:auto;min-height:0;margin-right:6px">NFP Friday</label></div>
         </div>
         <button type="button" class="btn ghost" id="sample">Fill sample numbers</button>
@@ -662,7 +662,7 @@ details[open]>:not(summary){animation:drop .5s var(--ease)}
         <dt id="tTpl">Take profit (2R)</dt><dd id="tTp">–</dd>
         <dt>Money at risk</dt><dd id="tRisk">–</dd>
         <dt>If target hits</dt><dd id="tWin">–</dd>
-        <dt>Close by</dt><dd>23:00 Saudi if neither hits</dd>
+        <dt>Close by</dt><dd>01:30 India time if neither hits</dd>
       </dl>
       <p class="sum" id="tSum"></p>
       <p class="warn" id="tWarn"></p>
@@ -701,7 +701,7 @@ details[open]>:not(summary){animation:drop .5s var(--ease)}
       <div class="empty" id="je0">No trades logged yet. Log every trade, wins and losses, so the numbers stay honest.</div>
       <details class="v" id="paper" style="display:block;margin-top:16px"><summary><b>Auto trades</b> · <span id="papsum">loading…</span></summary>
         <p class="note" style="margin:8px 0">Every normal plan signal and every Order Block plan trade (the second plan on test until 17 Dec) is taken here automatically on paper, even when your page is closed: entry at the signal close, the planned stop and target, and the result. No money and no MT5. Compare with your own demo trades above: a different result usually means a late entry, a moved stop or a skipped trade.</p>
-        <div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Time (Saudi)</th><th>Side</th><th>Setup</th><th>Entry</th><th>Stop</th><th>Target</th><th>Result</th></tr></thead><tbody id="papb"></tbody></table></div>
+        <div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Time (India)</th><th>Side</th><th>Setup</th><th>Entry</th><th>Stop</th><th>Target</th><th>Result</th></tr></thead><tbody id="papb"></tbody></table></div>
       </details>
     </div>
   </div>
@@ -719,23 +719,26 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const f2=v=>isFinite(v)?Number(v).toFixed(2):'–';
 const money=v=>isFinite(v)?(v<0?'-$':'$')+Math.abs(v).toFixed(2):'–';
-const KSA=3;// Saudi time is UTC+3 all year
+const KSA=3;// the trading day and entry windows are defined in Saudi time (UTC+3): do not change, the tests depend on it
+// 31 Dec 2026: Anju is in India for 3 months: every time SHOWN is India time (UTC+5:30, no summer time). Market moments did not move:
+// 10:00 Saudi = 12:30 India. Back in Saudi: set DTZ=3 and change the written "India time" hours back (alerts/notify.js too).
+const DTZ=5.5;
 // sessions in Saudi hours
 const SESS=[{a:3,b:10,n:'Asian range',c:'var(--line)'},{a:10,b:13,n:'London',c:'var(--goldf)'},{a:16.5,b:19,n:'New York',c:'var(--goldf)'}];
 
 // ---------- clock + session band ----------
 function ksaNow(){const d=new Date();return{d,h:((d.getUTCHours()+KSA)%24)+d.getUTCMinutes()/60,dow:new Date(d.getTime()+KSA*3600e3).getUTCDay()}}
 function tick(){const t=ksaNow(),hh=Math.floor(t.h),mm=Math.round((t.h-hh)*60)%60;
-  $('ksa').textContent=String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0');
+  $('ksa').textContent=ksaT(t.d.getTime());
   let loc='';try{loc=new Intl.DateTimeFormat([], {hour:'2-digit',minute:'2-digit'}).format(t.d)}catch(e){}
-  $('local').textContent='Saudi time'+(loc?` · your time ${loc}`:'');
+  $('local').textContent='India time'+(loc&&t.d.getTimezoneOffset()!==-DTZ*60?` · your time ${loc}`:'');
   const st=$('status'),wk=t.dow===0||t.dow===6;let txt,cl='';
   const done=dayDone();
   if(wk){txt='Weekend: market closed'}
   else if(done){txt='Daily stop hit: done for today';cl='stop'}
   else if(t.h<10){txt='Prepare: fill today\'s plan'}
-  else if(t.h<20){txt='Entry window open (10:00–20:00)';cl='go'}
-  else if(t.h<23){txt='No new entries. Close open trades by 23:00'}
+  else if(t.h<20){txt='Entry window open (12:30–22:30)';cl='go'}
+  else if(t.h<23){txt='No new entries. Close open trades by 01:30'}
   else txt='Day finished';
   st.textContent=txt;st.className='status '+cl;drawSess(t.h);
   staleChk();}
@@ -759,10 +762,10 @@ function drawSess(now){const W=sv.clientWidth,H=sv.clientHeight;if(!W)return;con
     g+=`<text x="${(x(s.a)+x(s.b))/2}" y="${y0+bh/2+5}" text-anchor="middle" style="fill:#f6e7c1;font-weight:600;font-size:${small?12:14}px">${small&&s.n==='New York'&&x(s.b)-x(s.a)<70?'NY':s.n}</text>`});
   g+=`<rect x="${x(10)}" y="${y0-3}" width="${x(20)-x(10)}" height="3" rx="1.5" fill="#f2c14e" filter="url(#sgl)"/>`;
   const cx=x(15);g+=`<g transform="translate(${cx-92} ${y0-22})"><circle cx="7" cy="0" r="6" fill="none" stroke="#f2c14e" stroke-width="1.6"/><line x1="7" y1="0" x2="10" y2="-3" stroke="#f2c14e" stroke-width="1.6"/><line x1="5" y1="-8" x2="9" y2="-8" stroke="#f2c14e" stroke-width="1.6"/></g>`;
-  g+=`<text x="${cx+8}" y="${y0-17}" text-anchor="middle" style="fill:#f2c14e;font-weight:600;font-size:13px">Entry window 10:00 – 20:00</text>`;
-  const tk=[[0,'00:00'],[6,'06:00'],[12,'12:00'],[18,'18:00'],[23,'23:00']];
+  g+=`<text x="${cx+8}" y="${y0-17}" text-anchor="middle" style="fill:#f2c14e;font-weight:600;font-size:13px">Entry window 12:30 – 22:30</text>`;
+  const tk=[[0,'02:30'],[6,'08:30'],[12,'14:30'],[18,'20:30'],[23,'01:30']];// band runs over the trading day; labels in India time
   tk.forEach(([h,l])=>g+=`<text x="${Math.min(Math.max(x(h),20),W-20)}" y="${y0+bh+20}" text-anchor="middle" style="font-size:13px;fill:${Math.abs(now-h)<1.5?'#fff':'var(--mut)'}">${l}</text>`);
-  g+=`<text x="${W-2}" y="${y0+bh+40}" text-anchor="end" style="fill:#ff6b6b;font-size:13px">close 23:00</text>`;
+  g+=`<text x="${W-2}" y="${y0+bh+40}" text-anchor="end" style="fill:#ff6b6b;font-size:13px">close 01:30</text>`;
   const nx=Math.min(Math.max(x(now),4),W-4);
   g+=`<line x1="${nx}" x2="${nx}" y1="${y0-10}" y2="${y0+bh+2}" stroke="#fff5d6" stroke-width="2.5"/><line x1="${nx}" x2="${nx}" y1="${y0-10}" y2="${y0+bh+2}" stroke="#f2c14e" stroke-width="7" opacity=".25"/><circle cx="${nx}" cy="${y0+bh+2}" r="5.5" fill="#f2c14e" stroke="#fff5d6" stroke-width="1.5" filter="url(#sgl)"/>`;
   const px=Math.min(Math.max(nx,26),W-26);
@@ -825,14 +828,14 @@ function dayDone(){const td=trades.filter(t=>t.date===today()),res=td.map(t=>R(t
 function renderJ(){const rows=[...trades].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0));
   $('je0').hidden=rows.length>0;$('jb').parentElement.hidden=!rows.length;const cls=v=>v>0?'pos':v<0?'neg':'';
   $('jb').innerHTML=rows.map(t=>{const r=R(t),fl=r?null:R(t,livePx);return`<tr><td data-l="Date" class="n">${esc(t.date)}</td><td data-l="Setup">${esc(t.setup)}${t.practice?' <span class="warn" title="Practice (demo)">· demo</span>':''}</td><td data-l="Side" class="${t.side==='BUY'?'pos':'neg'}">${esc(t.side)}</td><td data-l="Lots" class="n">${f2(t.lots)}</td><td data-l="Entry" class="n">${f2(t.entry)}</td><td data-l="Stop" class="n">${f2(t.sl)}</td><td data-l="Target" class="n">${f2(tpOf(t))}${t.tp>0?'':' (2R)'}</td><td data-l="Exit" class="n">${r?f2(t.exit)+(t.how?' · '+esc(t.how):''):fl?'open · now '+f2(livePx):'open'}</td><td data-l="R" class="n ${cls((r||fl||{}).r)}">${r?f2(r.r):fl?f2(fl.r)+' live':'–'}</td><td data-l="P/L $" class="n ${cls((r||fl||{}).pl)}">${r?money(r.pl):fl?money(fl.pl)+' live':'needs live price'}</td><td data-l="Note">${esc(t.note)}</td><td>${!r&&livePx?`<button class="x" data-close="${esc(t.id)}">${armOn('c',t.id)?'Tap again to record':'Closed in MT5? Record at '+f2(livePx)}</button>`:''}<button class="x" data-del="${esc(t.id)}">${armOn('d',t.id)?'Sure? Tap again':'Delete'}</button></td></tr>`}).join('');
-  const tim=x=>ksaT(x)+' Saudi';
+  const tim=x=>ksaT(x)+' India time';
   rows.forEach(t=>{const h=hitOf(t);if(h&&(h.k==='sl'||h.k==='tp')&&!autoDone.has(t.id)){autoDone.add(t.id);setTimeout(()=>setExit(t.id,+h.px.toFixed(2),h.k==='sl'?'stop hit (auto)':'target hit (auto)',h.at),0)}});
   const done=rows.filter(t=>R(t)&&/\(auto\)/.test(t.how||'')&&Date.now()-(t.closedAt||0)<12*3600e3).map(t=>{const r=R(t),win=/target/.test(t.how);
     return`<div class="al ${win?'ok':''}"><b>${win?'🟢 Target hit':'🔴 Stop hit'}: ${esc(t.side)} ${f2(t.lots)} lot from ${f2(t.entry)}</b>Price touched ${f2(t.exit)} around ${tim(t.closedAt)}, so the journal closed it by itself: ${f2(r.r)}R, ${money(r.pl)}. If your ${win?'take profit':'stop'} was set in MT5, MT5 closed it there too. Check MT5 once. If MT5 shows a different close price, delete this row and add it again with the real price.</div>`}).join('');
   const al=done+rows.map(t=>{const h=hitOf(t);if(!h)return'';const lab=`${esc(t.side)} ${f2(t.lots)} lot from ${f2(t.entry)}`;
     if(h.k==='sl')return`<div class="al"><b>🔴 Stop hit: ${lab}</b>Price reached your stop ${f2(t.sl)} around ${tim(h.at)}. If your stop was set in MT5, it has already closed there (−1R). Check MT5, then record it here.<br><button class="btn ghost" data-mark="${esc(t.id)}" data-px="${h.px}" data-how="stop hit">Record as stopped at ${f2(h.px)}</button></div>`;
     if(h.k==='tp')return`<div class="al ok"><b>🟢 Target hit: ${lab}</b>Price reached your target ${f2(h.px)} around ${tim(h.at)}. If your take profit was set in MT5, it has already closed there (+2R). Check MT5, then record it here.<br><button class="btn ghost" data-mark="${esc(t.id)}" data-px="${h.px}" data-how="target hit">Record as target hit at ${f2(h.px)}</button></div>`;
-    if(h.k==='time')return`<div class="al mid"><b>⏰ Close time: ${lab}</b>It is past 23:00 Saudi (or a new day). The plan says close it now in MT5, don't hold overnight.${h.px!=null?`<br><button class="btn ghost" data-mark="${esc(t.id)}" data-px="${h.px}" data-how="time exit">Record as closed at ${f2(h.px)}</button>`:''}</div>`;
+    if(h.k==='time')return`<div class="al mid"><b>⏰ Close time: ${lab}</b>It is past 01:30 India time (or a new day). The plan says close it now in MT5, don't hold overnight.${h.px!=null?`<br><button class="btn ghost" data-mark="${esc(t.id)}" data-px="${h.px}" data-how="time exit">Record as closed at ${f2(h.px)}</button>`:''}</div>`;
     if(h.k==='nearsl')return`<div class="al mid"><b>⚠️ Near your stop: ${lab}</b>Now ${f2(livePx)}, stop ${f2(t.sl)}. Don't move or remove the stop. Let MT5 do its job.</div>`;
     return`<div class="al ok"><b>Near your target: ${lab}</b>Now ${f2(livePx)}, target ${f2(tpOf(t))}. Keep the take profit in MT5 as it is.</div>`}).join('');
   const cl2=rows.filter(t=>R(t)).sort((a,b)=>(b.closedAt||b.created||0)-(a.closedAt||a.created||0));let streak=0;for(const t of cl2){if(R(t).pl<0)streak++;else break}
@@ -850,7 +853,7 @@ function winRun(all,upto){const c=all.filter(x=>{const q=R(x);return q&&isFinite
 // ---------- why did it lose: checks each losing trade against the plan's rules ----------
 function whyLost(t,all,deepOk){const why=[],r=R(t);if(!r||!(r.pl<0))return why;
   const at=t.created?new Date(t.created+KSA*3600e3):null,hm=at?at.getUTCHours()+at.getUTCMinutes()/60:null;
-  if(hm!=null&&t.date===new Date(t.created+KSA*3600e3).toISOString().slice(0,10)&&(hm<10||hm>=20))why.push(`Logged at ${ksaT(t.created)} Saudi, outside the 10:00–20:00 entry window. Outside the window the setups were not tested.`);
+  if(hm!=null&&t.date===new Date(t.created+KSA*3600e3).toISOString().slice(0,10)&&(hm<10||hm>=20))why.push(`Logged at ${ksaT(t.created)} India time, outside the 12:30–22:30 entry window. Outside the window the setups were not tested.`);
   if(t.setup==='Other')why.push('Setup was "Other", not A, B or C. Only the three setups have a tested edge.');
   const same=all.filter(x=>x.date===t.date&&x.id!==t.id&&(x.created||0)<(t.created||0));
   if(same.some(x=>{const q=R(x);return q&&q.pl<0&&!(x.closedAt&&x.closedAt>(t.created||0))}))why.push('It came after a loss the same day. Second trades after a loss are often revenge trades. The plan says: a loss and a clean setup only.');
@@ -863,7 +866,7 @@ function whyLost(t,all,deepOk){const why=[],r=R(t);if(!r||!(r.pl<0))return why;
   if(bal>0&&risk/bal>0.021)why.push(`Money at risk was ${money(risk)}, about ${(risk/bal*100).toFixed(1)}% of your ${money(bal)} balance. The plan caps it at 2%. Use a smaller lot.`);
   const atr=+$('atr').value;if(!deepOk&&atr>0&&Math.abs(t.entry-t.sl)<atr*0.9)why.push(`Stop was only ${f2(Math.abs(t.entry-t.sl))} away, under 1 × ATR (${f2(atr)} now). Normal noise can hit a stop that tight. The plan uses 1.5 × ATR.`);
   if(isFinite(r.r)&&r.r<-1.15)why.push(`Lost ${f2(-r.r)}R, more than the planned 1R. The stop was moved, missing in MT5, or price slipped past it (news?).`);
-  if(/time exit/.test(t.how||''))why.push('Closed at the 23:00 time exit while losing. That follows the plan; nothing to fix.');
+  if(/time exit/.test(t.how||''))why.push('Closed at the 01:30 time exit while losing. That follows the plan; nothing to fix.');
   else if(isFinite(r.r)&&r.r>-0.85&&!/stop/.test(t.how||''))why.push('Closed by hand before the stop. Fine if the setup broke, but cutting early by feeling turns small wins into small losses over time.');
   if(t.date===today()&&$('news')&&$('news').checked)why.push('High-impact news was ticked today. News spikes hit stops on both sides.');
   if(!why.length)why.push('No money or timing rule was broken. See the market check below for the setup itself.');
@@ -903,11 +906,11 @@ async function deepCheck(t){const key=t.id+'|'+t.exit+'|'+t.sl;if(deepC[t.id]&&d
 // what works for you : your own closed trades grouped by setup, session and side
 const wil=(w,n)=>{const z=1.96,p=w/n,d=1+z*z/n,c=(p+z*z/(2*n))/d,h=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/d;return Math.round(Math.max(0,c-h)*100)+'–'+Math.round(Math.min(1,c+h)*100)+'%'};
 function renderPerf(){const cl=trades.filter(t=>R(t)&&isFinite(R(t).r));if(cl.length<3){$('perf').innerHTML='';return}
-  const ses=t=>{if(!t.created)return'Unknown';const h=new Date(t.created+KSA*3600e3).getUTCHours();return h<10?'Before 10:00':h<16?'London 10–16':h<20?'New York 16–20':'After 20:00'};
+  const ses=t=>{if(!t.created)return'Unknown';const h=new Date(t.created+KSA*3600e3).getUTCHours();return h<10?'Before 12:30':h<16?'London 12:30–18:30':h<20?'New York 18:30–22:30':'After 22:30'};
   const grp=(name,f)=>{const m=new Map();cl.forEach(t=>{const k=f(t);if(!m.has(k))m.set(k,[]);m.get(k).push(R(t).r)});
     return`<tr><th colspan="5" style="text-align:left;padding-top:8px">${name}</th></tr>`+[...m.entries()].sort().map(([k,v])=>{const w=v.filter(x=>x>0).length,tot=v.reduce((a,x)=>a+x,0);
       return`<tr><td>${esc(k)}</td><td class="n">${v.length}${v.length<10?' <span class="note">(few)</span>':''}</td><td class="n">${Math.round(w/v.length*100)}% <span class="note">(${wil(w,v.length)})</span></td><td class="n ${tot/v.length>0?'pos':'neg'}">${f2(tot/v.length)}</td><td class="n ${tot>0?'pos':'neg'}">${f2(tot)}</td></tr>`}).join('')};
-  $('perf').innerHTML=`<details class="v" style="display:block;margin:12px 0"><summary><b>What works for you (${cl.length} closed trades)</b></summary><div class="scroll"><table style="margin-top:6px"><thead><tr><th></th><th>Trades</th><th>Win %</th><th>Avg R</th><th>Total R</th></tr></thead><tbody>`+grp('By setup',t=>t.setup||'–')+grp('By entry time (Saudi)',ses)+grp('By side',t=>t.side||'–')+`</tbody></table></div><p class="note">From your own journal only. The range after Win % is where the true win rate probably sits (95% range): with few trades it is very wide. "(few)" means under 10 trades. Don't drop a setup until it has 20+ trades.</p></details>`}
+  $('perf').innerHTML=`<details class="v" style="display:block;margin:12px 0"><summary><b>What works for you (${cl.length} closed trades)</b></summary><div class="scroll"><table style="margin-top:6px"><thead><tr><th></th><th>Trades</th><th>Win %</th><th>Avg R</th><th>Total R</th></tr></thead><tbody>`+grp('By setup',t=>t.setup||'–')+grp('By entry time (India)',ses)+grp('By side',t=>t.side||'–')+`</tbody></table></div><p class="note">From your own journal only. The range after Win % is where the true win rate probably sits (95% range): with few trades it is very wide. "(few)" means under 10 trades. Don't drop a setup until it has 20+ trades.</p></details>`}
 function renderWhy(){const all=[...trades],L=all.filter(t=>{const r=R(t);return r&&r.pl<0}).sort((a,b)=>(b.closedAt||b.created||0)-(a.closedAt||a.created||0)).slice(0,3);
   if(!L.length){$('lrev').innerHTML='';return}
   $('lrev').innerHTML=`<details class="v" style="display:block;margin:12px 0"${L[0]&&Date.now()-(L[0].closedAt||L[0].created||0)<24*3600e3?' open':''}><summary><b>Why did it lose? (last ${L.length} losing trade${L.length>1?'s':''})</b></summary>`+L.map(t=>{const r=R(t);
@@ -968,7 +971,7 @@ function planMap0(){const n=id=>parseFloat(($(id)||{}).value),pdh=n('pdh'),pdl=n
   out.rows.push(`<b>Why ${up?'BUY':'SELL'} only today:</b> daily trend is ${up?'up':'down'} (yesterday closed ${f2(pc)}, ${up?'above':'below'} the 20-day average ${f2(s20)}). ${up?'SELL':'BUY'} trades are off today, even if price runs ${up?'down':'up'}. Wide-day check: yesterday moved $${f2(pdh-pdl)}, limit 6 × ATR = $${f2(6*atr)} (1h ATR ${f2(atr)}), so breakout A is ${wide?'off':'on'}.`);
   if(wide)out.rows.push(`A breakout: off today. Yesterday moved $${f2(pdh-pdl)}, more than 6 × the 1h ATR ($${f2(6*atr)}).`);
   else{const side=up?'BUY':'SELL',tr=up?pdh:pdl,dir=up?1:-1,sl=tr-dir*st,tp=tr+dir*2*st;
-    out.rows.push(`<b class="${up?'pos':'neg'}">A breakout ${side}</b> if a 1h candle closes ${up?'above':'below'} <b>${f2(tr)}</b> (10:00–20:00). Then stop about ${f2(sl)}, target about ${f2(tp)}.`+(livePx!=null&&(up?livePx>tr:livePx<tr)?` <span class="note">Price is already past it: if the signal box shows no signal, it was skipped (chasing or 1h check), so do not chase.</span>`:''));
+    out.rows.push(`<b class="${up?'pos':'neg'}">A breakout ${side}</b> if a 1h candle closes ${up?'above':'below'} <b>${f2(tr)}</b> (12:30–22:30). Then stop about ${f2(sl)}, target about ${f2(tp)}.`+(livePx!=null&&(up?livePx>tr:livePx<tr)?` <span class="note">Price is already past it: if the signal box shows no signal, it was skipped (chasing or 1h check), so do not chase.</span>`:''));
     out.lines.push({v:tr,c:up?'var(--buy)':'var(--sell)',l:`${side} trigger`,d:'8 3',w:2},{v:sl,c:'var(--sell)',l:'If it fires: stop',d:'1 4',o:.7},{v:tp,c:'var(--buy)',l:'If it fires: target',d:'1 4',o:.7})}
   const dUp=pc>s20&&s20>s50,dDn=pc<s20&&s20<s50;
   out.rows.push(dUp||dDn?`<b class="${dUp?'pos':'neg'}">C pullback ${dUp?'BUY':'SELL'}</b> if a 1h candle closes back ${dUp?'above':'below'} the gold EMA line while the 1h trend agrees.`:'C pullback: off today (daily trend not clear).');
@@ -978,11 +981,11 @@ window.planMap=planMap;window.planMap0=planMap0;
 function drawChart(){drawLvl();const sv=$('chart');if(!sv||$('cpanel').hidden)return;
   const tz=cpTrades();const au=autoOnChart(hBars.slice(-48));const obT=typeof ptab==='function'&&ptab()==='ob',csT=typeof ptab==='function'&&ptab()==='cs';const pm=obT||csT||(typeof sigKey!=='undefined'&&sigKey)?{rows:[],lines:[]}:planMap();
   if(csT){const o=(cAuto||[]).find(t=>t.res==='open');
-    pm.rows.push(o?`<b class="${o.side==='BUY'?'pos':'neg'}">${o.side} open</b> at ${f2(o.entry)}, stop ${f2(o.sl)}, target ${f2(o.tp)} (2R).`:csPend?`<b class="${csPend.side==='BUY'?'pos':'neg'}">${csPend.side} LIMIT ${f2(csPend.entry)}</b>, stop ${f2(csPend.sl)}, target ${f2(csPend.tp)} (2R). Valid until ${csDay(csPend.until)} Saudi.`:'No Sweep CISD setup right now (about 2-3 a month).');
+    pm.rows.push(o?`<b class="${o.side==='BUY'?'pos':'neg'}">${o.side} open</b> at ${f2(o.entry)}, stop ${f2(o.sl)}, target ${f2(o.tp)} (2R).`:csPend?`<b class="${csPend.side==='BUY'?'pos':'neg'}">${csPend.side} LIMIT ${f2(csPend.entry)}</b>, stop ${f2(csPend.sl)}, target ${f2(csPend.tp)} (2R). Valid until ${csDay(csPend.until)} India time.`:'No Sweep CISD setup right now (about 2-3 a month).');
     if(o)pm.lines.push({v:o.entry,c:'var(--ink)',l:'Plan 3 entry'},{v:o.sl,c:'var(--sell)',l:'Plan 3 stop',d:'6 4'},{v:o.tp,c:'var(--buy)',l:'Plan 3 target',d:'6 4'});
     else if(csPend)pm.lines.push({v:csPend.entry,c:'var(--ink)',l:`WAIT · ${csPend.side} only at`},{v:csPend.sl,c:'var(--sell)',l:'Plan 3 stop',d:'6 4'},{v:csPend.tp,c:'var(--buy)',l:'Plan 3 target',d:'6 4'})}
   if(obT){const tt=(oAuto||[]).filter(t=>new Date(t.t+KSA*3600e3).toISOString().slice(0,10)===today());
-    pm.rows.push(obPend?`<b class="${obPend.side==='BUY'?'pos':'neg'}">${obPend.side} LIMIT ${f2(obPend.entry)}</b>, stop ${f2(obPend.sl)}, target ${f2(obPend.tp)} (2R). Valid until ${ksaT(obPend.until)} Saudi.`
+    pm.rows.push(obPend?`<b class="${obPend.side==='BUY'?'pos':'neg'}">${obPend.side} LIMIT ${f2(obPend.entry)}</b>, stop ${f2(obPend.sl)}, target ${f2(obPend.tp)} (2R). Valid until ${ksaT(obPend.until)} India time.`
       :tt.length?`Today: ${tt[0].side} at ${f2(tt[0].entry)}, ${tt[0].res==='open'?'still open':tt[0].res==='win'?'target hit (+2R)':tt[0].res==='loss'?'stopped out (−1R)':'closed '+(tt[0].r>0?'+':'')+tt[0].r+'R'}.`
       :'No Order Block setup right now. It is rare (about 1 a month), so most days show nothing.');
     if(!obPend&&tt.length&&tt[0].res==='open')pm.lines.push({v:tt[0].entry,c:'var(--ink)',l:'Plan 2 entry'},{v:tt[0].sl,c:'var(--sell)',l:'Plan 2 stop',d:'6 4'},{v:tt[0].tp,c:'var(--buy)',l:'Plan 2 target',d:'6 4'})}
@@ -1001,8 +1004,8 @@ function drawChart(){drawLvl();const sv=$('chart');if(!sv||$('cpanel').hidden)re
   tz.forEach(t=>{const x0=X(Math.max(0,b.length-8))-cw/2,w=W-pr-x0,ye=Y(t.entry);
     g+=`<rect x="${x0}" y="${Math.min(ye,Y(t.tp))}" width="${w}" height="${Math.abs(Y(t.tp)-ye)}" fill="var(--buy)" opacity=".16"/><rect x="${x0}" y="${Math.min(ye,Y(t.sl))}" width="${w}" height="${Math.abs(Y(t.sl)-ye)}" fill="var(--sell)" opacity=".16"/>`});
   {const d0=new Date();d0.setUTCHours(7,0,0,0);const a=d0.getTime(),z=a+10*3600e3,i0=b.findIndex(x=>x.t>=a),i1=b.findIndex(x=>x.t>=z);
-    if(i0>=0){const x0=X(i0)-cw/2,x1=i1>=0?X(i1)-cw/2:W-pr;g+=`<rect x="${x0}" y="${pt}" width="${Math.max(0,x1-x0)}" height="${Hh-pt-pb}" fill="var(--gold)" opacity=".07"/><text x="${x0>W-pr-150?W-pr-4:x0+4}" y="${pt+12}" text-anchor="${x0>W-pr-150?'end':'start'}" style="fill:var(--gold);font-size:11px">Entry window 10:00–20:00</text>`}}
-  b.forEach((x,i)=>{const h=new Date(x.t+KSA*3600e3).getUTCHours();if(h%(W<600?12:6)===0&&X(i)>18)g+=`<text x="${X(i)}" y="${Hh-6}" text-anchor="middle">${String(h).padStart(2,'0')}:00</text>`;
+    if(i0>=0){const x0=X(i0)-cw/2,x1=i1>=0?X(i1)-cw/2:W-pr;g+=`<rect x="${x0}" y="${pt}" width="${Math.max(0,x1-x0)}" height="${Hh-pt-pb}" fill="var(--gold)" opacity=".07"/><text x="${x0>W-pr-150?W-pr-4:x0+4}" y="${pt+12}" text-anchor="${x0>W-pr-150?'end':'start'}" style="fill:var(--gold);font-size:11px">Entry window 12:30–22:30</text>`}}
+  b.forEach((x,i)=>{const h=new Date(x.t+DTZ*3600e3).getUTCHours();if(h%(W<600?12:6)===0&&X(i)>18)g+=`<text x="${X(i)}" y="${Hh-6}" text-anchor="middle">${ksaT(x.t)}</text>`;
     const up=x.c>=x.o,col=up?'var(--buy)':'var(--sell)',y1=Y(Math.max(x.o,x.c)),y2=Y(Math.min(x.o,x.c));
     g+=`<line x1="${X(i)}" x2="${X(i)}" y1="${Y(x.h)}" y2="${Y(x.l)}" stroke="${col}"/><rect x="${X(i)-cw*.35}" y="${y1}" width="${Math.max(1,cw*.7)}" height="${Math.max(1,y2-y1)}" fill="${col}"/>`});
   g+=`<polyline fill="none" stroke="var(--gold)" stroke-width="1.5" opacity=".7" points="${e20.map((v,i)=>X(i)+','+Y(v)).join(' ')}"/>`;
@@ -1014,7 +1017,7 @@ function drawChart(){drawLvl();const sv=$('chart');if(!sv||$('cpanel').hidden)re
   const used=[];lv.sort((a,b)=>b.v-a.v).forEach(x=>{const y=Y(x.v);let ty=y-4;if(used.some(u=>Math.abs(u-ty)<14))ty=y+14;if(used.some(u=>Math.abs(u-ty)<14))ty=null;
     g+=`<line x1="0" x2="${W-pr}" y1="${y}" y2="${y}" stroke="${x.c}" stroke-width="${x.w||1.5}" ${x.o?`opacity="${x.o}"`:''} ${x.d?`stroke-dasharray="${x.d}"`:''}/>`+(ty!=null?`<text x="4" y="${ty}" style="fill:${x.c}">${x.l} ${x.v.toFixed(2)}</text>`:'');if(ty!=null)used.push(ty)});
   if(livePx!=null){const y=Y(livePx);g+=`<line x1="0" x2="${W-pr}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-dasharray="1 3"/><rect x="${W-pr+1}" y="${y-10}" width="${pr-2}" height="20" rx="4" fill="var(--ink)"/><text x="${W-pr+6}" y="${y+4}" style="fill:var(--bg);stroke:none;font-weight:600">${livePx.toFixed(2)}</text>`}
-  sv.setAttribute('viewBox',`0 0 ${W} ${Hh}`);sv.innerHTML=g;$('clg').textContent='1h candles, Saudi time. Gold line = EMA 20. Light gold band = today\'s entry window. Thick dashed line = today\'s trigger from the plan map; dotted lines = its stop and target if it fires.'+' Green/red boxes = your ticket. Arrows = auto trades (tag = result).';}
+  sv.setAttribute('viewBox',`0 0 ${W} ${Hh}`);sv.innerHTML=g;$('clg').textContent='1h candles, India time. Gold line = EMA 20. Light gold band = today\'s entry window. Thick dashed line = today\'s trigger from the plan map; dotted lines = its stop and target if it fires.'+' Green/red boxes = your ticket. Arrows = auto trades (tag = result).';}
 function drawLvl(){const el=$('lvl');if(!el)return;$('mt5row').hidden=!!$('tdkey').value.trim();
   const op=trades.filter(t=>!R(t)&&t.entry>0&&t.sl>0);if(!op.length||livePx==null){el.innerHTML='';return}
   el.innerHTML=op.map(t=>{const sell=t.side==='SELL',tp=tpOf(t),toSl=Math.abs(t.sl-livePx),toTp=Math.abs(tp-livePx),f=R(t,livePx);
@@ -1030,7 +1033,7 @@ let pRst=null,pLab=null,pTags=[];
 let pCh=null,pCs=null,pEs=null,pBars=[],pAt=0,pSrc='',pLoad=false,pErr='',pKey='',pLines=[],pLsig='',pSer=[],pPsig='',pMsig='',pScan=null,pShown=[];
 const pCol=(()=>{const m={};return k=>{if(m[k])return m[k];const i=document.createElement('i');i.style.color=`var(${k})`;document.body.appendChild(i);const c=getComputedStyle(i).color;i.remove();return m[k]=c}})();
 const pCv=c=>String(c||'').replace(/var\((--[a-z0-9]+)\)/gi,(x,k)=>pCol(k));
-const pT=t=>Math.floor((t+KSA*3600e3)/1000);
+const pT=t=>Math.floor((t+DTZ*3600e3)/1000);
 function proOk(){return !!(window.LightweightCharts&&window.GPat)}
 function proMake(){if(pCh)return true;const box=$('lwc');if(!box||!proOk())return false;const L=LightweightCharts;
   pCh=L.createChart(box,{autoSize:true,layout:{background:{type:'solid',color:'#0d0d10'},textColor:'#a9a49a',fontFamily:'"Instrument Sans",system-ui,sans-serif',fontSize:11},
@@ -1088,7 +1091,7 @@ function proChart(lv){if(!proMake())return false;$('lwc').hidden=false;$('chart'
     ...(pOpt.pat&&pScan?pShown.map(p=>({p,x:pScan.cl[p.last]})).filter(q=>q.x).map(({p,x})=>({v:p.side===-1?x.h:x.l,t:pT(x.t),side:p.side===-1?-1:1,text:p.name,color:p.col})):[])]);
   proOb(b,ms,obV,mk);oN=d.length;try{cStat(obV)}catch(e){}if(!pCh.__tag){pCh.__tag=1;pCh.timeScale().subscribeVisibleLogicalRangeChange(()=>obTagPos())}requestAnimationFrame(obTagPos);
   mk.sort((a,c)=>a.time-c.time);const ms2=JSON.stringify(mk);if(ms2!==pMsig){pMsig=ms2;pCs.setMarkers(mk)}
-  $('clg').textContent=`${PTF[pErr?'60':pTf].iv} candles, Saudi time, ${pTf==='60'||pErr?'':pSrc+'. '}Pinch to zoom, drag to go back in time, hold a candle to read it. Drag the prices on the right down for smaller candles, up for bigger; tap Reset for the normal view. Gold line = EMA 20. Dotted lines = support and resistance (prices hit 2+ times). Patterns are marked from closed candles only; the lines run ahead of price so you see the break level before it happens.`+(pErr?' '+pErr:'');
+  $('clg').textContent=`${PTF[pErr?'60':pTf].iv} candles, India time, ${pTf==='60'||pErr?'':pSrc+'. '}Pinch to zoom, drag to go back in time, hold a candle to read it. Drag the prices on the right down for smaller candles, up for bigger; tap Reset for the normal view. Gold line = EMA 20. Dotted lines = support and resistance (prices hit 2+ times). Patterns are marked from closed candles only; the lines run ahead of price so you see the break level before it happens.`+(pErr?' '+pErr:'');
   return true}
 // Plan 2 tab: every Plan 2 setup on the chart, like the TradingView indicator: a tag with the limit price and
 // short entry / stop / target lines for the 12 hours the limit order is valid (or until it filled or was cancelled)
@@ -1098,26 +1101,26 @@ function cStat(obV){const el=$('cstat');if(!el)return;let c='no',h='',m='';const
   if(typeof ptab==='function'&&ptab()==='cs'){const o=(cAuto||[]).find(t=>t.res==='open'),cap=typeof rCap==='function'?rCap():20,dstop=typeof rDayNote==='function'&&rDayNote()!=='',
       tdy=(cAuto||[]).filter(t=>t.res!=='open'&&new Date(t.t+KSA*3600e3).toISOString().slice(0,10)===today()),lim=s=>s==='BUY'?'Buy Limit':'Sell Limit';
     // Anju 9 Dec: one clear box that says exactly what to type in MT5, or clearly that an old setup must NOT be taken
-    if(o){c='stop';h=`DON'T TAKE: old Plan 3 ${o.side} (already filled)`;m=`This was a ${lim(o.side)} made ${csDay(o.o||o.t)} Saudi. It filled ${csDay(o.t)} Saudi at ${f2(o.entry)}. Too late now, do not open it.${pxs} Only if your limit was already in MT5 before it filled: keep stop ${f2(o.sl)} and take profit ${f2(o.tp)}.`}
-    else if(typeof dpWin==='function'&&dpWin()&&!dstop){const w=dpWin(),S=w.side===1?'BUY':'SELL';c=w.side===1?'buy':'sell';
+    if(o){c='stop';h=`DON'T TAKE: old Plan 3 ${o.side} (already filled)`;m=`This was a ${lim(o.side)} made ${csDay(o.o||o.t)} India time. It filled ${csDay(o.t)} India time at ${f2(o.entry)}. Too late now, do not open it.${pxs} Only if your limit was already in MT5 before it filled: keep stop ${f2(o.sl)} and take profit ${f2(o.tp)}.`}
+    else if(typeof dpWin==='function'&&dpWin()&&!dpWin().opp&&!dstop){const w=dpWin(),S=w.side===1?'BUY':'SELL';c=w.side===1?'buy':'sell';
       // Anju 10 Dec: the Daily trade must show here as PLACE IN MT5 at 10:00 Saudi, with exact levels
       h=`PLACE IN MT5 NOW: Daily trade ${S} (market)`;
-      m=w.e==null?`10:00 Saudi Daily trade: ${S} at market, 0.01 lot. Price not loaded yet; refresh the page for stop and target.`
-        :`Type: ${S==='BUY'?'Buy':'Sell'} (market) · Volume 0.01 · Stop loss ${f2(w.sl)} · Take profit ${f2(w.tp)}. ${w.fixed?`10:00 Saudi price was ${f2(w.e)}.`:`Levels from price now ${f2(w.e)}; set them from your real fill: stop $${f2(w.risk)} away, target 2× that.`} Risk about $${f2(w.risk)}, win about $${f2(2*w.risk)}. Close it by 23:00 Saudi if still open. Only until 10:59 Saudi; after that don't enter late.${w.strong?'':' Trend mixed today (weaker trade).'}`
+      m=w.e==null?`12:30 India time Daily trade: ${S} at market, 0.01 lot. Price not loaded yet; refresh the page for stop and target.`
+        :`Type: ${S==='BUY'?'Buy':'Sell'} (market) · Volume 0.01 · Stop loss ${f2(w.sl)} · Take profit ${f2(w.tp)}. ${w.fixed?`12:30 India time price was ${f2(w.e)}.`:`Levels from price now ${f2(w.e)}; set them from your real fill: stop $${f2(w.risk)} away, target 2× that.`} Risk about $${f2(w.risk)}, win about $${f2(2*w.risk)}. Close it by ${w.cby} India time if still open. Only until 13:29 India time; after that don't enter late.${w.strong?'':' Trend mixed today (weaker trade).'}`
         +(csPend&&csPend.risk<=cap?` Plan 3 ${lim(csPend.side)} ${f2(csPend.entry)} is also waiting: see it after this.`:'')}
     else if(typeof ptWin==='function'&&ptWin()&&!dstop){const w=ptWin();c='buy';
       // 10 Dec (Anju: no missed trades): tested chart pattern broke on the last closed 1h candle
       h=`PLACE IN MT5 NOW: Pattern trade BUY (market)`;
-      m=`${w.name} broke up at ${ksaT(w.t)} Saudi. Type: Buy (market) · Volume 0.01 · Stop loss ${f2(w.sl)} · Take profit ${f2(w.tp)}. Break price ${f2(w.entry)}.${pxs} Only until ${ksaT(w.t+3600e3)} Saudi; after that don't enter late. Risk about $${f2(w.risk)}, win about $${f2(w.tp-w.entry)}. Close it after 48 hours if neither is hit.`}
+      m=`${w.name} broke up at ${ksaT(w.t)} India time. Type: Buy (market) · Volume 0.01 · Stop loss ${f2(w.sl)} · Take profit ${f2(w.tp)}. Break price ${f2(w.entry)}.${pxs} Only until ${ksaT(w.t+3600e3)} India time; after that don't enter late. Risk about $${f2(w.risk)}, win about $${f2(w.tp-w.entry)}. Close it after 48 hours if neither is hit.`}
     else if(csPend&&dstop){c='stop';h='STOP for today: no new real trade';m=`You logged a loss today. Leave the Plan 3 ${csPend.side} LIMIT ${f2(csPend.entry)} alone and come back tomorrow.`}
-    else if(csPend&&csPend.risk>cap){c='stop';h=`DON'T PLACE: stop too big ($${f2(csPend.risk)})`;m=`Plan 3 ${lim(csPend.side)} ${f2(csPend.entry)}, stop ${f2(csPend.sl)}, made ${csDay(csPend.at)} Saudi. At 0.01 lot the stop costs about $${f2(csPend.risk)}, more than your $${f2(cap)} limit. Skip it.`}
+    else if(csPend&&csPend.risk>cap){c='stop';h=`DON'T PLACE: stop too big ($${f2(csPend.risk)})`;m=`Plan 3 ${lim(csPend.side)} ${f2(csPend.entry)}, stop ${f2(csPend.sl)}, made ${csDay(csPend.at)} India time. At 0.01 lot the stop costs about $${f2(csPend.risk)}, more than your $${f2(cap)} limit. Skip it.`}
     else if(csPend){const up=csPend.entry>(px||0);c=csPend.side==='BUY'?'buy':'sell';h=`PLACE IN MT5: ${csPend.side} LIMIT ${f2(csPend.entry)}`;
-      m=`Type: ${lim(csPend.side)} · Volume 0.01 · Price ${f2(csPend.entry)} · Stop loss ${f2(csPend.sl)} · Take profit ${f2(csPend.tp)}. Delete it at ${csDay(csPend.until)} Saudi if it has not filled. Setup made ${csDay(csPend.at)} Saudi.${pxs} It fills only if price comes ${up?'UP':'DOWN'} to ${f2(csPend.entry)}. Never ${csPend.side.toLowerCase()} at market. Risk about $${f2(csPend.risk)}, win about $${f2(2*csPend.risk)}.`}
+      m=`Type: ${lim(csPend.side)} · Volume 0.01 · Price ${f2(csPend.entry)} · Stop loss ${f2(csPend.sl)} · Take profit ${f2(csPend.tp)}. Delete it at ${csDay(csPend.until)} India time if it has not filled. Setup made ${csDay(csPend.at)} India time.${pxs} It fills only if price comes ${up?'UP':'DOWN'} to ${f2(csPend.entry)}. Never ${csPend.side.toLowerCase()} at market. Risk about $${f2(csPend.risk)}, win about $${f2(2*csPend.risk)}.`}
     else if(tdy.length){const t=tdy[tdy.length-1];h=`NO TRADE: today's Plan 3 ${t.side} is finished`;m=`It ${t.res==='win'?'hit the target (+2R)':'was stopped out (−1R)'}. Nothing to place in MT5 now.`}
     else{h="NO TRADE: don't place anything in MT5";m='No Plan 3 setup right now (Plan 3 comes only about 2 times a month; your phone gets an alert). '+(typeof dpNext==='function'?dpNext():'')}}
   else if(obV){const tt=(oAuto||[]).filter(t=>new Date(t.t+KSA*3600e3).toISOString().slice(0,10)===today()),o=tt.find(t=>t.res==='open');
     if(o){c=o.side==='BUY'?'buy':'sell';h=`Plan 2 ${o.side} is open (filled at ${f2(o.entry)})`;m=`Stop ${f2(o.sl)} · target ${f2(o.tp)}. Do not add a second trade.`}
-    else if(obPend){const up=obPend.entry>(px||0);c='wait';h=`WAIT: no entry now`;m=`Plan 2 ${obPend.side} only if price comes ${up?'UP':'DOWN'} to ${f2(obPend.entry)}.${pxs} Use a ${obPend.side} LIMIT order (stop ${f2(obPend.sl)}, target ${f2(obPend.tp)}), valid until ${ksaT(obPend.until)} Saudi. Never ${obPend.side.toLowerCase()} at market.`}
+    else if(obPend){const up=obPend.entry>(px||0);c='wait';h=`WAIT: no entry now`;m=`Plan 2 ${obPend.side} only if price comes ${up?'UP':'DOWN'} to ${f2(obPend.entry)}.${pxs} Use a ${obPend.side} LIMIT order (stop ${f2(obPend.sl)}, target ${f2(obPend.tp)}), valid until ${ksaT(obPend.until)} India time. Never ${obPend.side.toLowerCase()} at market.`}
     else if(tt.length){h='Plan 2: done for today';m='Today\'s Plan 2 trade is closed. No new entry.'}
     else{h='No Plan 2 trade now';m='Nothing to do. Plan 2 setups are rare (about 1 a month).'}}
   else{const v=$('lsig')&&$('lsig').querySelector('.v'),b=v&&v.querySelector('b');const t=b?b.textContent.trim():'';
@@ -1164,7 +1167,7 @@ function proPats(){pSer.forEach(s=>{try{pCh.removeSeries(s)}catch(e){}});pSer=[]
       if(pLab)pTags=[[tr.e,pCol('--ink'),'Entry'],[tr.sl,pCol('--sell'),'Stop'],[tr.tp,pCol('--buy'),'Target']].map(([v,c,t])=>({v,t:tAt(j1),color:c,text:`Info · ${t} ${f2(v)}`}));
       lvl=` ${tr.side===1?'BUY':'SELL'} ${wait?'if a candle closes '+(tr.side===1?'above':'below')+' '+f2(tr.e):'at '+f2(tr.e)}, stop ${f2(tr.sl)}, target ${f2(tr.tp)}.`}
     const tag=st.v==='ok'?'<b class="pos">Tested: held up</b>':st.v==='mixed'?'<b style="color:var(--gold)">Tested: weak</b>':'<b class="neg">Tested: lost or broke even, watch only</b>';
-    const now=wait?(p.trig===-1?`Waiting for a close outside the lines (top ${f2(GPat.lineAt(p.lines[0],n+1))}, bottom ${f2(GPat.lineAt(p.lines[1],n+1))}).`:'Waiting for the break.'):`Broke ${p.res.side===1?'up':'down'} at ${ksaT(cl[p.res.j].t+ms)} Saudi.`;
+    const now=wait?(p.trig===-1?`Waiting for a close outside the lines (top ${f2(GPat.lineAt(p.lines[0],n+1))}, bottom ${f2(GPat.lineAt(p.lines[1],n+1))}).`:'Waiting for the break.'):`Broke ${p.res.side===1?'up':'down'} at ${ksaT(cl[p.res.j].t+ms)} India time.`;
     rows.push(`<li><b style="color:${p.col}">${esc(p.name)}</b> · ${now}${lvl} ${tag}. <span class="note">14 years of 1h gold: ${esc(st.t)}</span></li>`)});
   if(info)info.innerHTML=(rows.length?`<b>Patterns on this chart</b> (${PTF[pErr?'60':pTf].iv}${pTf==='60'?'':', patterns were tested on 1h only'})<ul>${rows.join('')}</ul>`:'<b>Patterns</b>: none forming right now on this timeframe.')+
     `<p class="note">These marks are for reading the chart. They are <b>not</b> part of Plan 1 or Plan 2 and the page does not auto trade them. Most textbook patterns lost money or broke even on 14 years of gold, so only trade a pattern when the plan agrees.</p>`;
@@ -1178,8 +1181,8 @@ window.addEventListener('load',()=>{if(!$('cpanel').hidden)drawChart()});
 window.proState=()=>{const b=pCh?proBars():[],x=b[b.length-1]||{};return{tf:pTf,on:!!pCh&&!$('lwc').hidden,bars:b.length,last:x.c,lastT:x.t,ms:proMs(),pats:pShown.map(p=>p.name+':'+p.res.st),lines:pLines.length,series:pSer.length,err:pErr,src:pSrc}};
 async function proShot(){const src=pCh.takeScreenshot(),top=54,k=1,c=document.createElement('canvas');c.width=src.width;c.height=src.height+top*(src.width/($('lwc').clientWidth||src.width));
   const s=src.width/($('lwc').clientWidth||src.width),x=c.getContext('2d');x.fillStyle='#0d0d10';x.fillRect(0,0,c.width,c.height);x.drawImage(src,0,top*s);
-  x.fillStyle=pCol('--ink');x.font=`700 ${15*s}px system-ui,sans-serif`;const when=new Date(Date.now()+KSA*3600e3).toISOString().slice(0,16).replace('T',' ');
-  x.fillText(`XAU/USD ${PTF[pErr?'60':pTf].iv} · ${when} Saudi`,8*s,20*s);x.fillStyle=pCol('--mut');x.font=`${12*s}px system-ui,sans-serif`;
+  x.fillStyle=pCol('--ink');x.font=`700 ${15*s}px system-ui,sans-serif`;const when=new Date(Date.now()+DTZ*3600e3).toISOString().slice(0,16).replace('T',' ');
+  x.fillText(`XAU/USD ${PTF[pErr?'60':pTf].iv} · ${when} India time`,8*s,20*s);x.fillStyle=pCol('--mut');x.font=`${12*s}px system-ui,sans-serif`;
   x.fillText($('cpinfo').innerText.replace(/\s+/g,' ').trim().slice(0,150),8*s,42*s,c.width-16*s);
   return await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('Could not make the photo')),'image/png'))}
 
@@ -1253,7 +1256,7 @@ async function xauSync(){const v=ls.get(AK,null);if(v&&Date.now()-v.at<60e3)retu
     let pp=+p.price;const nw=Date.now();if(gShut(nw)){const q=(await bnK('1h',3)).filter(k=>k.t+3600e3<=nw);if(!q.length)return false;pp=q[q.length-1].c}
     const x=+g.price,d=x-pp,age=Date.now()-Date.parse(g.updatedAt);
     if(x>0&&pp>0&&Math.abs(d)<40&&age<15*60e3){ls.set(AK,{d,at:Date.now(),x});tqLoad();return!v||Math.abs(v.d-d)>0.5}}catch(e){}return false}
-function offNote(){const v=ls.get(OK,null),a=ls.get(AK,null),o=offNow();$('mt5note').textContent=$('tdkey').value.trim()?'Using Twelve Data XAU/USD, no matching needed.':manOff()!=null?`Prices shifted ${o>0?'+':''}${o.toFixed(2)} to match your MT5 (set ${ksaT(v.at)} Saudi). Re-match once a day or if MT5 differs by more than $1.`:autoX()!=null?`Prices auto-matched to XAU/USD spot (${o>0?'+':''}${o.toFixed(2)}, checked ${ksaT(a.at)} Saudi). Your broker can still differ by a few cents to $1; type your MT5 price and tap Match to use it exactly.`:'Not matched yet: prices are the Binance gold token, a few dollars under real gold. Type your MT5 price above and tap Match.'}
+function offNote(){const v=ls.get(OK,null),a=ls.get(AK,null),o=offNow();$('mt5note').textContent=$('tdkey').value.trim()?'Using Twelve Data XAU/USD, no matching needed.':manOff()!=null?`Prices shifted ${o>0?'+':''}${o.toFixed(2)} to match your MT5 (set ${ksaT(v.at)} India time). Re-match once a day or if MT5 differs by more than $1.`:autoX()!=null?`Prices auto-matched to XAU/USD spot (${o>0?'+':''}${o.toFixed(2)}, checked ${ksaT(a.at)} India time). Your broker can still differ by a few cents to $1; type your MT5 price and tap Match to use it exactly.`:'Not matched yet: prices are the Binance gold token, a few dollars under real gold. Type your MT5 price above and tap Match.'}
 $('mt5go').addEventListener('click',()=>{const m=+$('mt5px').value;if(!(m>0)||livePx==null){$('mt5note').textContent='Wait for the live price to load, then type your MT5 price.';return}
   const raw=livePx-offNow(),d=m-raw;if(Math.abs(d)>50){$('mt5note').textContent=`That is ${Math.abs(d).toFixed(0)} dollars away from live gold. Check you typed the XAUUSD price.`;return}
   ls.set(OK,{d,at:Date.now()});$('mt5px').value='';dailyAt=0;liveRun(true)});
@@ -1261,7 +1264,7 @@ $('mt5off').addEventListener('click',()=>{ls.set(OK,null);dailyAt=0;liveRun(true
 const emaA=(a,n)=>{const k=2/(n+1),o=[];let e;a.forEach((v,i)=>{e=i?v*k+e*(1-k):v;o.push(e)});return o};
 function atrW(b,n=14){if(b.length<=n)return NaN;let a=0;for(let i=1;i<=n;i++)a+=Math.max(b[i].h-b[i].l,Math.abs(b[i].h-b[i-1].c),Math.abs(b[i].l-b[i-1].c));a/=n;for(let i=n+1;i<b.length;i++)a=(a*(n-1)+Math.max(b[i].h-b[i].l,Math.abs(b[i].h-b[i-1].c),Math.abs(b[i].l-b[i-1].c)))/n;return a}
 const hhll=(b,i,n)=>{let h=-Infinity,l=Infinity;for(let k=i-n+1;k<=i;k++){if(k<0)return NaN;h=Math.max(h,b[k].h);l=Math.min(l,b[k].l)}return(h+l)/2};
-const ksaT=t=>new Date(t+KSA*3600e3).toISOString().slice(11,16);
+const ksaT=t=>new Date(t+DTZ*3600e3).toISOString().slice(11,16);// shown time (India)
 let chartLv={},lastSig=null,dailyAt=0,daily=null,busy=false,liveFails=0;
 async function liveRun(force){if(busy)return;busy=true;$('lgo').disabled=true;$('lsrc').textContent='Loading live data…';
   try{if(!$('tdkey').value.trim()&&await xauSync())dailyAt=0;const now=Date.now();
@@ -1276,7 +1279,7 @@ async function liveRun(force){if(busy)return;busy=true;$('lgo').disabled=true;$(
     const ksaDay=new Date(now+KSA*3600e3);$('nfp').checked=ksaDay.getUTCDay()===5&&ksaDay.getUTCDate()<=7;
     if(key&&!gShut(now)){try{autoOff=last.c-await rawTick()}catch(e){autoOff=null}}else autoOff=null;yC=y.c;
     livePx=last.c;hBars=hb;renderJ();chartLv={pdh:y.h,pdl:y.l};drawChart();offNote();$('lpx').textContent=last.c.toFixed(2);try{tqTick(last.c,null)}catch(e){}const ch=last.c-y.c;$('lchg').textContent=`${ch>=0?'+':''}${ch.toFixed(2)} (${(ch/y.c*100).toFixed(2)}%) vs yesterday`;$('lchg').className=ch>=0?'pos':'neg';
-    $('lsrc').textContent=`${H.src} · updated ${ksaT(now)} Saudi · yesterday = candle of ${new Date(y.t).toISOString().slice(0,10)}`;
+    $('lsrc').textContent=`${H.src} · updated ${ksaT(now)} India time · yesterday = candle of ${new Date(y.t).toISOString().slice(0,10)}`;
     if(pracOn())await pracRun(vals,t07,now,hb);else{pAtr=0;signals(done,vals,t07);realAuto(done,vals,t07,now)}obAuto(done,now);csAuto(done,now);try{dpAuto(daily.b,done,now)}catch(e){}try{patAuto(done,now)}catch(e){}try{sdShow(daily.b,done,now)}catch(e){}lastAuto=null;plan();liveEnt();ticket();save();mtfRun(daily.b,hb);sigHist(daily.b,hb,now);longHist(daily.b,now);
   liveFails=0;$('lsrc').className='note'}catch(e){liveFails++;const why=e&&e.name==='AbortError'?'timeout':(e&&e.message)||'blocked';
     $('lsrc').textContent=liveFails<=3?`Live data failed (${why}). Trying again in 15 seconds (${liveFails}/3)…`:`Live data failed (${why}). The internet here may be blocking the gold price site. Try Wi-Fi/mobile data, tap Refresh, or type the numbers by hand below.`;$('lsrc').className='note warn';
@@ -1307,10 +1310,10 @@ function sigHist(dB,hB,now){const H=3600e3,D=864e5,rows=[];const t0=Math.floor(h
     let res=null,how='';const after=hB.filter(x=>x.t>b[g.i].t&&x.t+H<=Math.min(now,t20));
     for(const x of after){const hs=sell?x.h>=sl:x.l<=sl,ht=sell?x.l<=tp:x.h>=tp;if(hs){res=-1;how='stop';break}if(ht){res=2;how='target';break}}
     if(res==null){if(now<t20){const lp=after.length?after[after.length-1].c:en;rows.push({day,txt:`${g.s} ${g.side} at ${f2(en)} · still open (${f2((lp-en)*dir/risk)}R now)`,r:null,open:1});continue}
-      const lc=after.length?after[after.length-1].c:en;res=(lc-en)*dir/risk;how='23:00 exit'}
+      const lc=after.length?after[after.length-1].c:en;res=(lc-en)*dir/risk;how='01:30 exit'}
     rows.push({day,txt:`${g.s} ${g.side} at ${f2(en)} · ${how}`,r:res})}
   const done=rows.filter(x=>x.r!=null),tot=done.reduce((a,x)=>a+x.r,0),w=done.filter(x=>x.r>0).length;
-  $('shist').innerHTML=rows.length?`<details class="v" style="display:block;margin-top:12px"><summary><b>System check: last ${rows.length} trading days</b> · ${done.length?`${done.length} signal${done.length>1?'s':''}, ${w} won (${Math.round(w/done.length*100)}%), ${tot>=0?'+':''}${f2(tot)}R`:'no closed signals'}</summary><div class="scroll"><table style="margin-top:6px"><tbody>${rows.map(x=>`<tr><td class="n">${esc(x.day)}</td><td>${esc(x.txt)}</td><td class="n ${x.r>0?'pos':x.r<0?'neg':''}">${x.r==null?'':(x.r>0?'+':'')+f2(x.r)+'R'}</td></tr>`).join('')}</tbody></table></div><p class="note">What the plan's own rules (stop 1.5 × ATR, target 2R, close 23:00) would have done on real candles, whether you traded or not. Up to 40 trading days with today's rules (including no-chasing), so it shows how the system is behaving lately. It is a small sample, not a promise.</p></details>`:''}
+  $('shist').innerHTML=rows.length?`<details class="v" style="display:block;margin-top:12px"><summary><b>System check: last ${rows.length} trading days</b> · ${done.length?`${done.length} signal${done.length>1?'s':''}, ${w} won (${Math.round(w/done.length*100)}%), ${tot>=0?'+':''}${f2(tot)}R`:'no closed signals'}</summary><div class="scroll"><table style="margin-top:6px"><tbody>${rows.map(x=>`<tr><td class="n">${esc(x.day)}</td><td>${esc(x.txt)}</td><td class="n ${x.r>0?'pos':x.r<0?'neg':''}">${x.r==null?'':(x.r>0?'+':'')+f2(x.r)+'R'}</td></tr>`).join('')}</tbody></table></div><p class="note">What the plan's own rules (stop 1.5 × ATR, target 2R, close 01:30) would have done on real candles, whether you traded or not. Up to 40 trading days with today's rules (including no-chasing), so it shows how the system is behaving lately. It is a small sample, not a promise.</p></details>`:''}
 function findSig(b,v,t07,dur=3600e3,from=0,X=null){const out=[],c=b.map(x=>x.c),e20=emaA(c,20),e50=emaA(c,50),t17=t07+10*3600e3;
   const tk=b.map((x,i)=>hhll(b,i,9)),kj=b.map((x,i)=>hhll(b,i,26));
   const up=v.pc>v.s20,wide=(v.pdh-v.pdl)>6*v.atr,dUp=v.pc>v.s20&&v.s20>v.s50,dDn=v.pc<v.s20&&v.s20<v.s50;
@@ -1414,8 +1417,8 @@ function obScan(b,now){const n=b.length,H=3600e3,hr=t=>new Date(t).getUTCHours()
   out.setups=ST.sort((x,y)=>x.t-y.t);return out}
 function obAuto(done,now){let r={tr:[],pend:null};try{r=obScan(done,now)}catch(e){}oAuto=r.tr;obPend=r.pend;oSet=r.setups||[];const el=$('obsig');
   if(el){const tt=oAuto.filter(t=>new Date(t.t+KSA*3600e3).toISOString().slice(0,10)===today());
-    el.innerHTML=obPend?`<b>Plan 2 · Order Block (info only, not for real money):</b> <b class="${obPend.side==='BUY'?'pos':'neg'}">${obPend.side} LIMIT ${f2(obPend.entry)}</b>, stop ${f2(obPend.sl)}, target ${f2(obPend.tp)} (2R, risk $${f2(obPend.risk)}). Place it as a limit order; cancel it at ${ksaT(obPend.until)} Saudi if not filled (most of these never fill, that is normal). Info only: real money follows Plan 3.`
-      :tt.length?`<b>Plan 2 · Order Block (info only, not for real money):</b> today ${tt[0].side} at ${f2(tt[0].entry)}, ${tt[0].res==='open'?'still open':tt[0].res==='win'?'target hit (+2R)':tt[0].res==='loss'?'stopped out (−1R)':'closed '+(tt[0].r>0?'+':'')+tt[0].r+'R at 23:00'}. One trade a day.`
+    el.innerHTML=obPend?`<b>Plan 2 · Order Block (info only, not for real money):</b> <b class="${obPend.side==='BUY'?'pos':'neg'}">${obPend.side} LIMIT ${f2(obPend.entry)}</b>, stop ${f2(obPend.sl)}, target ${f2(obPend.tp)} (2R, risk $${f2(obPend.risk)}). Place it as a limit order; cancel it at ${ksaT(obPend.until)} India time if not filled (most of these never fill, that is normal). Info only: real money follows Plan 3.`
+      :tt.length?`<b>Plan 2 · Order Block (info only, not for real money):</b> today ${tt[0].side} at ${f2(tt[0].entry)}, ${tt[0].res==='open'?'still open':tt[0].res==='win'?'target hit (+2R)':tt[0].res==='loss'?'stopped out (−1R)':'closed '+(tt[0].r>0?'+':'')+tt[0].r+'R at 01:30'}. One trade a day.`
       :'<b>Plan 2 · Order Block (info only, not for real money):</b> no setup right now. It is rare (about 1 a month), so most days show nothing.'}
   try{paperShow()}catch(e){}}
 window.obAuto=obAuto;window.obScan=obScan;
@@ -1475,18 +1478,18 @@ function cisdScan(b,now){const n=b.length,H=3600e3,D=864e5,out={tr:[],pend:null}
 // 25 Dec: gold holiday hours (Exness, server time UTC, help-center 'Holiday trading hours'). x = closed all day, cl = early close (UTC),
 // ro = reopen in Saudi time. 24 Dec 2026 gold closed 18:45 UTC (21:45 Saudi) while the page said close by 23:00. Add new holidays here.
 // rt = reopen time (UTC) after a closed day.
-const MKT_HOL={'2026-12-24':{n:'Christmas Eve',cl:'18:45'},'2026-12-25':{n:'Christmas',x:1,ro:'Monday 28 Dec, 02:05 Saudi',rt:'2026-12-27T23:05:00Z'},
-  '2027-01-01':{n:'New Year\'s Day',x:1,ro:'Monday 4 Jan, 02:05 Saudi',rt:'2027-01-03T23:05:00Z'}};window.MKT_HOL=MKT_HOL;
+const MKT_HOL={'2026-12-24':{n:'Christmas Eve',cl:'18:45'},'2026-12-25':{n:'Christmas',x:1,ro:'Monday 28 Dec, 04:35 India time',rt:'2026-12-27T23:05:00Z'},
+  '2027-01-01':{n:'New Year\'s Day',x:1,ro:'Monday 4 Jan, 04:35 India time',rt:'2027-01-03T23:05:00Z'}};window.MKT_HOL=MKT_HOL;
 function mktDay(t){const d=new Date(t).toISOString().slice(0,10),h=MKT_HOL[d];if(!h)return null;
   return {n:h.n,x:!!h.x,ro:h.ro||'',cl:h.cl?Date.parse(d+'T'+h.cl+':00Z'):null}}
 window.mktDay=mktDay;
-const ksaHM=t=>new Date(t+3*3600e3).toISOString().slice(11,16);
-function dpCby(){const r=window.__dpLast;return r&&r.cby?r.cby:'23:00'}
+const ksaHM=t=>{const h=new Date(t+DTZ*3600e3).toISOString().slice(11,16);return h<'05:00'?h+' (night)':h};// shown time (India)
+function dpCby(){const r=window.__dpLast;return r&&r.cby?r.cby:'01:30 (night)'}
 function dpScan(dB,hb,now){const H=3600e3,dc=(dB||[]).filter(x=>(x.e||x.t+864e5)<=now);if(dc.length<60)return null;
   let e20=dc[0].c,e50=dc[0].c;for(const d of dc){e20+=(d.c-e20)*2/21;e50+=(d.c-e50)*2/51}
   const c=dc[dc.length-1].c,al=c>e20&&e20>e50?1:c<e20&&e20<e50?-1:0,side=al||(c>e50?1:-1);
   const n=new Date(now),t07=Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate(),7),t20=t07+13*H,wd=n.getUTCDay();
-  const r={side,strong:!!al,t07,t20,wk:wd===0||wd===6,cby:'23:00'};if(r.wk)return r;
+  const r={side,strong:!!al,t07,t20,wk:wd===0||wd===6,cby:ksaHM(t20)};if(r.wk)return r;
   const hd=mktDay(t07);if(hd&&hd.x){r.wk=true;r.hol=hd;return r}
   if(hd&&hd.cl&&hd.cl-5*6e4<t20){r.t20=hd.cl-5*6e4;r.hol=hd;r.cby=ksaHM(r.t20)}
   const i=hb.findIndex(b=>b.t>=t07&&b.t<t07+H);if(i<0)return r;
@@ -1497,35 +1500,39 @@ function dpScan(dB,hb,now){const H=3600e3,dc=(dB||[]).filter(x=>(x.e||x.t+864e5)
   return r}
 // one line for the box above the chart: where the Daily trade stands right now (Saudi time)
 // 10 Dec fix: the 10:00-10:59 Saudi hour is the entry window even before the 10:00 candle has closed (r.e is null then)
+// 31 Dec 2026: skip the Daily trade when a Plan 3 order is waiting the other way (31 Dec: Daily SELL -$18.92 while Plan 3 waited to BUY).
+// 22-year test, only what was known at entry time: 194 such days, 36% won, -35R, negative in 2003-11, 2012-19 and 2020-26. All other days: +24R.
+const dpOpp=s=>!!(typeof csPend!=='undefined'&&csPend&&(csPend.side==='BUY'?1:-1)===-s);
 function dpWin(){const r=window.__dpLast,now=Date.now();if(!r||r.wk||!(now>=r.t07&&now<r.t07+3600e3))return null;
-  if(r.e!=null)return r.res==='open'?{side:r.side,strong:r.strong,e:r.e,sl:r.sl,tp:r.tp,risk:r.risk,fixed:true,cby:r.cby}:null;
-  const px=livePx;if(!(px>0))return {side:r.side,strong:r.strong,e:null};const risk=px*0.0053;
-  return {side:r.side,strong:r.strong,e:px,sl:px-r.side*risk,tp:px+r.side*2*risk,risk,fixed:false,cby:r.cby}}
+  if(r.e!=null)return r.res==='open'?{side:r.side,strong:r.strong,e:r.e,sl:r.sl,tp:r.tp,risk:r.risk,fixed:true,cby:r.cby,opp:dpOpp(r.side)}:null;
+  const px=livePx;if(!(px>0))return {side:r.side,strong:r.strong,e:null,opp:dpOpp(r.side)};const risk=px*0.0053;
+  return {side:r.side,strong:r.strong,e:px,sl:px-r.side*risk,tp:px+r.side*2*risk,risk,fixed:false,cby:r.cby,opp:dpOpp(r.side)}}
 window.dpWin=dpWin;
-function dpNext(){const r=window.__dpLast,now=Date.now(),k=new Date(now+3*3600e3),wd=k.getUTCDay(),hr=k.getUTCHours();
-  if(dpWin())return 'Daily trade is ON now (10:00 Saudi): see the box above.';
-  if(r&&!r.wk&&r.e!=null&&r.res==='open')return now<r.t07+3600e3?'Daily trade is ON now: close this chart and see the Daily trade box on the page.':'Today\'s Daily trade (10:00 Saudi) is still running for those who took it; don\'t enter it late.';
+function dpNext(){const r=window.__dpLast,now=Date.now(),k=new Date(now+DTZ*3600e3),hr=now<Date.UTC(k.getUTCFullYear(),k.getUTCMonth(),k.getUTCDate(),7)?0:24;
+  if((dpWin()||{}).opp)return 'Daily trade: SKIP today, it is against the waiting Plan 3 order.';
+  if(dpWin())return 'Daily trade is ON now (12:30 India time): see the box above.';
+  if(r&&!r.wk&&r.e!=null&&r.res==='open')return now<r.t07+3600e3?'Daily trade is ON now: close this chart and see the Daily trade box on the page.':'Today\'s Daily trade (12:30 India time) is still running for those who took it; don\'t enter it late.';
   let nx='';for(let i=hr<10?0:1;i<10;i++){const d=new Date(Date.UTC(k.getUTCFullYear(),k.getUTCMonth(),k.getUTCDate()+i,7)),w=d.getUTCDay(),h=mktDay(d.getTime());
     if(w===0||w===6||(h&&h.x))continue;nx=i===0?'today':i===1?'tomorrow':['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][w]+' '+d.getUTCDate();break}
-  return `Daily trade: next one ${nx} at 10:00 Saudi (see the Daily trade box on the page, after you close this chart).`}
+  return `Daily trade: next one ${nx} at 12:30 India time (see the Daily trade box on the page, after you close this chart).`}
 function dpAuto(dB,hb,now){const el=$('dpsig');if(!el)return;let r=null;try{r=dpScan(dB,hb,now)}catch(e){}window.__dpLast=r;
   const L='<b>Daily trade · real money, 0.01 lot:</b> ',dstop=typeof rDayNote==='function'&&rDayNote()!=='',sd=x=>x===1?'BUY':'SELL',cl=x=>x===1?'pos':'neg';
   if(!r){el.innerHTML=L+'not enough daily candles yet.';return}
   if(r.wk){el.innerHTML=L+(r.hol?`<b class="neg">NO TRADE today</b>: gold market closed (${r.hol.n}).${r.hol.ro?' Reopens '+r.hol.ro+'.':''} Don\'t place anything.`:'weekend, market closed.');el.style.border='';return}
   if(dstop&&!(r.e!=null&&r.res==='open')){el.innerHTML=L+'<b class="neg">STOP for today:</b> you logged a loss today. No new trade; come back tomorrow.';return}
   const w=r.strong?'':' (trend mixed today, weaker trade)';
-  el.innerHTML=L+(r.e==null?(now<r.t07?`today at <b>10:00 Saudi</b>: <b class="${cl(r.side)}">${sd(r.side)}</b> at market${w}. Stop about 0.53% of price (about $20 at 0.01 lot), take profit 2× the stop. Close it by ${r.cby} Saudi.`
-      :now>=r.t07+3600e3?'10:00 Saudi candle not loaded yet; refresh the page. Do not enter late.':!(livePx>0)?`<b class="${cl(r.side)}">${sd(r.side)} now at market</b>${w}, 0.01 lot. Stop 0.53% of price from your fill (about $20), take profit 2× that. Close by ${r.cby} Saudi.`:`<b class="${cl(r.side)}">${sd(r.side)} now at market</b>${w}. In MT5: ${r.side===1?'Buy':'Sell'} · 0.01 lot · stop loss about ${f2((livePx||0)-r.side*(livePx||0)*0.0053)} · take profit about ${f2((livePx||0)+r.side*2*(livePx||0)*0.0053)} (from your real fill: stop $${f2((livePx||0)*0.0053)} away, target 2× that). Close by ${r.cby} Saudi.`)
-    :`today <b class="${cl(r.side)}">${sd(r.side)}</b> at ${f2(r.e)} (10:00 Saudi)${w} · stop ${f2(r.sl)} · target ${f2(r.tp)} · `+(r.res==='open'?(now<r.t07+3600e3?`<b>place it now if you haven't</b>: In MT5 ${r.side===1?'Buy':'Sell'} · 0.01 lot · stop loss ${f2(r.sl)} · take profit ${f2(r.tp)}. Close by ${r.cby} Saudi.`:`<b>still open</b>. If you took it at 10:00, keep stop and target, close by ${r.cby} Saudi. <b class="neg">If you did not take it, don't enter now: this was the 10:00 Saudi trade.</b>`):r.res==='win'?'<b class="pos">target hit (+2R)</b>.':r.res==='loss'?'<b class="neg">stopped out (−1R)</b>.':`closed at ${r.cby} Saudi (${r.r>=0?'+':''}${r.r.toFixed(2)}R).`))
-    +(r.hol&&r.hol.cl?` <br><b class="neg">Early close today (${r.hol.n}): gold market closes ${ksaHM(r.hol.cl)} Saudi, so close the Daily trade by ${r.cby} Saudi.</b>`:'')+' <br><small>Tested on 22 years of gold: about break-even (long losing runs; worst drop about 54 stops, about $1,000 at 0.01 lot). Your choice (9 Dec). Stop for the day after a loss.</small>';
-  const dw=typeof dpWin==='function'?dpWin():null,on=!!dw&&!dstop;el.style.border=on?'2px solid #d4af37':'';el.style.padding=on?'12px 14px':'';el.style.borderRadius=on?'12px':'';
+  el.innerHTML=L+(r.e==null?(now<r.t07?`today at <b>12:30 India time</b>: <b class="${cl(r.side)}">${sd(r.side)}</b> at market${w}. Stop about 0.53% of price (about $20 at 0.01 lot), take profit 2× the stop. Close it by ${r.cby} India time.`
+      :now>=r.t07+3600e3?'12:30 India time candle not loaded yet; refresh the page. Do not enter late.':!(livePx>0)?`<b class="${cl(r.side)}">${sd(r.side)} now at market</b>${w}, 0.01 lot. Stop 0.53% of price from your fill (about $20), take profit 2× that. Close by ${r.cby} India time.`:`<b class="${cl(r.side)}">${sd(r.side)} now at market</b>${w}. In MT5: ${r.side===1?'Buy':'Sell'} · 0.01 lot · stop loss about ${f2((livePx||0)-r.side*(livePx||0)*0.0053)} · take profit about ${f2((livePx||0)+r.side*2*(livePx||0)*0.0053)} (from your real fill: stop $${f2((livePx||0)*0.0053)} away, target 2× that). Close by ${r.cby} India time.`)
+    :`today <b class="${cl(r.side)}">${sd(r.side)}</b> at ${f2(r.e)} (12:30 India time)${w} · stop ${f2(r.sl)} · target ${f2(r.tp)} · `+(r.res==='open'?(now<r.t07+3600e3?`<b>place it now if you haven't</b>: In MT5 ${r.side===1?'Buy':'Sell'} · 0.01 lot · stop loss ${f2(r.sl)} · take profit ${f2(r.tp)}. Close by ${r.cby} India time.`:`<b>still open</b>. If you took it at 12:30, keep stop and target, close by ${r.cby} India time. <b class="neg">If you did not take it, don't enter now: this was the 12:30 India time trade.</b>`):r.res==='win'?'<b class="pos">target hit (+2R)</b>.':r.res==='loss'?'<b class="neg">stopped out (−1R)</b>.':`closed at ${r.cby} India time (${r.r>=0?'+':''}${r.r.toFixed(2)}R).`))
+    +(r.hol&&r.hol.cl?` <br><b class="neg">Early close today (${r.hol.n}): gold market closes ${ksaHM(r.hol.cl)} India time, so close the Daily trade by ${r.cby} India time.</b>`:'')+' <br><small>Tested on 22 years of gold: about break-even (long losing runs; worst drop about 54 stops, about $1,000 at 0.01 lot). Your choice (9 Dec). Stop for the day after a loss.</small>';
+  const dw=typeof dpWin==='function'?dpWin():null,on=!!dw&&!dstop&&!dw.opp;if(dw&&dw.opp&&!dstop)el.innerHTML=L+`<b class="neg">SKIP today.</b> The Daily trade is ${sd(r.side)}, but a Plan 3 ${sd(-r.side)} order is waiting. In the 22-year test these days won only 36% and lost money. Follow Plan 3 only.`;el.style.border=on?'2px solid #d4af37':'';el.style.padding=on?'12px 14px':'';el.style.borderRadius=on?'12px':'';
   if(on)try{dpPop(dw)}catch(e){}}
 // 10 Dec: popup + beep once a day when the 10:00 Saudi Daily trade window opens (page open), same card as the trade popup
 function dpPop(w){const k='DP|'+today();if(!w||w.e==null||ls.get('gdp-dppop')===k||!$('gopop'))return;const S=w.side===1?'BUY':'SELL';
-  $('goside').textContent=S;$('goside').className='gside '+(S==='BUY'?'buy':'sell');$('goh').textContent='REAL: Daily trade 10:00 Saudi';
-  $('gotxt').innerHTML=`Place it in MT5 now at market (until 10:59 Saudi). ${w.fixed?'':'Stop and target are from the price now: set them from your real fill (stop $'+f2(w.risk)+' away, target 2× that).'} Close by ${w.cby||'23:00'} Saudi if still open.`;
+  $('goside').textContent=S;$('goside').className='gside '+(S==='BUY'?'buy':'sell');$('goh').textContent='REAL: Daily trade 12:30 India time';
+  $('gotxt').innerHTML=`Place it in MT5 now at market (until 13:29 India time). ${w.fixed?'':'Stop and target are from the price now: set them from your real fill (stop $'+f2(w.risk)+' away, target 2× that).'} Close by ${w.cby||'01:30 (night)'} India time if still open.`;
   $('gotpl').textContent='Take profit (2R)';$('goent').textContent=(w.fixed?'':'about ')+f2(w.e)+' (market)';$('gosl').textContent=f2(w.sl);$('gotp').textContent=f2(w.tp);$('golot').textContent='0.01 lot';
-  {const g=document.querySelector('#gopop .gnote');if(g)g.textContent='You place the order yourself in MT5 (market order, 0.01 lot). One Daily trade a day; after 10:59 Saudi don\'t enter late. Stop for the day after a loss.'}$('gogo').hidden=true;
+  {const g=document.querySelector('#gopop .gnote');if(g)g.textContent='You place the order yourself in MT5 (market order, 0.01 lot). One Daily trade a day; after 13:29 India time don\'t enter late. Stop for the day after a loss.'}$('gogo').hidden=true;
   $('gopop').hidden=false;ls.set('gdp-dppop',k);
   try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.value=.08;o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+.35)}catch(e){}
   try{navigator.vibrate&&navigator.vibrate(300)}catch(e){}}
@@ -1542,18 +1549,18 @@ function patAuto(done,now){window.hBars=done;/* 13 Dec: phone alerts read the cl
   const L='<b>Pattern trade · real money, 0.01 lot (BUY only):</b> ',dstop=typeof rDayNote==='function'&&rDayNote()!=='',
     last=(ptR.tr||[]).slice(-1)[0],w=ptWin(),cd=typeof csDay==='function'?csDay:ksaT;let h='';
   if(w&&dstop)h=`${L}<b class="neg">STOP for today:</b> you logged a loss today, so skip the ${esc(w.name)} BUY.`;
-  else if(w)h=`${L}<b class="pos">${esc(w.name)}: BUY now at market</b> (broke at ${ksaT(w.t)} Saudi). In MT5: Buy · 0.01 lot · stop loss ${f2(w.sl)} · take profit ${f2(w.tp)}. Risk about $${f2(w.risk)}. <b>Only until ${ksaT(w.t+3600e3)} Saudi</b>, then don't enter late. Close after 48 hours if neither is hit.`;
+  else if(w)h=`${L}<b class="pos">${esc(w.name)}: BUY now at market</b> (broke at ${ksaT(w.t)} India time). In MT5: Buy · 0.01 lot · stop loss ${f2(w.sl)} · take profit ${f2(w.tp)}. Risk about $${f2(w.risk)}. <b>Only until ${ksaT(w.t+3600e3)} India time</b>, then don't enter late. Close after 48 hours if neither is hit.`;
   else if(last&&last.big&&now-last.t<6*3600e3)h=`${L}<b class="neg">SKIP · ${esc(last.name)} BUY ${f2(last.entry)}</b> stop ${f2(last.sl)}: at 0.01 lot it costs about $${f2(last.risk)}, more than your $${f2(cap)} limit.`;
-  else if(last&&!last.big&&last.res==='open')h=`${L}${esc(last.name)} BUY from ${cd(last.t)} Saudi at ${f2(last.entry)} is still running (stop ${f2(last.sl)}, target ${f2(last.tp)}). <b class="neg">If you did not take it, don't enter now.</b>`;
+  else if(last&&!last.big&&last.res==='open')h=`${L}${esc(last.name)} BUY from ${cd(last.t)} India time at ${f2(last.entry)} is still running (stop ${f2(last.sl)}, target ${f2(last.tp)}). <b class="neg">If you did not take it, don't enter now.</b>`;
   else{const wt=(ptR.wait||[]).filter(x=>!x.big).slice(-1)[0];
     h=L+(wt?`watching a <b>${esc(wt.name)}</b>: BUY only if a 1h candle closes above about ${f2(wt.e)} (stop about ${f2(wt.sl)}). The page and your phone will say PLACE when it happens.`:'no pattern right now (about 1 a month). Your phone gets an alert when one breaks.')
-      +(last&&!last.big&&last.res!=='open'&&now-last.end<3*864e5?` Last one: ${esc(last.name)} ${cd(last.t)} Saudi, ${last.res==='win'?'<b class="pos">target hit</b>':last.res==='loss'?'<b class="neg">stopped out</b>':'closed after 48h ('+(last.r>=0?'+':'')+last.r.toFixed(2)+'R)'}.`:'')}
+      +(last&&!last.big&&last.res!=='open'&&now-last.end<3*864e5?` Last one: ${esc(last.name)} ${cd(last.t)} India time, ${last.res==='win'?'<b class="pos">target hit</b>':last.res==='loss'?'<b class="neg">stopped out</b>':'closed after 48h ('+(last.r>=0?'+':'')+last.r.toFixed(2)+'R)'}.`:'')}
   el.innerHTML=h+' <br><small>Tested on 22 years of 1h gold: 44% won, +78 stops profit, worst drop 13.6 stops. Stop for the day after a loss.</small>';
   const on=!!w&&!dstop;el.style.border=on?'2px solid #d4af37':'';el.style.padding=on?'12px 14px':'';el.style.borderRadius=on?'12px':'';
   if(on)try{ptPop(w)}catch(e){}}
 function ptPop(w){const k='PT|'+w.t;if(ls.get('gdp-ptpop')===k||!$('gopop'))return;
   $('goside').textContent='BUY';$('goside').className='gside buy';$('goh').textContent='REAL: Pattern trade ('+w.name+')';
-  $('gotxt').innerHTML=`Place it in MT5 now at market (until ${ksaT(w.t+3600e3)} Saudi). Close after 48 hours if stop or target is not hit.`;
+  $('gotxt').innerHTML=`Place it in MT5 now at market (until ${ksaT(w.t+3600e3)} India time). Close after 48 hours if stop or target is not hit.`;
   $('gotpl').textContent='Take profit';$('goent').textContent=f2(w.entry)+' (market)';$('gosl').textContent=f2(w.sl);$('gotp').textContent=f2(w.tp);$('golot').textContent='0.01 lot';
   {const g=document.querySelector('#gopop .gnote');if(g)g.textContent='You place the order yourself in MT5 (Buy, market, 0.01 lot). Don\'t enter late. Stop for the day after a loss.'}$('gogo').hidden=true;
   $('gopop').hidden=false;ls.set('gdp-ptpop',k);
@@ -1593,8 +1600,8 @@ function sdShow(dB,done,now){let a=[];try{a=sdScan(dB,done,now)}catch(e){}
   const R=x=>Math.round(x*100)/100;sdAuto=a.filter(x=>x.t>=SD0).map(x=>({...x,entry:R(x.entry),sl:R(x.sl),tp:R(x.tp),risk:R(x.risk),r:R(x.r)}));
   const el=$('sdsig');if(!el)return;const o=sdAuto[sdAuto.length-1],sv=[];Object.values(paperData||{}).forEach(d=>(d||[]).forEach(x=>{if(x.pl==='sd')sv.push(x)}));
   const cl=sv.filter(x=>x.res!=='open'),tot=cl.reduce((s,x)=>s+(+x.r||0),0),usd=cl.reduce((s,x)=>s+(+x.r||0)*(+x.risk||0),0),w=cl.filter(x=>x.r>0).length,
-    L='<span class="demo">DEMO</span> <b>Strong day · paper trade only, do not use real money:</b> ',lv=x=>`${x.side} ${f2(x.entry)} (${ksaT(x.t)} Saudi) · stop ${f2(x.sl)} · target ${f2(x.tp)}`;let h;
-  if(o&&o.res==='open')h=`demo trade running: ${lv(o)}. Closes by ${ksaHM(o.t20)} Saudi.`;
+    L='<span class="demo">DEMO</span> <b>Strong day · paper trade only, do not use real money:</b> ',lv=x=>`${x.side} ${f2(x.entry)} (${ksaT(x.t)} India time) · stop ${f2(x.sl)} · target ${f2(x.tp)}`;let h;
+  if(o&&o.res==='open')h=`demo trade running: ${lv(o)}. Closes by ${ksaHM(o.t20)} India time.`;
   else if(o&&now-o.t<864e5)h=`last demo trade ${lv(o)}: ${o.res==='win'?'<b class="pos">target hit (+2R)</b>':o.res==='loss'?'<b class="neg">stopped out (−1R)</b>':`closed at the end of the day (${o.r>=0?'+':''}${f2(o.r)}R)`}.`;
   else h='no demo signal now. It comes only when gold moves hard one way (about 5 a month).';
   el.innerHTML=L+h+`<br><b>Demo score so far:</b> ${cl.length?`${cl.length} trades, ${w} won, ${tot>=0?'+':'−'}${Math.abs(tot).toFixed(1)}R (about ${usd>=0?'+':'−'}$${Math.abs(usd).toFixed(0)} at 0.01 lot, before spread)`:'starts Monday 28 Dec 2026'}.`
@@ -1628,16 +1635,16 @@ $('rb').addEventListener('click',e=>{const b=e.target.closest('.rdel');if(!b)ret
   if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Delete?';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='✕'}},4000);return}
   ls.set(RK,rAll().filter(t=>t.id!==b.dataset.id));rRender()});
 window.rRender=rRender;try{rRender()}catch(e){}
-const csDay=t=>{const d=new Date(t+KSA*3600e3);return (d.toISOString().slice(0,10)===today()?'today':['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getUTCDay()])+' '+ksaT(t)};
+const csDay=t=>{const d=new Date(t+DTZ*3600e3);return (d.toISOString().slice(0,10)===new Date(Date.now()+DTZ*3600e3).toISOString().slice(0,10)?'today':['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getUTCDay()])+' '+ksaT(t)};
 function csAuto(done,now,rr){let r=rr||{tr:[],pend:null};if(!rr)try{r=cisdScan(done,now)}catch(e){}cAuto=r.tr;csPend=r.pend;window.__csLast=[done,now,rr];const el=$('cssig');
   if(el){const o=cAuto.find(t=>t.res==='open'),tt=cAuto.filter(t=>new Date(t.t+KSA*3600e3).toISOString().slice(0,10)===today()&&t.res!=='open'),L='<b>Plan 3 · Sweep CISD (real money plan):</b> ',cap=rCap();
     el.innerHTML=(o?`${L}<b class="${o.side==='BUY'?'pos':'neg'}">${o.side} already filled ${csDay(o.t)} · don't place it now</b>Filled at ${f2(o.entry)} · stop ${f2(o.sl)} · target ${f2(o.tp)} (2R). Only for people who placed the limit before it filled: keep that stop and take profit in MT5. Too late to enter now; wait for the next new setup (you get a phone alert).`
       :csPend?(csPend.risk>cap?`${L}<b class="neg">SKIP · ${csPend.side} LIMIT ${f2(csPend.entry)}</b>Stop ${f2(csPend.sl)} · target ${f2(csPend.tp)}. At 0.01 lot this stop costs about $${f2(csPend.risk)}, more than your $${f2(cap)} limit, so don't place it with real money.`
-        :`${L}<b class="${csPend.side==='BUY'?'pos':'neg'}">${csPend.side} LIMIT ${f2(csPend.entry)}</b>In MT5: ${csPend.side==='BUY'?'Buy Limit':'Sell Limit'} · 0.01 lot · price ${f2(csPend.entry)} · stop loss ${f2(csPend.sl)} · take profit ${f2(csPend.tp)} (2R). Risk about $${f2(csPend.risk)}, win about $${f2(2*csPend.risk)}. Cancel it at ${csDay(csPend.until)} Saudi if not filled, or if price reaches ${f2(csPend.tp)} first.`)
+        :`${L}<b class="${csPend.side==='BUY'?'pos':'neg'}">${csPend.side} LIMIT ${f2(csPend.entry)}</b>In MT5: ${csPend.side==='BUY'?'Buy Limit':'Sell Limit'} · 0.01 lot · price ${f2(csPend.entry)} · stop loss ${f2(csPend.sl)} · take profit ${f2(csPend.tp)} (2R). Risk about $${f2(csPend.risk)}, win about $${f2(2*csPend.risk)}. Cancel it at ${csDay(csPend.until)} India time if not filled, or if price reaches ${f2(csPend.tp)} first.`)
       :tt.length?`${L}today ${tt[0].side} at ${f2(tt[0].entry)}, ${tt[0].res==='win'?'target hit (+2R)':'stopped out (−1R)'}. Waiting for the next setup.`
-      :`${L}no setup right now. About 2-3 a month, so most days show nothing. Your phone gets an alert when a new one appears.`)+`<span id="csday">${rDayNote()}</span>`}
+      :`${L}no setup right now. About 2-3 a month, so most days show nothing. Your phone gets an alert when a new one appears.`)+((o||csPend)&&!$('tdkey').value.trim()?'<br><small>These levels come from the free gold token feed and can be $5–10 off real gold. Use the levels from the phone alert, or add the Twelve Data key.</small>':'')+`<span id="csday">${rDayNote()}</span>`}
   try{paperShow()}catch(e){}}
-window.csAuto=csAuto;window.cisdScan=cisdScan;
+window.csAuto=csAuto;window.cisdScan=cisdScan;Object.assign(window,{ksaT,ksaHM,csDay,today});// for the tests
 // Auto practice trades: the phone-alert watcher saves every practice trade it sees (entry, stop, target, result)
 var paperAt=0,paperData={};
 // all auto practice trades: saved ones + the ones this page just worked out today
@@ -1655,7 +1662,7 @@ function paperShow(pp){if(pp)paperData=pp;pp=paperAll();const el=$('papb');if(!e
   const rN=rows.filter(t=>t.pl!=='ob'&&t.pl!=='cisd'),rO=rows.filter(t=>t.pl==='ob'),rC=rows.filter(t=>t.pl==='cisd');
   $('papsum').textContent=rows.length?(!pracOn()?`Normal plan: ${rN.length?sm(rN):'none yet'} · Order Block: ${rO.length?sm(rO):'none yet'} · Sweep CISD: ${rC.length?sm(rC):'none yet'}`:sm(rows)):'none yet (starts with the next signal)';
   const tb0=typeof ptab==='function'?ptab():'n',vis=rows.filter(t=>tb0==='ob'?t.pl==='ob':tb0==='cs'?t.pl==='cisd':t.pl!=='ob'&&t.pl!=='cisd');
-  el.innerHTML=(vis.length?'':`<tr><td colspan="8" class="note">No ${tb0==='ob'?'Order Block':tb0==='cs'?'Sweep CISD':'normal plan'} paper trades yet.</td></tr>`)+vis.slice(0,60).map(t=>`<tr><td data-l="Date" class="n">${esc(t.dy)}</td><td data-l="Time" class="n">${ksaT(t.t)}</td><td data-l="Side" class="${t.side==='BUY'?'pos':'neg'}">${esc(t.side)}</td><td data-l="Setup">${t.pl==='ob'?'Order Block':t.pl==='cisd'?'Sweep CISD':esc(t.s)}</td><td data-l="Entry" class="n">${f2(t.entry)}</td><td data-l="Stop" class="n">${f2(t.sl)}</td><td data-l="Target" class="n">${f2(t.tp)}</td><td data-l="Result" class="${t.res==='win'||(t.res==='exit'&&t.r>0)?'pos':t.res==='loss'||(t.res==='exit'&&t.r<0)?'neg':''}">${t.res==='win'?'+'+t.r+'R target':t.res==='exit'?(t.r>0?'+':'')+t.r+'R at 23:00 exit':t.res==='loss'?'−1R stop'+(()=>{const w=t.pl==='cisd'?'':paperWhy(t);return w?`<br><span class="note">Why: ${esc(w)}</span>`:''})():t.dy<today()&&t.pl!=='cisd'?'still open at day end':'open'}</td></tr>`).join('')}
+  el.innerHTML=(vis.length?'':`<tr><td colspan="8" class="note">No ${tb0==='ob'?'Order Block':tb0==='cs'?'Sweep CISD':'normal plan'} paper trades yet.</td></tr>`)+vis.slice(0,60).map(t=>`<tr><td data-l="Date" class="n">${esc(t.dy)}</td><td data-l="Time" class="n">${ksaT(t.t)}</td><td data-l="Side" class="${t.side==='BUY'?'pos':'neg'}">${esc(t.side)}</td><td data-l="Setup">${t.pl==='ob'?'Order Block':t.pl==='cisd'?'Sweep CISD':esc(t.s)}</td><td data-l="Entry" class="n">${f2(t.entry)}</td><td data-l="Stop" class="n">${f2(t.sl)}</td><td data-l="Target" class="n">${f2(t.tp)}</td><td data-l="Result" class="${t.res==='win'||(t.res==='exit'&&t.r>0)?'pos':t.res==='loss'||(t.res==='exit'&&t.r<0)?'neg':''}">${t.res==='win'?'+'+t.r+'R target':t.res==='exit'?(t.r>0?'+':'')+t.r+'R at 01:30 exit':t.res==='loss'?'−1R stop'+(()=>{const w=t.pl==='cisd'?'':paperWhy(t);return w?`<br><span class="note">Why: ${esc(w)}</span>`:''})():t.dy<today()&&t.pl!=='cisd'?'still open at day end':'open'}</td></tr>`).join('')}
 async function paperLoad(){if(Date.now()-paperAt<5*60e3)return;paperAt=Date.now();
   try{const j=await getJSON('https://raw.githubusercontent.com/dc7gyvsb4c-dot/gold-day-plan/alert-state/last.txt?'+Math.floor(Date.now()/3e5));paperShow(j&&j.paper)}catch(e){$('papsum').textContent='could not load right now'}}
 window.paperShow=paperShow;window.paperLoad=paperLoad;
@@ -1692,17 +1699,17 @@ function mtfShow(){const d=mtfLast;if(!d){$('mtf').innerHTML='';return}const W={
   $('mtf').innerHTML=`<span class="note"><b>Trend check (D1 · H4 · H1 · M15)</b> · ${esc(msg)}</span><div class="tfs">${Object.entries(d).map(([k,v])=>`<span class="tf ${v==='BUY'?'b':v==='SELL'?'s':''}">${k} ${v==null?'–':v==='WAIT'?'mixed':v==='BUY'?'▲ up':'▼ down'}</span>`).join('')}</div><span class="note">Extra filter. It is not part of the tested backtest, so treat it as a warning light, not a signal.</span>`}
 var sigBox='',sigSide='',sigKey='',sigT=0,sigGr='';
 var feedStale=false;
-function newsWin(){const v=($('newst')||{}).value;if(!v)return null;const [h,m]=v.split(':').map(Number);if(!isFinite(h))return null;const now=ksaNow().h*60,t=h*60+m,d=now-t;return d>=-30&&d<=30?{v,left:Math.ceil(30-d)}:null}
+function newsWin(){const v=($('newst')||{}).value;if(!v)return null;const [h,m]=v.split(':').map(Number);if(!isFinite(h))return null;const now=(ksaNow().h+DTZ-KSA)%24*60,t=h*60+m,d=now-t;return d>=-30&&d<=30?{v,left:Math.ceil(30-d)}:null}
 function coolDown(){const L=trades.filter(t=>t.date===today()&&t.closedAt&&R(t)&&R(t).pl<0).sort((a,b)=>b.closedAt-a.closedAt)[0];if(!L)return 0;const m=15-(Date.now()-L.closedAt)/6e4;return m>0?Math.ceil(m):0}
 function sigVeto(){const el=$('lsig');if(!el||!sigBox)return;const nw=newsWin(),cd=coolDown();
   const box=(t,x)=>`<div class="v no"><b>${t}</b><span>${x}</span></div>`;
-  el.innerHTML=dayDone()?`<div class="v no"><b>No more trades today</b><span>Your daily stop is reached (2 trades, 2 losses or −2 % today). A ${esc(sigSide)} setup is showing, but the plan says stop for today. Come back tomorrow.</span></div>`:feedStale?box('Signal on hold',`The live price has stopped updating, so this ${esc(sigSide)} setup can't be trusted right now. Wait for the price to move again (tap Auto-fill live).`):nw?box('News window',`Big news at ${esc(nw.v)} Saudi. No entry 30 min before to 30 min after. The ${esc(sigSide)} setup can wait, about ${nw.left} min left.`):cd?box('Take a 15 min break',`Your last trade hit the stop. Wait ${cd} more min before the next ${esc(sigSide)} entry, so you don't revenge trade.`):sigBox;
+  el.innerHTML=dayDone()?`<div class="v no"><b>No more trades today</b><span>Your daily stop is reached (2 trades, 2 losses or −2 % today). A ${esc(sigSide)} setup is showing, but the plan says stop for today. Come back tomorrow.</span></div>`:feedStale?box('Signal on hold',`The live price has stopped updating, so this ${esc(sigSide)} setup can't be trusted right now. Wait for the price to move again (tap Auto-fill live).`):nw?box('News window',`Big news at ${esc(nw.v)} India time. No entry 30 min before to 30 min after. The ${esc(sigSide)} setup can wait, about ${nw.left} min left.`):cd?box('Take a 15 min break',`Your last trade hit the stop. Wait ${cd} more min before the next ${esc(sigSide)} entry, so you don't revenge trade.`):sigBox;
   if(!dayDone()&&!feedStale&&!nw&&!cd)goPop();else goHide()}
 // "Trade is OK now" popup: once per signal, only within 60 min of the signal candle closing
 function goHide(){const p=$('gopop');if(p&&!p.hidden)p.hidden=true}
 function goPop(){if(!sigKey||Date.now()-sigT>60*60e3||ls.get('gdp-gopop')===sigKey)return;if(ptab()!=='n')return;
   $('goside').textContent=sigSide;$('goside').className='gside '+(sigSide==='BUY'?'buy':'sell');
-  $('goh').textContent=/^P\|/.test(sigKey)?'Practice trade (demo)':'Plan 1 signal (info only)';$('gotxt').innerHTML=/^P\|/.test(sigKey)?`A practice setup fired on the 15m chart at ${ksaT(sigT)} Saudi. Take it on your demo account, then log it in the journal.`:`Plan 1 setup at ${ksaT(sigT)} Saudi. Information only: real money follows Plan 3.${sigGr}`;
+  $('goh').textContent=/^P\|/.test(sigKey)?'Practice trade (demo)':'Plan 1 signal (info only)';$('gotxt').innerHTML=/^P\|/.test(sigKey)?`A practice setup fired on the 15m chart at ${ksaT(sigT)} India time. Take it on your demo account, then log it in the journal.`:`Plan 1 setup at ${ksaT(sigT)} India time. Information only: real money follows Plan 3.${sigGr}`;
   try{ticket()}catch(e){}$('gotpl').textContent=$('tTpl').textContent;$('goent').textContent=$('ent').value;$('gosl').textContent=$('tSl').textContent;$('gotp').textContent=$('tTp').textContent;$('golot').textContent=$('tLots').textContent+' lot';
   {const g=document.querySelector('#gopop .gnote');if(g)g.textContent='All safety checks pass: not chasing, no news window, no break needed, daily stop not hit, live price fresh. You place the order yourself in MT5. If price has already run far, skip it.'}$('gogo').hidden=false;
   $('gopop').hidden=false;ls.set('gdp-gopop',sigKey);
@@ -1720,9 +1727,9 @@ function sigGrade(b,i,side){if(i<40)return '';const c=b.slice(0,i+1).map(x=>x.c)
 function signals(b,v,t07,P){const out=P?P.out:findSig(b,v,t07),dur=P?900e3:3600e3,tf=P?'15m':'1h',pt=P?'<b class="warn">PRACTICE (demo) · 15m</b><br>':'',t17=t07+10*3600e3,nfp=$('nfp').checked;
   const el=$('lsig');sigBox='';sigKey='';
   if(nfp){el.innerHTML='<div class="v no"><b>No trade</b><span>NFP Friday (first Friday of the month). Check the calendar to be sure.</span></div>';return}
-  if(!out.length){lastSig=null;const open=Date.now()<t17;const sk=out.skip?` A ${out.skip.side} ${esc(out.skip.s)} at ${new Date(out.skip.t+KSA*3600e3).toISOString().slice(11,16)} was skipped: ${out.skip.h1?`it was against the 1h trend (1h says ${esc(out.skip.h1)}). Practice trades only go with the 1h trend.`:`price was $${out.skip.far.toFixed(2)} from the ${tf} EMA 20, more than 1.5 × ATR. That is chasing.`}`:'';el.innerHTML=`<div class="v no"><b>${open?'Waiting':'No signal'}</b><span>${pt}${P&&P.note?P.note+' ':''}${open?'No setup has fired yet today. Page re-checks automatically.':'No setup fired in today\'s window. No trade today is fine.'}${sk}</span></div>`;return}
+  if(!out.length){lastSig=null;const open=Date.now()<t17;const sk=out.skip?` A ${out.skip.side} ${esc(out.skip.s)} at ${ksaT(out.skip.t)} was skipped: ${out.skip.h1?`it was against the 1h trend (1h says ${esc(out.skip.h1)}). Practice trades only go with the 1h trend.`:`price was $${out.skip.far.toFixed(2)} from the ${tf} EMA 20, more than 1.5 × ATR. That is chasing.`}`:'';el.innerHTML=`<div class="v no"><b>${open?'Waiting':'No signal'}</b><span>${pt}${P&&P.note?P.note+' ':''}${open?'No setup has fired yet today. Page re-checks automatically.':'No setup fired in today\'s window. No trade today is fine.'}${sk}</span></div>`;return}
   const s=out[0],bar=b[s.i];lastSig=s.s;$('side').value=s.side;$('ent').dataset.live='1';$('ent').value=(livePx!=null?livePx:bar.c).toFixed(2);$('ent').dataset.auto='0';
-  el.innerHTML=`<div class="v ${s.side==='BUY'?'buy':'sell'}"><b>${s.side}</b><span>${pt}${P&&P.note?P.note+' ':''}<strong>Setup ${esc(s.s)}</strong> · ${tf} candle closed ${ksaT(bar.t+dur)} Saudi at ${bar.c.toFixed(2)}. Ticket below is filled at the live price. If price has run far from ${bar.c.toFixed(2)}, skip: the move is gone. Check no news is due.${P?'':sigGrade(b,s.i,s.side)}</span></div>`;sigBox=el.innerHTML;sigSide=s.side;sigKey=(P?'P|':'')+today()+'|'+s.s+'|'+s.side+'|'+bar.t;sigT=bar.t+dur;sigGr=P?'':sigGrade(b,s.i,s.side);sigVeto();}
+  el.innerHTML=`<div class="v ${s.side==='BUY'?'buy':'sell'}"><b>${s.side}</b><span>${pt}${P&&P.note?P.note+' ':''}<strong>Setup ${esc(s.s)}</strong> · ${tf} candle closed ${ksaT(bar.t+dur)} India time at ${bar.c.toFixed(2)}. Ticket below is filled at the live price. If price has run far from ${bar.c.toFixed(2)}, skip: the move is gone. Check no news is due.${P?'':sigGrade(b,s.i,s.side)}</span></div>`;sigBox=el.innerHTML;sigSide=s.side;sigKey=(P?'P|':'')+today()+'|'+s.s+'|'+s.side+'|'+bar.t;sigT=bar.t+dur;sigGr=P?'':sigGrade(b,s.i,s.side);sigVeto();}
 $('lgo').addEventListener('click',()=>{$('lsrc').className='note';liveRun(true)});
 setInterval(()=>{if($('lauto').checked&&document.visibilityState!=='hidden')liveRun(false)},$('tdkey').value.trim()?120000:60000);
 // fast price: Binance gold token every 5 s, shifted to your MT5 (or to Twelve Data XAU/USD when a key is set)
@@ -1762,7 +1769,7 @@ function tfMark(){document.querySelectorAll('#tfb2 button').forEach(b=>b.setAttr
 $('tfb2').addEventListener('click',e=>{const b=e.target.closest('[data-tf]');if(!b||b.dataset.tf===tvTf)return;tvTf=b.dataset.tf;ls.set(TFK,tvTf);tfMark();tvLoad()});tfMark();
 function tvLoad(){const box=$('tvbox2');if(!box)return;box.style.height='';box.innerHTML='<div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div>';const dark=document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);
   const sc=document.createElement('script');sc.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';sc.async=true;
-  sc.text=JSON.stringify({autosize:true,symbol:'OANDA:XAUUSD',interval:tvTf,timezone:'Asia/Riyadh',theme:'dark',style:'1',locale:'en',allow_symbol_change:false,hide_top_toolbar:true,hide_side_toolbar:true,save_image:false,withdateranges:false,calendar:false,hide_volume:true,support_host:'https://www.tradingview.com',backgroundColor:'#131722',gridColor:'rgba(42,46,57,0.6)'});
+  sc.text=JSON.stringify({autosize:true,symbol:'OANDA:XAUUSD',interval:tvTf,timezone:'Asia/Kolkata',theme:'dark',style:'1',locale:'en',allow_symbol_change:false,hide_top_toolbar:true,hide_side_toolbar:true,save_image:false,withdateranges:false,calendar:false,hide_volume:true,support_host:'https://www.tradingview.com',backgroundColor:'#131722',gridColor:'rgba(42,46,57,0.6)'});
   sc.onerror=()=>{box.style.height='auto';box.innerHTML='<p class="note" style="padding:12px">TradingView chart could not load on this network. The live price and your trade line below still work.</p>'};box.appendChild(sc)}
 function tvDark(){return document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)}
 // Spot check line (replaces the TradingView quote box, which showed a blank white box / wrong price on phones).
@@ -1774,7 +1781,7 @@ function tvwLoad(){const box=$('tvw');if(!box||box.dataset.on)return;box.dataset
 try{tvwLoad()}catch(e){}
 function tqLoad(){const box=$('tvq');if(!box)return;const a=ls.get(AK,null);
   box.innerHTML=`<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:2px 0"><span class="note">Gold XAU/USD · live</span><b id="tqlive" style="font:800 26px/1.1 'Sofia Sans Condensed',sans-serif;transition:color .3s">${livePx!=null?livePx.toFixed(2):'–'}</b><span id="tqchg"></span></div>`+
-    (a&&isFinite(a.x)?`<p class="note" style="padding:2px 0 4px;margin:0">Spot check ${a.x.toFixed(2)} at ${ksaT(a.at)} Saudi · gold token gap ${a.d>0?'+':''}${a.d.toFixed(2)}${manOff()!=null?' (your MT5 match is used instead)':' (already added)'}</p>`:'<p class="note" style="padding:2px 0 4px;margin:0">Checking XAU/USD spot price…</p>');
+    (a&&isFinite(a.x)?`<p class="note" style="padding:2px 0 4px;margin:0">Spot check ${a.x.toFixed(2)} at ${ksaT(a.at)} India time · gold token gap ${a.d>0?'+':''}${a.d.toFixed(2)}${manOff()!=null?' (your MT5 match is used instead)':' (already added)'}</p>`:'<p class="note" style="padding:2px 0 4px;margin:0">Checking XAU/USD spot price…</p>');
   if(livePx!=null)tqTick(livePx,null)}
 tqLoad();
 // ---------- chart page: slides in like turning a notebook page ----------
@@ -1796,8 +1803,8 @@ async function cpPhoto(){if(pCh&&!$('lwc').hidden)return await proShot();const s
   dst.forEach((n,i)=>{const c=getComputedStyle(src[i]);['fill','stroke'].forEach(a=>{const v=n.getAttribute(a);if(v)n.setAttribute(a,cv(v))});
     if(n.tagName==='text'){n.setAttribute('style',`fill:${c.fill};font:${c.fontWeight} ${c.fontSize} system-ui,sans-serif`)}});
   const bg=rc('--bg'),ink=rc('--ink'),mut=rc('--mut');pb.remove();
-  const info=$('cpinfo').innerText.replace(/\s+/g,' ').replace(/ Entry/,' · Entry').replace(/ Stop/,' · Stop').replace(/ Target/,' · Target').trim(),when=new Date(Date.now()+KSA*3600e3).toISOString().slice(0,16).replace('T',' ');
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H+top}" viewBox="0 0 ${W} ${H+top}"><rect width="100%" height="100%" fill="${bg}"/><text x="8" y="20" style="fill:${ink};font:700 15px system-ui,sans-serif">XAU/USD 1h · ${esc(when)} Saudi</text><text x="8" y="42" style="fill:${mut};font:12px system-ui,sans-serif" textLength="${Math.min(W-16,info.length*6.4)}" lengthAdjust="spacingAndGlyphs">${esc(info.slice(0,140))}</text><g transform="translate(0 ${top})">${cl.innerHTML}</g></svg>`;
+  const info=$('cpinfo').innerText.replace(/\s+/g,' ').replace(/ Entry/,' · Entry').replace(/ Stop/,' · Stop').replace(/ Target/,' · Target').trim(),when=new Date(Date.now()+DTZ*3600e3).toISOString().slice(0,16).replace('T',' ');
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H+top}" viewBox="0 0 ${W} ${H+top}"><rect width="100%" height="100%" fill="${bg}"/><text x="8" y="20" style="fill:${ink};font:700 15px system-ui,sans-serif">XAU/USD 1h · ${esc(when)} India time</text><text x="8" y="42" style="fill:${mut};font:12px system-ui,sans-serif" textLength="${Math.min(W-16,info.length*6.4)}" lengthAdjust="spacingAndGlyphs">${esc(info.slice(0,140))}</text><g transform="translate(0 ${top})">${cl.innerHTML}</g></svg>`;
   const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await img.decode();
   const k=2,c=document.createElement('canvas');c.width=W*k;c.height=(H+top)*k;const x=c.getContext('2d');x.scale(k,k);x.drawImage(img,0,0);
   return await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('Could not make the photo')),'image/png'))}
@@ -1837,7 +1844,7 @@ async function cloudSync(push){const c=ghCfg();if(!c||!c.tok||gBusy)return;gBusy
     const before=JSON.stringify(trades);trades=mergeIn(rem.t,rem.d);if(JSON.stringify(trades)!==before)renderJ();
     const mine=JSON.stringify({t:trades,d:ls.get('gdp-del',{}),k:$('tdkey').value.trim()||undefined});
     if(push||mine!==raw)await gh('/gists/'+c.id,{method:'PATCH',body:JSON.stringify({files:{[GF]:{content:mine}}})});
-    gLast=Date.now();cloudMsg('Sync on · phone and tab share the same journal · last sync '+ksaT(gLast)+' Saudi');
+    gLast=Date.now();cloudMsg('Sync on · phone and tab share the same journal · last sync '+ksaT(gLast)+' India time');
   }catch(e){cloudMsg(/token/.test(e.message||'')?'Sync problem: GitHub did not accept this token. Make a new one (gist ticked) and tap Turn on again.':'Sync problem: '+(e.message||'network')+'. Will retry by itself.')}finally{gBusy=false}}
 function cloudPush(){if(!ghCfg())return;clearTimeout(gPushT);gPushT=setTimeout(()=>cloudSync(true),300)}
 setInterval(()=>{if(document.visibilityState!=='hidden')cloudSync(false)},8000);
