@@ -1,0 +1,1 @@
+Forex trade status at 03:28 (night) India time. Gold is 3577.10. Plan 3 · Sweep CISD (real money plan): BUY LIMIT 3537.61 In MT5: Buy Limit · 0.01 lot · price 3537.61 · stop loss 3508.80 · take profit 3595.25 (2R). Risk about $28.82, win about $57.64. Cancel it at today 20:30 India time if not filled, or if price reaches 3595.25 first. Auto trades today: none.
